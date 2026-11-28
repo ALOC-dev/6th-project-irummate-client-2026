@@ -216,7 +216,7 @@ export function MateBoard() {
         ].join(' ')}
         onClick={() => navigate(paths.mateCompose, { state: { mateOverlay: true } })}
       >
-        <MateIcon name="pencil" className="size-7" />
+        <MateIcon name="plus" className="size-7" />
       </button>
 
       <MatePostSheet
