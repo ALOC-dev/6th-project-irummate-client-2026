@@ -189,15 +189,20 @@
   --ease-irum-bounce: linear(0, 0.0364, 0.1282, 0.2527, 0.3914, 0.5307, 0.6608, 0.7754, 0.8714, 0.9476, 1.0047, 1.0445, 1.0694, 1.0821, 1.0853, 1.0818, 1.0736, 1.0629, 1.051, 1.0391, 1.0281, 1.0184, 1.0104, 1.004, 0.9993, 0.996, 0.994, 0.9929, 0.9927, 0.9931, 0.9938, 0.9947, 0.9957, 0.9967, 0.9977, 1);
   --duration-spring: 740ms;
 
-  --animate-irum-sheen: irum-sheen 4.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  --animate-irum-float: irum-float 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  --animate-irum-neon: irum-neon 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   --animate-irum-beat: irum-beat 2.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   --animate-irum-typing: irum-typing 1.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   --animate-irum-shake: irum-shake 900ms cubic-bezier(0.37, 0, 0.63, 1) both;
   --animate-irum-wave: irum-wave 2.4s linear infinite;
 
-  @keyframes irum-sheen {
-    0%, 35% { transform: translateX(-120%); }
-    85%, 100% { transform: translateX(120%); }
+  @keyframes irum-float {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(0, -7px, 0); }
+  }
+  @keyframes irum-neon {
+    0%, 100% { opacity: 0.38; transform: translate3d(0, 6px, 0) scale(1.02); }
+    50% { opacity: 0.6; transform: translate3d(0, 2px, 0) scale(1.06); }
   }
   @keyframes irum-beat {
     0%, 60%, 100% { transform: scale(1); }
