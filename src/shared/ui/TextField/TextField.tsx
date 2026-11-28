@@ -45,7 +45,7 @@ export function TextField({
     <div className={['w-full', containerClassName].filter(Boolean).join(' ')}>
       <label
         htmlFor={inputId}
-        className={labelHidden ? 'sr-only' : 'mb-2 block text-body-sm font-semibold text-fg-body'}
+        className={labelHidden ? 'sr-only' : 'mb-2 block text-body-sm font-medium text-fg-body'}
       >
         {label}
       </label>
