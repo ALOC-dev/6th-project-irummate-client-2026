@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { NOTICE_SOURCE, toDormNotice } from './serverNotice';
+import { stripDormPrefix, toDormNotice } from './serverNotice';
 
 const today = new Date(2026, 10, 17);
 const notice = (publishedAt: string) => ({ id: 7, title: '공지', publishedAt, url: 'https://example.com/7' });
@@ -8,7 +8,7 @@ const notice = (publishedAt: string) => ({ id: 7, title: '공지', publishedAt, 
 describe('toDormNotice', () => {
   it('서버 공지를 화면 모양으로 바꾼다', () => {
     expect(toDormNotice(notice('2026-11-03'), today)).toEqual({
-      id: '7', title: '공지', source: NOTICE_SOURCE, postedAt: '11.03', url: 'https://example.com/7',
+      id: '7', title: '공지', postedAt: '11.03', url: 'https://example.com/7',
     });
   });
 
@@ -19,5 +19,21 @@ describe('toDormNotice', () => {
     ['2026-11-18', false],
   ])('게시일 %s → 새 공지 %s', (publishedAt, isNew) => {
     expect(Boolean(toDormNotice(notice(publishedAt), today).isNew)).toBe(isNew);
+  });
+});
+
+describe('stripDormPrefix', () => {
+  it.each([
+    ['[생활관] 동계 잔류 신청 안내', '동계 잔류 신청 안내'],
+    [' [ 생활관 ]  세탁기 점검', '세탁기 점검'],
+    ['[RC] 2학기 RC프로그램 수강생 모집', '[RC] 2학기 RC프로그램 수강생 모집'],
+    ['생활관 [생활관] 가운데 말머리', '생활관 [생활관] 가운데 말머리'],
+    ['[생활관]', '[생활관]'],
+  ])('%s → %s', (title, expected) => {
+    expect(stripDormPrefix(title)).toBe(expected);
+  });
+
+  it('화면 모양으로 바꿀 때 말머리를 뗀다', () => {
+    expect(toDormNotice({ ...notice('2026-11-03'), title: '[생활관] 공지' }, today).title).toBe('공지');
   });
 });

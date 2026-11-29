@@ -66,13 +66,14 @@ describe('DormHomeView', () => {
     expect(screen.getByText('가을 야식 파티')).toBeInTheDocument();
   });
 
-  it('서버 공지는 최근 3일 안이면 새 공지로, 출처·게시일과 함께 보여준다', async () => {
+  it('서버 공지는 최근 3일 안이면 새 공지로, 게시일과 함께 보여주고 [생활관] 말머리·출처는 뺀다', async () => {
     renderHome();
     const notices = screen.getByRole('region', { name: '기숙사 공지' });
     await waitFor(() => expect(within(notices).getAllByRole('listitem')).toHaveLength(5));
     expect(within(notices).getAllByText('NEW')).toHaveLength(2);
     expect(within(notices).getByText('11.17')).toBeInTheDocument();
-    expect(within(notices).getAllByText('생활관 홈페이지')).toHaveLength(5);
+    expect(within(notices).queryByText('생활관 홈페이지')).not.toBeInTheDocument();
+    expect(screen.queryByText(/\[생활관\]/)).not.toBeInTheDocument();
   });
 
   it('새로고침하면 서버에서 다시 받고 완료 안내를 띄운다', async () => {
@@ -80,7 +81,9 @@ describe('DormHomeView', () => {
     await screen.findByRole('button', { name: /^최신 공지:/ });
     resetDormMock([{ id: 200, title: '방금 올라온 공지', publishedAt: '2026-11-17', url: 'https://dormitory.uos.ac.kr/notice/200' }]);
     await userEvent.click(screen.getByRole('button', { name: '공지 새로고침' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('최신 공지를 불러왔어요');
+    const toast = await screen.findByRole('status');
+    expect(toast).toHaveTextContent('최신 공지를 불러왔어요');
+    expect(toast).toHaveClass('bg-primary');
     expect(screen.getByRole('button', { name: /^최신 공지: 방금 올라온 공지/ })).toBeInTheDocument();
   });
 
@@ -89,6 +92,7 @@ describe('DormHomeView', () => {
     renderHome();
     await userEvent.click(await screen.findByRole('button', { name: /^최신 공지:/ }));
     expect(screen.getByRole('status')).toHaveTextContent('원문 페이지로 이동해요');
+    expect(screen.getByRole('status')).toHaveClass('bg-glass-dark');
     await waitFor(() => expect(open).toHaveBeenCalledWith('https://dormitory.uos.ac.kr/notice/100', '_blank', 'noopener,noreferrer'));
   });
 

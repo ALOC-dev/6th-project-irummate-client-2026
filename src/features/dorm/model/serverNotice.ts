@@ -9,8 +9,16 @@ export interface ServerNotice {
   url: string;
 }
 
-/** 생활관 홈페이지에서 모아 온 공지라 출처는 하나다. 서버가 출처를 따로 주지 않는다. */
-export const NOTICE_SOURCE = '생활관 홈페이지';
+/**
+ * 생활관 홈페이지 공지는 제목이 대부분 '[생활관]'으로 시작한다.
+ * 화면이 이미 '기숙사 공지'라서 겹치는 말머리는 뗀다. 다른 말머리([RC] 등)는 정보라 남긴다.
+ */
+const DORM_PREFIX = /^\s*\[\s*생활관\s*\]\s*/;
+
+export function stripDormPrefix(title: string): string {
+  const stripped = title.replace(DORM_PREFIX, '');
+  return stripped || title;
+}
 
 /** 게시일로부터 이 날수 안이면 새 공지로 표시한다(오늘 포함). */
 export const NEW_NOTICE_DAYS = 3;
@@ -25,8 +33,7 @@ export function toDormNotice(notice: ServerNotice, today: Date): DormNotice {
   const daysAgo = Math.round((dayStart(today) - published.getTime()) / 86_400_000);
   const result: DormNotice = {
     id: String(notice.id),
-    title: notice.title,
-    source: NOTICE_SOURCE,
+    title: stripDormPrefix(notice.title),
     postedAt: `${String(month).padStart(2, '0')}.${String(day).padStart(2, '0')}`,
     url: notice.url,
   };

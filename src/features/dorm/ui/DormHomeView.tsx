@@ -23,7 +23,8 @@ interface DormHomeViewProps {
 
 export function DormHomeView({ roomLabel, today: todayProp, hasUnreadNotifications = false }: DormHomeViewProps) {
   const navigate = useNavigate();
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState<{ text: string; tone: 'neutral' | 'brand' } | null>(null);
+  const showToast = (text: string, tone: 'neutral' | 'brand' = 'neutral') => setToast({ text, tone });
   const [today] = useState(() => todayProp ?? new Date());
   const notices = useDormNotices(today);
   const [latest] = notices.notices;
@@ -33,15 +34,17 @@ export function DormHomeView({ roomLabel, today: todayProp, hasUnreadNotificatio
   const refresh = () => {
     if (notices.isFetching) return;
     void notices.refetch().then((result) => {
-      setToast(result.isError ? '공지를 불러오지 못했어요' : '최신 공지를 불러왔어요');
+      // 새로 불러온 것은 반가운 소식이라 브랜드 파란색, 실패는 기본(어두운) 토스트로 띄운다.
+      if (result.isError) showToast('공지를 불러오지 못했어요');
+      else showToast('최신 공지를 불러왔어요', 'brand');
     });
   };
 
   const emptyText = notices.isPending ? '공지를 불러오는 중이에요' : notices.isError ? '공지를 불러오지 못했어요' : '새 공지가 없어요';
 
   const openNotice = (notice: DormNotice) => {
-    setToast('원문 페이지로 이동해요');
-    if (notice.url) void externalBrowser.open(notice.url).catch(() => setToast('원문 주소를 열 수 없어요'));
+    showToast('원문 페이지로 이동해요');
+    if (notice.url) void externalBrowser.open(notice.url).catch(() => showToast('원문 주소를 열 수 없어요'));
   };
 
   return (
@@ -53,7 +56,7 @@ export function DormHomeView({ roomLabel, today: todayProp, hasUnreadNotificatio
         actions={(
           <>
             <IconButton label="채팅" variant="ghost" size="sm" onClick={() => navigate(paths.chats)}>
-              <DormIcon name="chat" className="size-[22px] text-fg-brand" />
+              <DormIcon name="mail" className="size-[22px] text-fg-brand" />
             </IconButton>
             <IconButton label="알림" variant="ghost" size="sm" className="relative" onClick={() => navigate(paths.notifications)}>
               <DormIcon name="bell" className="size-[22px] text-fg-brand" />
@@ -86,8 +89,8 @@ export function DormHomeView({ roomLabel, today: todayProp, hasUnreadNotificatio
           <ScheduleSection events={events} today={today} />
         </div>
       </div>
-      <Toast open={Boolean(toast)} position="above-nav" onDismiss={() => setToast('')}>
-        {toast}
+      <Toast open={toast !== null} position="above-nav" tone={toast?.tone} onDismiss={() => setToast(null)}>
+        {toast?.text}
       </Toast>
     </main>
   );

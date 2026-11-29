@@ -1,7 +1,6 @@
 export interface DormNotice {
   id: string;
   title: string;
-  source: string;
   postedAt: string;
   isNew?: boolean;
   url?: string;

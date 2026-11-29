@@ -21,7 +21,7 @@ function daysAgo(days: number, now: Date): string {
 }
 
 const TITLES: Array<[title: string, daysAgo: number]> = [
-  ['2학기 룸메이트 신청 마감 안내', 0],
+  ['[생활관] 2학기 룸메이트 신청 마감 안내', 0],
   ['공용 냉장고 정리의 날 — 이름 없는 식품은 폐기돼요', 1],
   ['생활관 3층 세탁기 점검 (10:00–14:00)', 3],
   ['생활관 가을 야식 파티 참가 신청', 5],
