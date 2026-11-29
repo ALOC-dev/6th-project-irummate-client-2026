@@ -1,42 +1,43 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
 import { externalBrowser } from '@shared/platform';
 import { IconButton, PageHeader, Toast } from '@shared/ui';
 
-import { dormEventFixtures, dormNoticeFixtures } from '../model/fixtures';
+import { useDormNotices } from '../hooks/useDormNotices';
+import { dormEventFixtures } from '../model/fixtures';
 import type { DormNotice } from '../model/types';
 import { DormIcon } from './DormIcon';
 import { LatestNoticeCard } from './LatestNoticeCard';
 import { NoticeSection } from './NoticeSection';
 import { ScheduleSection } from './ScheduleSection';
 
-const REFRESH_MS = 1200;
-
 interface DormHomeViewProps {
   // 호실(예: 408호). 서버 세션에 호실이 없어 지금은 넘어오지 않는다. 나중에 dorm API로 받는다(ADR 0005).
   roomLabel?: string;
   today?: Date;
+  /** 안 읽은 알림이 있으면 종에 빨간 점을 단다. 페이지가 알림 개수로 정한다. */
+  hasUnreadNotifications?: boolean;
 }
 
-export function DormHomeView({ roomLabel, today = new Date() }: DormHomeViewProps) {
+export function DormHomeView({ roomLabel, today: todayProp, hasUnreadNotifications = false }: DormHomeViewProps) {
   const navigate = useNavigate();
   const [toast, setToast] = useState('');
-  const [refreshing, setRefreshing] = useState(false);
-  const refreshTimer = useRef<number | undefined>(undefined);
-  const [latest] = dormNoticeFixtures;
-
-  useEffect(() => () => window.clearTimeout(refreshTimer.current), []);
+  const [today] = useState(() => todayProp ?? new Date());
+  const notices = useDormNotices(today);
+  const [latest] = notices.notices;
+  // 일정은 서버에 아직 없어(서버 feature/calendar 작업 중) 시안 일정을 그대로 보인다.
+  const events = dormEventFixtures;
 
   const refresh = () => {
-    if (refreshing) return;
-    setRefreshing(true);
-    refreshTimer.current = window.setTimeout(() => {
-      setRefreshing(false);
-      setToast('최신 공지를 불러왔어요');
-    }, REFRESH_MS);
+    if (notices.isFetching) return;
+    void notices.refetch().then((result) => {
+      setToast(result.isError ? '공지를 불러오지 못했어요' : '최신 공지를 불러왔어요');
+    });
   };
+
+  const emptyText = notices.isPending ? '공지를 불러오는 중이에요' : notices.isError ? '공지를 불러오지 못했어요' : '새 공지가 없어요';
 
   const openNotice = (notice: DormNotice) => {
     setToast('원문 페이지로 이동해요');
@@ -56,7 +57,11 @@ export function DormHomeView({ roomLabel, today = new Date() }: DormHomeViewProp
             </IconButton>
             <IconButton label="알림" variant="ghost" size="sm" className="relative" onClick={() => navigate(paths.notifications)}>
               <DormIcon name="bell" className="size-[22px] text-fg-brand" />
-              <span aria-hidden="true" className="absolute right-[9px] top-[9px] size-2 rounded-pill bg-danger ring-2 ring-fg-on-brand" />
+              {hasUnreadNotifications ? (
+                <span className="absolute right-[9px] top-[9px] size-2 rounded-pill bg-danger ring-2 ring-fg-on-brand">
+                  <span className="sr-only">안 읽은 알림 있음</span>
+                </span>
+              ) : null}
             </IconButton>
           </>
         )}
@@ -71,8 +76,14 @@ export function DormHomeView({ roomLabel, today = new Date() }: DormHomeViewProp
         </div>
         <div className="relative z-[1] mt-5 flex flex-col gap-7 px-5 pb-6">
           {latest ? <LatestNoticeCard notice={latest} onOpen={openNotice} /> : null}
-          <NoticeSection notices={dormNoticeFixtures} refreshing={refreshing} onRefresh={refresh} onOpen={openNotice} />
-          <ScheduleSection events={dormEventFixtures} today={today} />
+          <NoticeSection
+            notices={notices.notices}
+            refreshing={notices.isFetching && !notices.isPending}
+            onRefresh={refresh}
+            onOpen={openNotice}
+            emptyText={emptyText}
+          />
+          <ScheduleSection events={events} today={today} />
         </div>
       </div>
       <Toast open={Boolean(toast)} position="above-nav" onDismiss={() => setToast('')}>

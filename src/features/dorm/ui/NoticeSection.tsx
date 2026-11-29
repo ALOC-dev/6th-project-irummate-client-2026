@@ -10,9 +10,11 @@ interface NoticeSectionProps {
   refreshing: boolean;
   onRefresh: () => void;
   onOpen: (notice: DormNotice) => void;
+  /** 공지가 없을 때 카드 안에 보일 문구(불러오는 중·실패·없음) */
+  emptyText?: string;
 }
 
-export function NoticeSection({ notices, refreshing, onRefresh, onOpen }: NoticeSectionProps) {
+export function NoticeSection({ notices, refreshing, onRefresh, onOpen, emptyText = '새 공지가 없어요' }: NoticeSectionProps) {
   return (
     <section aria-labelledby="notice-heading">
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -37,6 +39,7 @@ export function NoticeSection({ notices, refreshing, onRefresh, onOpen }: Notice
         </button>
       </div>
       <GlassCard padding="none" className="px-4 py-1">
+        {notices.length === 0 ? <p className="m-0 py-6 text-center text-body-sm text-fg-subtle">{emptyText}</p> : null}
         <ul className="m-0 list-none divide-y divide-border-subtle p-0">
           {notices.map((notice) => (
             <li key={notice.id}>
