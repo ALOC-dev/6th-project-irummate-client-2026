@@ -25,11 +25,17 @@ const INITIAL_DRAFT: MatePostDraft = {
 
 interface MateComposeOverlayProps {
   open: boolean;
+  /** 올리는 중이면 버튼을 잠근다. */
+  submitting?: boolean;
   onClose: () => void;
-  onSubmit: (draft: MatePostDraft) => void;
+  /** 실패하면 거부(reject)한다. 그때는 입력을 지우지 않는다. */
+  onSubmit: (draft: MatePostDraft) => Promise<void> | void;
 }
 
-export function MateComposeOverlay({ open, onClose, onSubmit }: MateComposeOverlayProps) {
+// 서버 규칙: 활동은 지금부터 1시간 뒤부터 고를 수 있다.
+const MIN_LEAD_MS = 60 * 60 * 1000;
+
+export function MateComposeOverlay({ open, submitting = false, onClose, onSubmit }: MateComposeOverlayProps) {
   const [draft, setDraft] = useState(INITIAL_DRAFT);
   const [picker, setPicker] = useState<'activity' | 'deadline' | null>(null);
   const categories = mateCategories.filter((category): category is MateCategory => category !== 'ALL');
@@ -40,10 +46,10 @@ export function MateComposeOverlay({ open, onClose, onSubmit }: MateComposeOverl
     draft.title.trim()
     && draft.activityAt
     && draft.deadlineAt
-    && activityAt > Date.now()
+    && activityAt >= Date.now() + MIN_LEAD_MS
     && deadlineAt > Date.now()
     && deadlineAt < activityAt
-    && (isPurchase || draft.place.trim()),
+    && (isPurchase ? Number(draft.estimatedFee) > 0 : draft.place.trim()),
   );
 
   useEffect(() => {
@@ -55,10 +61,14 @@ export function MateComposeOverlay({ open, onClose, onSubmit }: MateComposeOverl
 
   if (!open) return null;
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!valid) return;
-    onSubmit(draft);
+    if (!valid || submitting) return;
+    try {
+      await onSubmit(draft);
+    } catch {
+      return;
+    }
     setDraft(INITIAL_DRAFT);
     setPicker(null);
   };
@@ -144,6 +154,9 @@ export function MateComposeOverlay({ open, onClose, onSubmit }: MateComposeOverl
               open={picker === 'activity'}
               onToggle={() => setPicker((current) => current === 'activity' ? null : 'activity')}
               onChange={(activityAt) => setDraft((current) => ({ ...current, activityAt }))}
+              errorMessage={draft.activityAt && activityAt < Date.now() + MIN_LEAD_MS
+                ? '활동 일시는 지금부터 1시간 뒤부터 고를 수 있어요.'
+                : undefined}
             />
             <DateTimeField
               label="모집 마감 일시"
@@ -190,7 +203,7 @@ export function MateComposeOverlay({ open, onClose, onSubmit }: MateComposeOverl
 
           </div>
           <div className="shrink-0 px-5 pb-4 pt-3">
-            <Button type="submit" size="lg" fullWidth disabled={!valid}>
+            <Button type="submit" size="lg" fullWidth disabled={!valid} loading={submitting}>
               모집 글 올리기
             </Button>
           </div>

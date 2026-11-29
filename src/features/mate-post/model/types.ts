@@ -24,12 +24,17 @@ export interface RecruitmentSummary {
   place?: string;
   activityAt: string;
   deadlineAt: string;
+  /** 공동구매 금액. priceType이 FIXED면 1인 금액, 아니면(SPLIT) 총액이다. */
   estimatedFee?: number;
+  /** 공동구매 금액 방식. FIXED: 1인 금액, SPLIT: 총액을 참여 인원으로 나눔(N빵). 비우면 SPLIT으로 본다. */
+  priceType?: 'FIXED' | 'SPLIT';
   nowParticipants: number;
   maxParticipants: number;
   full: boolean;
   createdAt: string;
   participating: MateParticipation;
+  /** 서버가 판단한 참여 가능 여부(내보내진 사람·마감 등). 비우면 인원·상태로만 판단한다. */
+  joinable?: boolean;
 }
 
 export interface MatePost extends RecruitmentSummary {
