@@ -38,4 +38,12 @@ describe('Toast', () => {
     expect(onDismiss).toHaveBeenCalledOnce();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
+
+  it('바탕색을 고를 수 있고, 고르지 않으면 어두운 유리 바탕이다', () => {
+    const { rerender } = render(<Toast open>저장했어요</Toast>);
+    expect(screen.getByRole('status')).toHaveClass('bg-glass-dark');
+    rerender(<Toast open tone="brand">저장했어요</Toast>);
+    expect(screen.getByRole('status')).toHaveClass('bg-primary');
+    expect(screen.getByRole('status')).not.toHaveClass('bg-glass-dark');
+  });
 });

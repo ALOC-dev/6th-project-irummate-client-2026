@@ -6,9 +6,11 @@ export interface ToastProps {
   onDismiss?: () => void;
   duration?: number;
   position?: 'page' | 'above-nav';
+  /** 바탕색. neutral은 어두운 유리(기본), brand는 브랜드 파란색이다. */
+  tone?: 'neutral' | 'brand';
 }
 
-export function Toast({ open, children, onDismiss, duration = 2200, position = 'page' }: ToastProps) {
+export function Toast({ open, children, onDismiss, duration = 2200, position = 'page', tone = 'neutral' }: ToastProps) {
   const onDismissRef = useRef(onDismiss);
 
   useEffect(() => {
@@ -28,7 +30,8 @@ export function Toast({ open, children, onDismiss, duration = 2200, position = '
       role="status"
       aria-live="polite"
       className={[
-        'pointer-events-none fixed left-1/2 z-50 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-pill bg-glass-dark px-4 py-2.5 text-center text-body-sm font-semibold text-fg-on-brand shadow-lg',
+        'pointer-events-none fixed left-1/2 z-50 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-pill px-4 py-2.5 text-center text-body-sm font-semibold text-fg-on-brand',
+        tone === 'brand' ? 'bg-primary shadow-[var(--shadow-brand)]' : 'bg-glass-dark shadow-lg',
         position === 'above-nav' ? 'bottom-[calc(var(--bottom-nav-clearance)+0.75rem)]' : 'bottom-[calc(1.25rem+var(--safe-area-bottom))]',
       ].join(' ')}
     >
