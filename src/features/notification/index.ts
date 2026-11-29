@@ -9,3 +9,4 @@ export type {
   NotificationMateKind,
   NotificationPreferences,
 } from './model/types';
+export { useUnreadNotificationCount } from './hooks/useNotifications';

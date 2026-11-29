@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from 'react';
 
 import { paths } from '@app/router/paths';
-import { IconButton, PageHeader, Toast } from '@shared/ui';
+import { Button, IconButton, PageHeader, Toast } from '@shared/ui';
 
+import { usePushPreferences, useUpdatePushPreferences } from '../hooks/useNotifications';
 import { notificationPreferenceDeviceOffFixture, notificationPreferenceFixture } from '../model/fixtures';
 import { updatePreference } from '../model/notifications';
+import { toNotificationPreferences, toPushPreferencesPatch } from '../model/serverNotification';
 import type { NotificationPreferenceKey, NotificationPreferences } from '../model/types';
 import { PreferenceRow } from './PreferenceRow';
 import { useGoBack } from './useGoBack';
@@ -16,10 +18,15 @@ export interface NotificationSettingsIcons {
 
 export interface NotificationSettingsViewProps {
   icons: NotificationSettingsIcons;
-  /** 휴대폰 설정에서 이 앱의 알림을 허용했는지. 서버 연결 전에는 페이지가 정한다. */
+  /** 휴대폰 설정에서 이 앱의 알림을 허용했는지. 기기 권한을 읽기 전까지는 페이지가 정한다. */
   deviceNotificationsEnabled?: boolean;
-  initialPreferences?: NotificationPreferences;
 }
+
+// 마케팅·야간 혜택은 서버에 아직 저장할 곳이 없어 이 화면 안에서만 바뀐다.
+const LOCAL_DEFAULT = {
+  marketing: notificationPreferenceFixture.marketing,
+  nightMarketing: notificationPreferenceFixture.nightMarketing,
+};
 
 const ACTIVITY_ROWS: Array<{ key: NotificationPreferenceKey; label: string; hint?: string }> = [
   { key: 'chat', label: '채팅' },
@@ -40,18 +47,34 @@ function Section({ title, children }: { title?: string; children: ReactNode }) {
 export function NotificationSettingsView({
   icons,
   deviceNotificationsEnabled = true,
-  initialPreferences,
 }: NotificationSettingsViewProps) {
   const goBack = useGoBack(paths.my);
-  const [preferences, setPreferences] = useState(
-    () => initialPreferences ?? (deviceNotificationsEnabled ? notificationPreferenceFixture : notificationPreferenceDeviceOffFixture),
-  );
+  // 기기 알림이 꺼져 있으면 받을 수 있는 알림이 없어 모두 끈 모습을 보여 준다(서버 설정은 건드리지 않음).
+  const [deviceOff, setDeviceOff] = useState(notificationPreferenceDeviceOffFixture);
+  const [local, setLocal] = useState(LOCAL_DEFAULT);
   const [bannerOpen, setBannerOpen] = useState(!deviceNotificationsEnabled);
   const [toast, setToast] = useState('');
+  const server = usePushPreferences(deviceNotificationsEnabled);
+  const update = useUpdatePushPreferences({ onError: () => setToast('설정을 바꾸지 못했어요. 다시 시도해 주세요.') });
 
-  const change = (key: NotificationPreferenceKey) => (checked: boolean) =>
-    setPreferences((current) => updatePreference(current, key, checked));
-  const { paused } = preferences;
+  const loading = deviceNotificationsEnabled && !server.data;
+  const preferences: NotificationPreferences = !deviceNotificationsEnabled
+    ? deviceOff
+    : server.data
+      ? toNotificationPreferences(server.data, local)
+      : { ...notificationPreferenceDeviceOffFixture, ...local };
+
+  const change = (key: NotificationPreferenceKey) => (checked: boolean) => {
+    if (!deviceNotificationsEnabled) {
+      setDeviceOff((current) => updatePreference(current, key, checked));
+      return;
+    }
+    const next = updatePreference(preferences, key, checked);
+    setLocal({ marketing: next.marketing, nightMarketing: next.nightMarketing });
+    const patch = toPushPreferencesPatch(key, checked);
+    if (patch) update.mutate(patch);
+  };
+  const paused = preferences.paused || loading;
 
   return (
     <main className="min-h-dvh break-keep pb-[calc(2rem+var(--safe-area-bottom))]">
@@ -83,8 +106,21 @@ export function NotificationSettingsView({
           </div>
         ) : null}
 
+        {deviceNotificationsEnabled && server.isError ? (
+          <div role="alert" className="flex items-center gap-3 bg-surface-card px-5 py-3.5">
+            <p className="m-0 flex-1 text-body-sm text-fg-muted">알림 설정을 불러오지 못했어요.</p>
+            <Button variant="secondary" size="sm" onClick={() => void server.refetch()}>다시 시도</Button>
+          </div>
+        ) : null}
+
         <Section>
-          <PreferenceRow label="푸시 알림 일시 중단" description="모든 알림 수신을 잠시 멈춰요" checked={paused} onChange={change('paused')} />
+          <PreferenceRow
+            label="푸시 알림 일시 중단"
+            description="모든 알림 수신을 잠시 멈춰요"
+            checked={preferences.paused}
+            disabled={loading}
+            onChange={change('paused')}
+          />
         </Section>
 
         <Section title="활동 알림">
