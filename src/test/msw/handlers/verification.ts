@@ -1,4 +1,51 @@
-import type { HttpHandler } from 'msw';
+import { http, HttpResponse, type HttpHandler } from 'msw';
+
+import { mswAccessToken } from '../fixtures/session';
+import { getSessionScenario, setSessionScenario } from '../scenarios/session';
+import { fail, ok } from './envelope';
 
 // verification 핸들러 (iaruok 담당). 이 feature 담당자만 이 파일을 고친다.
-export const verificationHandlers: HttpHandler[] = [];
+// 서버 CertificationController(/api/certifications/...) 흉내. 업로드 주소는 가짜 저장소 주소다.
+
+export const MSW_UPLOAD_URL = 'https://msw-storage.test/certifications/upload';
+export const MSW_IMAGE_KEY = 'certifications/2026-2/1/proof.png';
+
+function authorized(request: Request): boolean {
+  return request.headers.get('Authorization') === `Bearer ${mswAccessToken}`;
+}
+
+function currentStatus(): 'NONE' | 'PENDING' | 'APPROVED' {
+  const scenario = getSessionScenario();
+  if (scenario.session === 'pending') return 'PENDING';
+  if (scenario.session === 'certified') return 'APPROVED';
+  return 'NONE';
+}
+
+export const verificationHandlers: HttpHandler[] = [
+  http.get('*/api/certifications/me', ({ request }) => {
+    if (!authorized(request)) return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
+    return ok({ status: currentStatus(), adminComment: null });
+  }),
+
+  http.post('*/api/certifications/presigned-url', ({ request }) => {
+    if (!authorized(request)) return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
+    if (currentStatus() !== 'NONE') return fail(409, 'CERTIFICATION_ALREADY_EXISTS', '이미 인증 요청이 존재합니다.');
+    return ok({
+      uploadUrl: MSW_UPLOAD_URL,
+      imageKey: MSW_IMAGE_KEY,
+      semester: '2026-2',
+      expiresAt: '2026-11-30T12:05:00',
+    });
+  }),
+
+  // 가짜 저장소: 올린 파일을 받기만 한다.
+  http.put(MSW_UPLOAD_URL, () => new HttpResponse(null, { status: 200 })),
+
+  // 요청하면 심사 중 단계로 넘긴다(가짜 서버에 기록된 것처럼).
+  http.post('*/api/certifications', ({ request }) => {
+    if (!authorized(request)) return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
+    if (currentStatus() !== 'NONE') return fail(409, 'CERTIFICATION_ALREADY_EXISTS', '이미 인증 요청이 존재합니다.');
+    setSessionScenario({ session: 'pending' });
+    return ok({ certificationStatus: 'PENDING', imageKey: MSW_IMAGE_KEY, adminComment: null }, 201);
+  }),
+];
