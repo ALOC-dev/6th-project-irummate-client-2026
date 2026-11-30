@@ -1,4 +1,5 @@
 // profile 공개 API: 바깥에서 쓸 컴포넌트·훅·타입만 export
+export { BasicInfoFields, type BasicInfoFieldsProps } from './components/BasicInfoFields';
 export { DEPARTMENTS, type Department } from './config/departments';
 export { useMyProfile, profileQueryKeys } from './hooks/useMyProfile';
 export { useSaveBasicInfo, type SaveBasicInfo, type UseSaveBasicInfoOptions } from './hooks/useSaveBasicInfo';

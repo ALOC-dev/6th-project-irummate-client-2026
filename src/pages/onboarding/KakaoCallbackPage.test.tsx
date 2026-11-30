@@ -7,6 +7,7 @@ import { fail } from '@test/msw/handlers/envelope';
 import { setSessionScenario } from '@test/msw/scenarios/session';
 import { server } from '@test/msw/server';
 import { renderWithProviders } from '@test/renderWithProviders';
+import { screenHeading } from '@test/screenHeading';
 
 // 로그인 시작(useKakaoLogin)이 남기는 state를 흉내 낸다. 값은 kakaoOAuthState와 같은 저장소에 둔다.
 function startLogin(): string {
@@ -21,7 +22,7 @@ function callbackUrl(params: Record<string, string>): string {
 
 async function expectScreen(screenId: string, pathname: string, router: { state: { location: { pathname: string } } }) {
   // 성공 흐름은 요청 3번(재발급·코드 교환·상태 조회)과 화면 지연 로딩을 거쳐 전체 테스트를 함께 돌리면 1초를 넘길 수 있다.
-  expect(await screen.findByRole('heading', { name: new RegExp(`^${screenId} `) }, { timeout: 5000 })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: screenHeading(screenId) }, { timeout: 5000 })).toBeInTheDocument();
   expect(router.state.location.pathname).toBe(pathname);
 }
 

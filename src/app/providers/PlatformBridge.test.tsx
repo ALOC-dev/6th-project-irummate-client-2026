@@ -7,6 +7,7 @@ import { appLifecycle, backButton, deepLink, externalBrowser } from '@shared/pla
 import { setSessionScenario } from '@test/msw/scenarios/session';
 import { server } from '@test/msw/server';
 import { renderWithProviders } from '@test/renderWithProviders';
+import { screenHeading } from '@test/screenHeading';
 
 import { paths } from '../router/paths';
 
@@ -44,7 +45,7 @@ afterEach(() => {
 async function renderAt(route: string, session: 'certified' | 'anonymous' = 'certified') {
   setSessionScenario({ session });
   const view = renderWithProviders({ route });
-  const heading = session === 'certified' ? /^HM-01 |^MC-01 |^CH-02 / : /^ON-01 /;
+  const heading = session === 'certified' ? /^HM-01 |^MC-01 |^CH-02 / : screenHeading('ON-01');
   await screen.findByRole('heading', { name: heading }, slow);
   // 화면이 DOM에 그려진 직후에는 PlatformBridge의 구독(effect)이 아직 돌지 않았을 수 있다. 구독이 끝난 뒤에 기기 이벤트를 보낸다.
   await waitFor(() => {
