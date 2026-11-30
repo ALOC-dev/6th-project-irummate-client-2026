@@ -1,2 +1,16 @@
 // profile 공개 API: 바깥에서 쓸 컴포넌트·훅·타입만 export
-export {};
+export { DEPARTMENTS, type Department } from './config/departments';
+export { useMyProfile, profileQueryKeys } from './hooks/useMyProfile';
+export { useSaveBasicInfo, type SaveBasicInfo, type UseSaveBasicInfoOptions } from './hooks/useSaveBasicInfo';
+export type { MyProfile } from './api/profileApi';
+export {
+  BASIC_INFO_MESSAGES,
+  EMPTY_BASIC_INFO,
+  isBasicInfoComplete,
+  validateBasicInfo,
+  type BasicInfoErrors,
+  type BasicInfoField,
+  type BasicInfoForm,
+  type Gender,
+} from './model/basicInfoSchema';
+export { formatAge, formatName, formatPhoneNumber, formatStudentId } from './model/inputFormatters';
