@@ -1,8 +1,26 @@
 // 동의 API. 경로와 이름은 서버 PrivacyConsentController에 맞춘다.
-// 동의 기록 조회(GET /api/privacy/consents/me)는 가입 단계 판정에 쓰여 auth feature에 있다.
-import { apiClient } from '@shared/api';
+// 동의 기록 조회(GET /api/privacy/consents/me)는 가입 단계 판정용으로 auth feature에도 있다.
+// 여기서는 MY 개인정보 설정의 AI 학습 활용 동의 상태를 읽는 데 쓴다(feature끼리 import하지 않음).
+import { apiClient, unwrap, type ApiEnvelope } from '@shared/api';
 
+import { TERMS_DOCUMENT_VERSION } from '../config/terms';
+import { AI_CONSENT_TYPE, readAiConsentAgreed, type AiConsentAction } from '../model/aiConsent';
 import type { OnboardingConsentRequest, RequiredReagreement } from '../model/consentRequest';
+
+// GET /api/privacy/consents/me (operationId: findMine) → AI 학습 활용 동의가 켜져 있는지
+export async function findMyAiConsent(): Promise<boolean> {
+  const response = await apiClient.get<ApiEnvelope<unknown>>('/api/privacy/consents/me');
+  return readAiConsentAgreed(unwrap(response.data));
+}
+
+// PUT /api/privacy/consents/AI_CERT_TRAINING (operationId: change). 성공은 204.
+// 철회(WITHDRAW)는 언제든 되고, 동의(AGREE)는 현재 동의서 버전이어야 한다(다르면 409 CONSENT_VERSION_CONFLICT).
+export async function changeAiConsent(action: AiConsentAction): Promise<void> {
+  await apiClient.put(`/api/privacy/consents/${AI_CONSENT_TYPE}`, {
+    action,
+    documentVersion: TERMS_DOCUMENT_VERSION,
+  });
+}
 
 // POST /api/privacy/consents/onboarding (operationId: submit). 성공은 204(본문 없음).
 // 같은 내용을 다시 보내도 204다. 이미 낸 사용자가 다른 내용을 보내면 409 ONBOARDING_CONSENT_ALREADY_SUBMITTED.

@@ -48,6 +48,13 @@ function termsConsentStatus(): ConsentStatus {
   return termsRecordMissing ? 'NOT_DECIDED' : profileConsentStatus();
 }
 
+// MY 개인정보 설정에서 바꾼 AI 학습 활용 동의(가짜 서버 기록). null이면 가입 때 값(거부)을 쓴다.
+let aiConsentOverride: ConsentStatus | null = null;
+
+export function resetMswAiConsent(): void {
+  aiConsentOverride = null;
+}
+
 interface ChangeBody {
   action?: unknown;
   documentVersion?: unknown;
@@ -93,7 +100,7 @@ export const termsHandlers: HttpHandler[] = [
       return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
     }
     const profile = profileConsentStatus();
-    const ai: ConsentStatus = profile === 'AGREED' ? 'DECLINED' : 'NOT_DECIDED';
+    const ai: ConsentStatus = profile === 'AGREED' ? (aiConsentOverride ?? 'DECLINED') : 'NOT_DECIDED';
     // 서버는 동의 종류 3개(TERMS_OF_SERVICE·PROFILE_COLLECTION·AI_CERT_TRAINING)를 모두 돌려준다.
     return ok({
       consents: [
@@ -102,6 +109,22 @@ export const termsHandlers: HttpHandler[] = [
         consentView('AI_CERT_TRAINING', ai),
       ],
     });
+  }),
+
+  // 서버 규칙: AI 학습은 AGREE·WITHDRAW만(DECLINE 400), 동의는 현재 버전이어야 함(409), 성공 204.
+  http.put('*/api/privacy/consents/AI_CERT_TRAINING', async ({ request }) => {
+    if (request.headers.get('Authorization') !== `Bearer ${mswAccessToken}`) {
+      return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
+    }
+    const body = (await request.json()) as ChangeBody;
+    if (body.action !== 'AGREE' && body.action !== 'WITHDRAW') {
+      return fail(400, 'INVALID_INPUT', '입력값이 유효하지 않습니다.');
+    }
+    if (body.action === 'AGREE' && body.documentVersion !== mswConsentDocumentVersion) {
+      return fail(409, 'CONSENT_VERSION_CONFLICT', '현재 동의서를 다시 확인해 주세요.');
+    }
+    aiConsentOverride = body.action === 'AGREE' ? 'AGREED' : 'WITHDRAWN';
+    return new HttpResponse(null, { status: 204 });
   }),
 
   // 서버 규칙: 세 항목 모두 필수 필드(빠지면 400), 개인정보 수집·이용약관 미동의 403, 버전 불일치 409, 성공 204. 약관 단계였으면 소개 단계로 넘긴다(가짜 서버에 기록된 것처럼).
