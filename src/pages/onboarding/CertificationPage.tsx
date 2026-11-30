@@ -14,7 +14,7 @@ import { Button, StepFormLayout, Toast } from '@shared/ui';
 
 import { proofExampleSeen } from './proofExampleSeen';
 import { useAdvanceStage } from './useAdvanceStage';
-import { useQueryOverlay } from './useQueryOverlay';
+import { useQueryOverlay } from '../useQueryOverlay';
 
 const SUBMITTED_MESSAGE = '인증 요청을 보냈어요. 끝나면 알려드릴게요';
 

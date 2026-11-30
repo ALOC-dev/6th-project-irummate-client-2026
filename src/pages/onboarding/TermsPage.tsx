@@ -2,7 +2,7 @@ import { findConsentItem, TermsChecklist, TermsSheet, useTermsAgreement } from '
 import { Button, StepFormLayout } from '@shared/ui';
 
 import { useAdvanceStage } from './useAdvanceStage';
-import { useQueryOverlay } from './useQueryOverlay';
+import { useQueryOverlay } from '../useQueryOverlay';
 
 // ON-02 약관 동의. 약관 시트는 ?doc=키로 연다. 제출 후 다음 화면은 다시 판정한 가입 단계가 정한다.
 export default function TermsPage() {
