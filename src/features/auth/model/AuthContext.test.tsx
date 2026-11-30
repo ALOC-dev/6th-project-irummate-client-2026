@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerAuthHandlers } from '@shared/api';
 import { mswAccessToken } from '@test/msw/fixtures/session';
 import { fail } from '@test/msw/handlers/envelope';
+import { setMswTermsRecordMissing } from '@test/msw/handlers/terms';
 import { setSessionScenario } from '@test/msw/scenarios/session';
 import { server } from '@test/msw/server';
 
@@ -87,6 +88,16 @@ describe('AuthContext 시작', () => {
 
     await waitFor(() => expect(text('status')).toBe('authenticated'));
     expect(text('stage')).toBe('intro');
+  });
+
+  it('기본 정보 전: 개인정보 수집 동의만 있고 이용약관 기록이 없으면 약관 단계', async () => {
+    // 서버가 이용약관을 기록하기 전에 가입 동의를 낸 계정. 기본 정보 저장이 403으로 막히므로 약관 화면에서 다시 받는다.
+    setSessionScenario({ session: 'onboarding', stage: 'intro' });
+    setMswTermsRecordMissing(true);
+    renderSession();
+
+    await waitFor(() => expect(text('status')).toBe('authenticated'));
+    expect(text('stage')).toBe('terms');
   });
 
   it('기본 정보를 냈으면 동의 기록을 묻지 않는다', async () => {

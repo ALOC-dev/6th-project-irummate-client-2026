@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { registerAuthHandlers } from '@shared/api';
 import { mswAccessToken } from '@test/msw/fixtures/session';
 import { fail } from '@test/msw/handlers/envelope';
+import { setMswTermsRecordMissing } from '@test/msw/handlers/terms';
 import { setSessionScenario } from '@test/msw/scenarios/session';
 import { server } from '@test/msw/server';
 
@@ -69,19 +70,46 @@ describe('useTermsAgreement', () => {
     expect(result.current.isSubmitting).toBe(false);
   });
 
-  it('이미 동의를 낸 사용자(409 이미 제출)는 오류 없이 onSubmitted를 부른다', async () => {
+  it('이미 동의를 낸 사용자(409 이미 제출)는 필수 동의를 다시 받고 onSubmitted를 부른다', async () => {
     const { result, onSubmitted } = setup();
+    // 서버가 이용약관을 기록하기 전에 가입 동의를 낸 계정: 개인정보 수집 동의는 있고 이용약관 기록은 없다.
+    setSessionScenario({ session: 'onboarding', stage: 'intro' });
+    setMswTermsRecordMissing(true);
+    const puts: string[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (request.method === 'PUT') puts.push(new URL(request.url).pathname);
+    });
+    act(() => result.current.toggleAll());
+
+    await act(() => result.current.submit());
+
+    expect(result.current.error).toBeNull();
+    expect(puts).toEqual(['/api/privacy/consents/TERMS_OF_SERVICE', '/api/privacy/consents/PROFILE_COLLECTION']);
+    expect(onSubmitted).toHaveBeenCalledTimes(1);
+    server.events.removeAllListeners('request:start');
+  });
+
+  it('철회 처리된 필수 동의는 재동의가 막혀 서버 안내(운영팀 문의)를 남긴다', async () => {
+    const { result, onSubmitted } = setup();
+    setSessionScenario({ session: 'onboarding', stage: 'intro' });
     server.use(
       http.post('*/api/privacy/consents/onboarding', () =>
         fail(409, 'ONBOARDING_CONSENT_ALREADY_SUBMITTED', '가입 동의 제출이 이미 완료됐습니다.'),
+      ),
+      http.put('*/api/privacy/consents/PROFILE_COLLECTION', () =>
+        fail(403, 'CONSENT_REQUIRES_SUPPORT', '철회 처리된 필수 동의는 운영팀에 문의해 주세요.'),
       ),
     );
     act(() => result.current.toggleAll());
 
     await act(() => result.current.submit());
 
-    expect(result.current.error).toBeNull();
-    expect(onSubmitted).toHaveBeenCalledTimes(1);
+    expect(result.current.error).toMatchObject({
+      code: 'CONSENT_REQUIRES_SUPPORT',
+      message: '철회 처리된 필수 동의는 운영팀에 문의해 주세요.',
+    });
+    expect(result.current.isSubmitting).toBe(false);
+    expect(onSubmitted).not.toHaveBeenCalled();
   });
 
   it('그 밖의 실패는 오류를 남기고 onSubmitted를 부르지 않는다', async () => {

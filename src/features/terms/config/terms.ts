@@ -23,9 +23,12 @@ export interface ConsentItem {
   required: boolean;
   label: string;
   doc: PolicyDoc;
+  // 이 본문의 버전. 사용자가 본 본문의 버전으로 동의를 기록해야 해서 항목마다 둔다(ADR 0009 결정 6).
+  // 본문을 고치면 이 값도 올린다. 서버의 현재 버전과 다르면 서버가 409 CONSENT_VERSION_CONFLICT로 거절한다.
+  documentVersion: string;
 }
 
-// 서버의 현재 동의서 버전(PrivacyConsentService)과 같아야 한다. 다르면 서버가 409 CONSENT_VERSION_CONFLICT로 거절한다.
+// 동의서 버전의 기본값. 서버의 현재 동의서 버전(PrivacyConsentService)과 같다. 항목마다 다르게 올릴 수 있다.
 export const TERMS_DOCUMENT_VERSION = '1.0';
 export const TERMS_EFFECTIVE_DATE_LABEL = '시행일 2026년 9월 1일';
 
@@ -81,9 +84,27 @@ const AI_CERT_TRAINING_DOC: PolicyDoc = {
 };
 
 export const CONSENT_ITEMS: readonly ConsentItem[] = [
-  { key: 'termsOfService', required: true, label: '서비스 이용약관', doc: TERMS_OF_SERVICE_DOC },
-  { key: 'profileCollection', required: true, label: '개인정보 수집·이용 동의', doc: PROFILE_COLLECTION_DOC },
-  { key: 'aiCertTraining', required: false, label: '인증 사진 AI 학습 활용 동의', doc: AI_CERT_TRAINING_DOC },
+  {
+    key: 'termsOfService',
+    required: true,
+    label: '서비스 이용약관',
+    doc: TERMS_OF_SERVICE_DOC,
+    documentVersion: TERMS_DOCUMENT_VERSION,
+  },
+  {
+    key: 'profileCollection',
+    required: true,
+    label: '개인정보 수집·이용 동의',
+    doc: PROFILE_COLLECTION_DOC,
+    documentVersion: TERMS_DOCUMENT_VERSION,
+  },
+  {
+    key: 'aiCertTraining',
+    required: false,
+    label: '인증 사진 AI 학습 활용 동의',
+    doc: AI_CERT_TRAINING_DOC,
+    documentVersion: TERMS_DOCUMENT_VERSION,
+  },
 ];
 
 // 주소의 ?doc= 값처럼 바깥에서 온 문자열을 항목으로 바꾼다. 모르는 값이면 null.

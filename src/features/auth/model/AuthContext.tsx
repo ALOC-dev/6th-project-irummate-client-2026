@@ -2,7 +2,7 @@ import { createContext, useCallback, useEffect, useMemo, useState, type ReactNod
 
 import { isAppError, refreshAccessToken } from '@shared/api';
 
-import { fetchAuthStatus, fetchProfileConsentAgreed } from '../api/authApi';
+import { fetchAuthStatus, fetchRequiredConsentsAgreed } from '../api/authApi';
 import { createAuthOperationCoordinator } from './authOperationCoordinator';
 import { authEvents } from './authEvents';
 import { readOnboardingProgress } from './onboardingProgress';
@@ -38,7 +38,7 @@ async function loadSessionUser(): Promise<SessionUser | null> {
   const status = await fetchAuthStatus();
   if (!status) return null;
   // 약관 동의는 기본 정보를 내기 전에만 서버 동의 기록을 묻는다. 낸 뒤라면 서버가 이미 동의를 확인했다(ADR 0009).
-  const user = status.detailsCompleted ? status : { ...status, termsAgreed: await fetchProfileConsentAgreed() };
+  const user = status.detailsCompleted ? status : { ...status, termsAgreed: await fetchRequiredConsentsAgreed() };
   return toSessionUser(user, getOnboardingStage(user, readOnboardingProgress(user.id)));
 }
 
