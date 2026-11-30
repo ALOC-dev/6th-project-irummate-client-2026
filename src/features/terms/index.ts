@@ -7,5 +7,5 @@ export { TermsSheet } from './components/TermsSheet';
 export type { TermsSheetProps } from './components/TermsSheet';
 export { PolicyDocument } from './components/PolicyDocument';
 export type { PolicyDocumentProps } from './components/PolicyDocument';
-export { findConsentItem } from './config/terms';
-export type { ConsentItem, ConsentKey, PolicyDoc } from './config/terms';
+export { findConsentItem, findPublicPolicy, PUBLIC_POLICIES, PUBLIC_POLICY_KEYS } from './config/terms';
+export type { ConsentItem, ConsentKey, PolicyDoc, PublicPolicyKey } from './config/terms';
