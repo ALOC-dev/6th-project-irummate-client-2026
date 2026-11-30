@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
+import { useGoBack } from '@shared/lib';
 import { Button, EmptyState, FilterChip, GlassCard, IconButton, PageHeader, Toast } from '@shared/ui';
 
 import { useChatRooms } from '../hooks/useChat';
@@ -24,11 +25,7 @@ export function ChatListView({ now: nowProp }: { now?: Date } = {}) {
     .filter((room) => filter === 'all' || room.category === filter)
     .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))), [filter, server.rooms]);
 
-  const goBack = () => {
-    const routerIndex = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-    if (routerIndex > 0) navigate(-1);
-    else navigate(paths.home, { replace: true });
-  };
+  const goBack = useGoBack(paths.home);
 
   return (
     <main className="min-h-dvh pb-[var(--safe-area-bottom)]">
