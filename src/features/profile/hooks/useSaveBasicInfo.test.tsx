@@ -62,7 +62,7 @@ afterEach(() => {
 
 describe('useSaveBasicInfo', () => {
   it('처음 등록은 POST로 보내고 onSaved를 부른다', async () => {
-    const { result, onSaved, sent } = setup({ session: 'onboarding', stage: 'profile' }, { initial: null, genderEditable: true });
+    const { result, onSaved, sent } = setup({ session: 'onboarding', stage: 'profile' }, { initial: null });
 
     await act(() => result.current.save(form));
 
@@ -73,7 +73,7 @@ describe('useSaveBasicInfo', () => {
   });
 
   it('덜 채운 값은 요청을 보내지 않는다', async () => {
-    const { result, onSaved, sent } = setup({ session: 'onboarding', stage: 'profile' }, { initial: null, genderEditable: true });
+    const { result, onSaved, sent } = setup({ session: 'onboarding', stage: 'profile' }, { initial: null });
 
     await act(() => result.current.save({ ...form, studentId: '2026' }));
 
@@ -81,10 +81,10 @@ describe('useSaveBasicInfo', () => {
     expect(onSaved).not.toHaveBeenCalled();
   });
 
-  it('가입 중 돌아와 고치면 바뀐 칸만 PATCH로 보내고, 성별도 보낸다', async () => {
+  it('인증 단계에서 돌아와 고치면 바뀐 칸만 PATCH로 보내고, 성별도 보낸다', async () => {
     const { result, onSaved, sent } = setup(
       { session: 'onboarding', stage: 'certification' },
-      { initial: saved, genderEditable: true },
+      { initial: saved },
     );
 
     await act(() => result.current.save({ ...saved, gender: 'MALE', age: '22' }));
@@ -93,16 +93,17 @@ describe('useSaveBasicInfo', () => {
     expect(onSaved).toHaveBeenCalledTimes(1);
   });
 
-  it('MY에서는 성별이 바뀌어 있어도 보내지 않는다', async () => {
-    const { result, sent } = setup({ session: 'certified' }, { initial: saved, genderEditable: false });
+  it('성별을 비우면 요청을 보내지 않는다', async () => {
+    const { result, onSaved, sent } = setup({ session: 'onboarding', stage: 'certification' }, { initial: saved });
 
-    await act(() => result.current.save({ ...saved, gender: 'MALE', phoneNumber: '010-9999-8888' }));
+    await act(() => result.current.save({ ...saved, gender: null, phoneNumber: '010-9999-8888' }));
 
-    expect(sent).toEqual([{ method: 'PATCH', body: { phoneNumber: '010-9999-8888' } }]);
+    expect(sent).toHaveLength(0);
+    expect(onSaved).not.toHaveBeenCalled();
   });
 
   it('바뀐 칸이 없으면 요청 없이 onSaved만 부른다', async () => {
-    const { result, onSaved, sent } = setup({ session: 'certified' }, { initial: saved, genderEditable: false });
+    const { result, onSaved, sent } = setup({ session: 'onboarding', stage: 'certification' }, { initial: saved });
 
     await act(() => result.current.save(saved));
 
@@ -111,7 +112,7 @@ describe('useSaveBasicInfo', () => {
   });
 
   it('이미 등록된 사용자(409)는 오류 없이 onSaved를 부른다', async () => {
-    const { result, onSaved } = setup({ session: 'onboarding', stage: 'certification' }, { initial: null, genderEditable: true });
+    const { result, onSaved } = setup({ session: 'onboarding', stage: 'certification' }, { initial: null });
 
     await act(() => result.current.save(form));
 
@@ -120,7 +121,7 @@ describe('useSaveBasicInfo', () => {
   });
 
   it('서버가 14세 미만으로 막으면 나이 칸 문구를 보인다', async () => {
-    const { result, onSaved } = setup({ session: 'onboarding', stage: 'profile' }, { initial: null, genderEditable: true });
+    const { result, onSaved } = setup({ session: 'onboarding', stage: 'profile' }, { initial: null });
     server.use(
       http.post('*/api/users/details', () => fail(400, 'AGE_REQUIREMENT_NOT_MET', '만 14세 이상만 가입할 수 있습니다.')),
     );
@@ -134,7 +135,7 @@ describe('useSaveBasicInfo', () => {
   });
 
   it('서버가 성별 변경을 막으면(현재 서버) 성별 칸 문구를 보인다', async () => {
-    const { result, onSaved } = setup({ session: 'onboarding', stage: 'certification' }, { initial: saved, genderEditable: true });
+    const { result, onSaved } = setup({ session: 'onboarding', stage: 'certification' }, { initial: saved });
     server.use(
       http.patch('*/api/users/details', () =>
         HttpResponse.json(
@@ -151,7 +152,7 @@ describe('useSaveBasicInfo', () => {
   });
 
   it('저장하면 내 프로필 조회를 다시 불러온다', async () => {
-    const { result, wrapper } = setup({ session: 'onboarding', stage: 'profile' }, { initial: null, genderEditable: true });
+    const { result, wrapper } = setup({ session: 'onboarding', stage: 'profile' }, { initial: null });
     const profile = renderHook(() => useMyProfile(), { wrapper });
     await waitFor(() => expect(profile.result.current.isSuccess).toBe(true));
     expect(profile.result.current.data?.basicInfo).toBeNull();

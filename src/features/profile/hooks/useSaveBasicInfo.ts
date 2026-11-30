@@ -15,10 +15,9 @@ import { profileQueryKeys } from './useMyProfile';
 
 export interface UseSaveBasicInfoOptions {
   // 서버에 이미 있는 기본 정보. null이면 처음 등록(POST), 있으면 바뀐 칸만 수정(PATCH)한다.
+  // 있는 경우는 가입 중 인증 단계에서 돌아왔을 때뿐이다(MY는 조회만). 그때는 성별도 바꿀 수 있다.
   initial: BasicInfoForm | null;
-  // 가입 중(인증 요청 전)에 돌아왔을 때만 true. MY에서는 false라 성별을 보내지 않는다.
-  genderEditable: boolean;
-  // 저장이 끝난 뒤 부른다. 가입 화면은 세션 재확인(auth의 useRevalidateSession)을, MY는 시트 닫기를 넘긴다.
+  // 저장이 끝난 뒤 부른다. 가입 화면이 세션 재확인(auth의 useRevalidateSession)을 넘긴다.
   // feature끼리 import하지 않으므로 페이지가 잇는다.
   onSaved(): Promise<unknown> | void;
 }
@@ -31,7 +30,7 @@ export interface SaveBasicInfo {
   fieldErrors: BasicInfoErrors;
 }
 
-export function useSaveBasicInfo({ initial, genderEditable, onSaved }: UseSaveBasicInfoOptions): SaveBasicInfo {
+export function useSaveBasicInfo({ initial, onSaved }: UseSaveBasicInfoOptions): SaveBasicInfo {
   const queryClient = useQueryClient();
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
@@ -47,7 +46,7 @@ export function useSaveBasicInfo({ initial, genderEditable, onSaved }: UseSaveBa
         if (initial === null) {
           await createDetails(toDetailsCreateRequest(form));
         } else {
-          const request = toDetailsUpdateRequest(initial, form, { genderEditable });
+          const request = toDetailsUpdateRequest(initial, form);
           if (request) await updateDetails(request);
         }
       } catch (caught) {
@@ -68,7 +67,7 @@ export function useSaveBasicInfo({ initial, genderEditable, onSaved }: UseSaveBa
         setIsSaving(false);
       }
     },
-    [initial, genderEditable, isSaving, onSaved, queryClient],
+    [initial, isSaving, onSaved, queryClient],
   );
 
   return { save, isSaving, error, fieldErrors };

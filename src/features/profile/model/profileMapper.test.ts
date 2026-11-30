@@ -54,17 +54,16 @@ describe('toDetailsCreateRequest', () => {
 });
 
 describe('toDetailsUpdateRequest', () => {
-  it.each<[string, Partial<BasicInfoForm>, boolean, DetailsUpdateRequest | null]>([
-    ['바뀐 것 없음', {}, true, null],
-    ['이름 뒤 공백만 추가', { realName: '김이룸 ' }, true, null],
-    ['나이만', { age: '22' }, false, { age: 22 }],
-    ['전화번호·학과', { phoneNumber: '010-9999-8888', department: '수학과' }, false, { phoneNumber: '010-9999-8888', department: '수학과' }],
-    ['가입 중 성별 변경', { gender: 'MALE' }, true, { gender: 'MALE' }],
-    ['MY에서 성별 변경은 보내지 않음', { gender: 'MALE' }, false, null],
-    ['MY에서 성별과 이름 변경 → 이름만', { gender: 'MALE', realName: '박이룸' }, false, { realName: '박이룸' }],
-    ['성별을 비우면 보내지 않음', { gender: null }, true, null],
-  ])('%s', (_name, patch, genderEditable, expected) => {
-    expect(toDetailsUpdateRequest(form, { ...form, ...patch }, { genderEditable })).toEqual(expected);
+  it.each<[string, Partial<BasicInfoForm>, DetailsUpdateRequest | null]>([
+    ['바뀐 것 없음', {}, null],
+    ['이름 뒤 공백만 추가', { realName: '김이룸 ' }, null],
+    ['나이만', { age: '22' }, { age: 22 }],
+    ['전화번호·학과', { phoneNumber: '010-9999-8888', department: '수학과' }, { phoneNumber: '010-9999-8888', department: '수학과' }],
+    ['성별 변경', { gender: 'MALE' }, { gender: 'MALE' }],
+    ['성별과 이름 변경', { gender: 'MALE', realName: '박이룸' }, { gender: 'MALE', realName: '박이룸' }],
+    ['성별을 비우면 보내지 않음', { gender: null }, null],
+  ])('%s', (_name, patch, expected) => {
+    expect(toDetailsUpdateRequest(form, { ...form, ...patch })).toEqual(expected);
   });
 });
 

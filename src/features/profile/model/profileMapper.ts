@@ -49,24 +49,15 @@ export function toDetailsCreateRequest(form: BasicInfoForm & { gender: Gender })
   };
 }
 
-export interface UpdateRequestOptions {
-  // 성별을 바꿀 수 있는지. 가입 중(인증 요청 전)에 기본 정보로 돌아왔을 때만 true, MY에서는 false.
-  // false면 성별이 바뀌어 있어도 보내지 않는다.
-  genderEditable: boolean;
-}
-
 // 수정(PATCH /api/users/details). 바뀐 칸만 담는다. 바뀐 것이 없으면 null(요청을 보내지 않는다).
+// 수정은 가입 중 인증 단계에서 기본 정보로 돌아왔을 때만 한다(MY는 조회만). 그때는 성별도 바꿀 수 있다.
 // 서버는 이름·학번·학과가 바뀌면 심사 중·승인된 인증을 만료시키므로, 같은 값은 보내지 않는다.
-export function toDetailsUpdateRequest(
-  before: BasicInfoForm,
-  after: BasicInfoForm,
-  { genderEditable }: UpdateRequestOptions,
-): DetailsUpdateRequest | null {
+export function toDetailsUpdateRequest(before: BasicInfoForm, after: BasicInfoForm): DetailsUpdateRequest | null {
   const request: DetailsUpdateRequest = {};
   const realName = after.realName.trim();
   if (realName !== before.realName.trim()) request.realName = realName;
   if (after.age !== before.age) request.age = Number(after.age);
-  if (genderEditable && after.gender !== null && after.gender !== before.gender) request.gender = after.gender;
+  if (after.gender !== null && after.gender !== before.gender) request.gender = after.gender;
   if (after.phoneNumber !== before.phoneNumber) request.phoneNumber = after.phoneNumber;
   if (after.studentId !== before.studentId) request.studentId = after.studentId;
   if (after.department !== before.department) request.department = after.department;
