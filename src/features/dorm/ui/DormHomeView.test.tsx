@@ -1,28 +1,36 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { http } from 'msw';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { paths } from '@app/router/paths';
+import { createServerNoticeFixtures, resetDormMock } from '@test/msw/handlers/dorm';
+import { fail } from '@test/msw/handlers/envelope';
+import { server } from '@test/msw/server';
+import { renderWithQuery } from '@test/renderWithQuery';
 
 import { DormHomeView } from './DormHomeView';
 
 const today = new Date(2026, 10, 17);
 
-function renderHome(roomLabel?: string) {
-  return render(<MemoryRouter><DormHomeView today={today} roomLabel={roomLabel} /></MemoryRouter>);
+function renderHome(roomLabel?: string, hasUnreadNotifications?: boolean) {
+  return renderWithQuery([
+    { path: paths.home, element: <DormHomeView today={today} roomLabel={roomLabel} hasUnreadNotifications={hasUnreadNotifications} /> },
+    { path: paths.notifications, element: <h1>알림 목록</h1> },
+  ], paths.home);
 }
 
 describe('DormHomeView', () => {
-  afterEach(() => vi.useRealTimers());
+  beforeEach(() => resetDormMock(createServerNoticeFixtures(today)));
+  afterEach(() => vi.restoreAllMocks());
 
-  it('초안 순서대로 헤더·호실·최신 공지·공지 목록·일정을 보여준다', () => {
+  it('초안 순서대로 헤더·호실·최신 공지·공지 목록·일정을 보여준다', async () => {
     renderHome('512호');
+    expect(await screen.findByRole('button', { name: /^최신 공지: 2학기 룸메이트 신청 마감 안내/ })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '이룸매이트' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '채팅' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '알림' })).toBeInTheDocument();
     expect(screen.getByText('생활관 · 512호')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^최신 공지: 2학기 룸메이트 신청 마감 안내/ })).toBeInTheDocument();
     const notices = screen.getByRole('region', { name: '기숙사 공지' });
     expect(within(notices).getAllByRole('listitem')).toHaveLength(5);
     expect(screen.getByRole('heading', { name: '기숙사 일정' })).toBeInTheDocument();
@@ -58,29 +66,53 @@ describe('DormHomeView', () => {
     expect(screen.getByText('가을 야식 파티')).toBeInTheDocument();
   });
 
-  it('새로고침하면 회전 후 완료 안내를 띄운다', async () => {
-    vi.useFakeTimers();
+  it('서버 공지는 최근 3일 안이면 새 공지로, 게시일과 함께 보여주고 [생활관] 말머리·출처는 뺀다', async () => {
     renderHome();
-    const refresh = screen.getByRole('button', { name: '공지 새로고침' });
-    act(() => refresh.click());
-    expect(refresh).toHaveAttribute('aria-busy', 'true');
-    act(() => { vi.advanceTimersByTime(1200); });
-    expect(refresh).toHaveAttribute('aria-busy', 'false');
-    expect(screen.getByRole('status')).toHaveTextContent('최신 공지를 불러왔어요');
+    const notices = screen.getByRole('region', { name: '기숙사 공지' });
+    await waitFor(() => expect(within(notices).getAllByRole('listitem')).toHaveLength(5));
+    expect(within(notices).getAllByText('NEW')).toHaveLength(2);
+    expect(within(notices).getByText('11.17')).toBeInTheDocument();
+    expect(within(notices).queryByText('생활관 홈페이지')).not.toBeInTheDocument();
+    expect(screen.queryByText(/\[생활관\]/)).not.toBeInTheDocument();
   });
 
-  it('공지를 누르면 원문 이동 안내를 띄운다', async () => {
+  it('새로고침하면 서버에서 다시 받고 완료 안내를 띄운다', async () => {
     renderHome();
-    await userEvent.click(screen.getByRole('button', { name: /^최신 공지:/ }));
+    await screen.findByRole('button', { name: /^최신 공지:/ });
+    resetDormMock([{ id: 200, title: '방금 올라온 공지', publishedAt: '2026-11-17', url: 'https://dormitory.uos.ac.kr/notice/200' }]);
+    await userEvent.click(screen.getByRole('button', { name: '공지 새로고침' }));
+    const toast = await screen.findByRole('status');
+    expect(toast).toHaveTextContent('최신 공지를 불러왔어요');
+    expect(toast).toHaveClass('bg-primary');
+    expect(screen.getByRole('button', { name: /^최신 공지: 방금 올라온 공지/ })).toBeInTheDocument();
+  });
+
+  it('공지를 누르면 원문 주소를 연다', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    renderHome();
+    await userEvent.click(await screen.findByRole('button', { name: /^최신 공지:/ }));
     expect(screen.getByRole('status')).toHaveTextContent('원문 페이지로 이동해요');
+    expect(screen.getByRole('status')).toHaveClass('bg-glass-dark');
+    await waitFor(() => expect(open).toHaveBeenCalledWith('https://dormitory.uos.ac.kr/notice/100', '_blank', 'noopener,noreferrer'));
+  });
+
+  it('공지를 불러오지 못하면 카드 안에 알린다', async () => {
+    server.use(http.get('*/api/notices', () => fail(500, 'INTERNAL_SERVER_ERROR', '서버 오류')));
+    renderHome();
+    expect(await screen.findByText('공지를 불러오지 못했어요')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^최신 공지:/ })).not.toBeInTheDocument();
+  });
+
+  it('안 읽은 알림이 있을 때만 종에 점을 단다', async () => {
+    const { unmount } = renderHome(undefined, true);
+    expect(screen.getByText('안 읽은 알림 있음')).toBeInTheDocument();
+    unmount();
+    renderHome(undefined, false);
+    expect(screen.queryByText('안 읽은 알림 있음')).not.toBeInTheDocument();
   });
 
   it('알림 버튼은 알림 목록으로 이동한다', async () => {
-    const router = createMemoryRouter([
-      { path: paths.home, element: <DormHomeView today={today} /> },
-      { path: paths.notifications, element: <h1>알림 목록</h1> },
-    ], { initialEntries: [paths.home] });
-    render(<RouterProvider router={router} />);
+    const { router } = renderHome();
     await userEvent.click(screen.getByRole('button', { name: '알림' }));
     expect(router.state.location.pathname).toBe(paths.notifications);
   });

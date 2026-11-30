@@ -1,3 +1,5 @@
+import { useCallback, useState } from 'react';
+
 import { GlassCard } from '@shared/ui';
 
 import type { DormNotice } from '../model/types';
@@ -10,9 +12,36 @@ interface NoticeSectionProps {
   refreshing: boolean;
   onRefresh: () => void;
   onOpen: (notice: DormNotice) => void;
+  /** 공지가 없을 때 카드 안에 보일 문구(불러오는 중·실패·없음) */
+  emptyText?: string;
 }
 
-export function NoticeSection({ notices, refreshing, onRefresh, onOpen }: NoticeSectionProps) {
+/**
+ * 긴 제목이 한꺼번에 흐르면 어지러워서, 넘치는 제목만 위에서부터 한 줄씩 차례로 한 바퀴 돌린다.
+ * 마지막 줄이 끝나면 다시 첫 줄부터. 흐를 줄이 하나뿐이면 그 줄만 되풀이한다.
+ */
+function useMarqueeTurns(ids: string[]) {
+  const [overflowing, setOverflowing] = useState<ReadonlySet<string>>(() => new Set());
+  const [turn, setTurn] = useState(0);
+  const order = ids.filter((id) => overflowing.has(id));
+  const activeId = order.length > 0 ? order[turn % order.length] : undefined;
+
+  const reportOverflow = useCallback((id: string, over: boolean) => {
+    setOverflowing((previous) => {
+      if (previous.has(id) === over) return previous;
+      const next = new Set(previous);
+      if (over) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+  const passEnded = useCallback(() => setTurn((value) => value + 1), []);
+
+  return { activeId, turn, reportOverflow, passEnded };
+}
+
+export function NoticeSection({ notices, refreshing, onRefresh, onOpen, emptyText = '새 공지가 없어요' }: NoticeSectionProps) {
+  const marquee = useMarqueeTurns(notices.map((notice) => notice.id));
   return (
     <section aria-labelledby="notice-heading">
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -37,6 +66,7 @@ export function NoticeSection({ notices, refreshing, onRefresh, onOpen }: Notice
         </button>
       </div>
       <GlassCard padding="none" className="px-4 py-1">
+        {notices.length === 0 ? <p className="m-0 py-6 text-center text-body-sm text-fg-subtle">{emptyText}</p> : null}
         <ul className="m-0 list-none divide-y divide-border-subtle p-0">
           {notices.map((notice) => (
             <li key={notice.id}>
@@ -51,12 +81,15 @@ export function NoticeSection({ notices, refreshing, onRefresh, onOpen }: Notice
                   <MarqueeText
                     text={notice.title}
                     bleedLeft={!notice.isNew}
+                    playing={marquee.activeId === notice.id}
+                    pass={marquee.activeId === notice.id ? marquee.turn : 0}
+                    onOverflowChange={(over) => marquee.reportOverflow(notice.id, over)}
+                    onPassEnd={marquee.passEnded}
                     className="flex-1 text-body font-semibold leading-[22px] text-fg-strong"
                   />
                   {/* 제목이 잘리는 곳과 날짜 사이 16px = 날짜와 카드 오른쪽 끝 사이 16px */}
                   <span className="shrink-0 pl-4 text-micro text-fg-subtle">{notice.postedAt}</span>
                 </span>
-                <span className="mt-0.5 block truncate text-caption text-fg-muted">{notice.source}</span>
               </button>
             </li>
           ))}

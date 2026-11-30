@@ -2,9 +2,11 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
-import { EmptyState, FilterChip, GlassCard, IconButton, PageHeader, Toast } from '@shared/ui';
+import { useGoBack } from '@shared/lib';
+import { Button, EmptyState, FilterChip, GlassCard, IconButton, PageHeader, Toast } from '@shared/ui';
 
-import { chatRoomFixtures, previewOf } from '../model/fixtures';
+import { useChatRooms } from '../hooks/useChat';
+import { BOT_ROOM, previewOf } from '../model/fixtures';
 import type { ChatCategory } from '../model/types';
 import { ChatAvatar } from './ChatAvatar';
 import { chatCategoryLabel } from './chatCategoryStyle';
@@ -12,19 +14,18 @@ import { ChatIcon } from './ChatIcon';
 
 const FILTERS: Array<[ChatCategory, string]> = [['all', '전체'], ['match', '매칭'], ['mate', '매이트'], ['admin', '운영']];
 
-export function ChatListView() {
+export function ChatListView({ now: nowProp }: { now?: Date } = {}) {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<ChatCategory>('all');
   const [toast, setToast] = useState('');
-  const rooms = useMemo(() => chatRoomFixtures
+  const [now] = useState(() => nowProp ?? new Date());
+  const server = useChatRooms(now);
+  // 이룸봇은 서버 채팅방이 아니라 챗봇 질문 화면이라 늘 맨 위에 둔다.
+  const rooms = useMemo(() => [BOT_ROOM, ...server.rooms]
     .filter((room) => filter === 'all' || room.category === filter)
-    .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))), [filter]);
+    .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))), [filter, server.rooms]);
 
-  const goBack = () => {
-    const routerIndex = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-    if (routerIndex > 0) navigate(-1);
-    else navigate(paths.home, { replace: true });
-  };
+  const goBack = useGoBack(paths.home);
 
   return (
     <main className="min-h-dvh pb-[var(--safe-area-bottom)]">
@@ -53,7 +54,15 @@ export function ChatListView() {
           ))}
         </div>
 
-        {rooms.length ? (
+        {server.isError ? (
+          <div role="alert" className="flex items-center gap-3 rounded-[20px] bg-surface-card px-4 py-3 shadow-xs ring-1 ring-inset ring-glass-edge">
+            <p className="m-0 flex-1 text-body-sm text-fg-muted">채팅 목록을 불러오지 못했어요.</p>
+            <Button variant="secondary" size="sm" onClick={() => void server.refetch()}>다시 시도</Button>
+          </div>
+        ) : null}
+        {server.isPending ? (
+          <p className="m-0 py-10 text-center text-body-sm text-fg-subtle">채팅 목록을 불러오는 중이에요</p>
+        ) : rooms.length ? (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {rooms.map((room) => {
               return (

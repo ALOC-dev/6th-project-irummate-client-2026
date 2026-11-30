@@ -60,16 +60,6 @@ export function createNotificationFixtures(now: Date): NotificationItem[] {
   ];
 }
 
-export const notificationPreferenceFixture: NotificationPreferences = {
-  paused: false,
-  chat: true,
-  matching: true,
-  mate: true,
-  dorm: true,
-  marketing: true,
-  nightMarketing: false,
-};
-
 /** 기기 알림이 꺼진 시안: 받을 수 있는 알림이 없어 모두 꺼져 있다. */
 export const notificationPreferenceDeviceOffFixture: NotificationPreferences = {
   paused: false,
@@ -77,6 +67,4 @@ export const notificationPreferenceDeviceOffFixture: NotificationPreferences = {
   matching: false,
   mate: false,
   dorm: false,
-  marketing: false,
-  nightMarketing: false,
 };

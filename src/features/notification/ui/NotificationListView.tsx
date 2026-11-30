@@ -2,9 +2,10 @@ import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
-import { BrandIcon, EmptyState, FilterChip, IconButton, PageHeader } from '@shared/ui';
+import { useGoBack } from '@shared/lib';
+import { BrandIcon, Button, EmptyState, FilterChip, IconButton, PageHeader } from '@shared/ui';
 
-import { createNotificationFixtures } from '../model/fixtures';
+import { useMarkShownNotificationsRead, useNotificationList } from '../hooks/useNotifications';
 import {
   filterNotifications,
   groupNotificationsByDay,
@@ -14,7 +15,6 @@ import {
 import type { NotificationFilter, NotificationItem, NotificationMateKind } from '../model/types';
 import { NotificationIcon } from './NotificationIcon';
 import { NotificationRow } from './NotificationRow';
-import { useGoBack } from './useGoBack';
 
 /** 다른 feature의 아이콘은 페이지가 골라 넘긴다(feature끼리는 import하지 않는다). */
 export interface NotificationListIcons {
@@ -26,16 +26,16 @@ export interface NotificationListIcons {
 export interface NotificationListViewProps {
   icons: NotificationListIcons;
   now?: Date;
-  items?: NotificationItem[];
 }
 
-export function NotificationListView({ icons, now: nowProp, items }: NotificationListViewProps) {
+export function NotificationListView({ icons, now: nowProp }: NotificationListViewProps) {
   const navigate = useNavigate();
   const goBack = useGoBack(paths.home);
   const [filter, setFilter] = useState<NotificationFilter>('all');
   const [now] = useState(() => nowProp ?? new Date());
-  const [fixtures] = useState(() => items ?? createNotificationFixtures(now));
-  const groups = useMemo(() => groupNotificationsByDay(filterNotifications(fixtures, filter), now), [filter, fixtures, now]);
+  const { items, isPending, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useNotificationList();
+  useMarkShownNotificationsRead(items);
+  const groups = useMemo(() => groupNotificationsByDay(filterNotifications(items, filter), now), [filter, items, now]);
 
   // 채팅 목록 아이콘 타일과 같은 채워진 모양 아이콘을 쓴다.
   const iconOf = (item: NotificationItem): ReactNode => {
@@ -73,8 +73,16 @@ export function NotificationListView({ icons, now: nowProp, items }: Notificatio
           ))}
         </div>
 
-        <div>
-          {groups.length === 0 ? (
+        <div aria-busy={isPending || undefined}>
+          {isPending ? (
+            <p className="m-0 px-5 py-10 text-center text-body-sm text-fg-subtle">알림을 불러오는 중이에요</p>
+          ) : isError ? (
+            <EmptyState
+              title="알림을 불러오지 못했어요"
+              description="잠시 후 다시 시도해 주세요."
+              action={<Button variant="secondary" size="sm" onClick={() => void refetch()}>다시 시도</Button>}
+            />
+          ) : groups.length === 0 ? (
             <EmptyState title="받은 알림이 없어요" description="새 소식이 오면 여기에 모아 둘게요." />
           ) : groups.map((group) => (
             <section key={group.label} aria-label={group.label}>
@@ -88,6 +96,13 @@ export function NotificationListView({ icons, now: nowProp, items }: Notificatio
               ))}
             </section>
           ))}
+          {!isPending && !isError && hasNextPage ? (
+            <div className="flex justify-center px-5 pt-4">
+              <Button variant="ghost" size="sm" loading={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+                이전 알림 더 보기
+              </Button>
+            </div>
+          ) : null}
         </div>
       </div>
     </main>

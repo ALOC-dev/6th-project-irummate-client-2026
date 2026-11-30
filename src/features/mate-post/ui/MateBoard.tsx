@@ -1,10 +1,18 @@
 import { useMemo, useState } from 'react';
+
+import { isAppError } from '@shared/api';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
-import { EmptyState, FilterChip, GlassCard, IconButton, PageHeader, Toast } from '@shared/ui';
+import { Button, EmptyState, FilterChip, GlassCard, IconButton, PageHeader, Toast } from '@shared/ui';
 
-import { matePostFixtures } from '../model/fixtures';
+import {
+  useCreateMatePost,
+  useMatePost,
+  useMatePostList,
+  useToggleBookmark,
+  useToggleJoin,
+} from '../hooks/useMatePosts';
 import { compareDeadlineAt, isRecruitmentOpen } from '../model/recruitmentRules';
 import {
   mateCategories,
@@ -22,18 +30,29 @@ import { MatePostSheet } from './MatePostSheet';
 
 const SORTS: Array<[MateSort, string]> = [['new', '최신순'], ['closing', '마감 임박순']];
 
+// 서버가 알려 준 이유가 있으면 그대로, 없으면 기본 문구를 보인다.
+function errorText(error: unknown, fallback: string) {
+  return isAppError(error) && error.message ? error.message : fallback;
+}
+
 export function MateBoard() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const [posts, setPosts] = useState(matePostFixtures);
   const [category, setCategory] = useState<MateCategoryFilter>('ALL');
   const [sort, setSort] = useState<MateSort>('new');
   const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
   const [toast, setToast] = useState('');
   const selectedId = searchParams.get('post');
   const composeOpen = searchParams.get('compose') === '1';
-  const selectedPost = posts.find((post) => String(post.recruitmentId) === selectedId) ?? null;
+  const list = useMatePostList({ category: category === 'ALL' ? null : category, sort, bookmarkedOnly });
+  const { posts } = list;
+  const listedPost = posts.find((post) => String(post.recruitmentId) === selectedId) ?? null;
+  const detail = useMatePost(selectedId, !listedPost && !list.isPending);
+  const selectedPost = listedPost ?? detail.data ?? null;
+  const bookmark = useToggleBookmark();
+  const join = useToggleJoin();
+  const create = useCreateMatePost();
   const overlayWasPushed = Boolean((location.state as { mateOverlay?: boolean } | null)?.mateOverlay);
 
   const visiblePosts = useMemo(() => {
@@ -50,15 +69,10 @@ export function MateBoard() {
     return filtered;
   }, [bookmarkedOnly, category, posts, sort]);
 
-  const updatePost = (id: string, update: (post: MatePost) => MatePost) => {
-    setPosts((current) => current.map((post) =>
-      String(post.recruitmentId) === id ? update(post) : post));
-  };
-
-  const toggleBookmark = (id: string) => {
-    const target = posts.find((post) => String(post.recruitmentId) === id);
-    if (!target) return;
-    updatePost(id, (post) => ({ ...post, bookmarked: !post.bookmarked }));
+  const toggleBookmark = (target: MatePost) => {
+    bookmark.mutate({ post: target }, {
+      onError: (error) => setToast(errorText(error, '즐겨찾기를 바꾸지 못했어요')),
+    });
     setToast(target.bookmarked ? '즐겨찾기에서 해제했어요' : '즐겨찾기에 저장했어요');
   };
 
@@ -70,41 +84,26 @@ export function MateBoard() {
     ? bookmarkCount ? '다른 카테고리를 선택하거나 즐겨찾기 필터를 꺼보세요' : '모집 카드의 북마크를 눌러 관심 있는 글을 저장해 보세요'
     : '다른 카테고리를 선택해 보세요';
 
-  const toggleJoin = (id: string) => {
-    if (selectedPost?.participating === 'MINE') return;
-    updatePost(id, (post) => ({
-      ...post,
-      participating: post.participating === 'JOINED' ? 'NONE' : 'JOINED',
-      nowParticipants: post.nowParticipants + (post.participating === 'JOINED' ? -1 : 1),
-      full: post.participating === 'JOINED'
-        ? false
-        : post.nowParticipants + 1 >= post.maxParticipants,
-    }));
-    const leaving = selectedPost?.participating === 'JOINED';
-    closeOverlay();
-    setToast(leaving ? '참여를 취소했어요' : '참여했어요! 단체 채팅방이 열렸어요');
+  const toggleJoin = (target: MatePost) => {
+    if (target.participating === 'MINE' || join.isPending) return;
+    const leaving = target.participating === 'JOINED';
+    join.mutate({ post: target }, {
+      onSuccess: () => {
+        closeOverlay();
+        setToast(leaving ? '참여를 취소했어요' : '참여했어요! 단체 채팅방이 열렸어요');
+      },
+      onError: (error) => setToast(errorText(error, leaving ? '참여를 취소하지 못했어요' : '참여하지 못했어요')),
+    });
   };
 
-  const createPost = (draft: MatePostDraft) => {
-    const post: MatePost = {
-      recruitmentId: Date.now(),
-      category: draft.category,
-      title: draft.title.trim(),
-      content: draft.content.trim(),
-      status: 'OPEN',
-      authorNickname: '이룸',
-      place: draft.category === 'GROUP_BUY' ? undefined : draft.place.trim(),
-      activityAt: draft.activityAt,
-      deadlineAt: draft.deadlineAt,
-      nowParticipants: 1,
-      maxParticipants: draft.maxParticipants + 1,
-      full: false,
-      createdAt: new Date().toISOString(),
-      participating: 'MINE',
-      estimatedFee: draft.estimatedFee ? Number(draft.estimatedFee) : undefined,
-      bookmarked: false,
-    };
-    setPosts((current) => [post, ...current]);
+  // 실패하면 작성 창과 입력을 그대로 두도록 오류를 다시 던진다.
+  const createPost = async (draft: MatePostDraft) => {
+    try {
+      await create.mutateAsync(draft);
+    } catch (error) {
+      setToast(errorText(error, '모집 글을 올리지 못했어요'));
+      throw error;
+    }
     closeOverlay();
     setToast('모집 글을 올렸어요');
   };
@@ -184,18 +183,29 @@ export function MateBoard() {
           </div>
         </div>
 
-        {visiblePosts.length ? (
+        {list.isPending ? (
+          <p className="m-0 py-10 text-center text-body-sm text-fg-subtle">모집 글을 불러오는 중이에요</p>
+        ) : list.isError ? (
+          <GlassCard padding="none">
+            <EmptyState
+              icon={<MateIcon name="search" className="size-[26px]" />}
+              title="모집 글을 불러오지 못했어요"
+              description="잠시 후 다시 시도해 주세요."
+              action={<Button variant="secondary" size="sm" onClick={() => void list.refetch()}>다시 시도</Button>}
+            />
+          </GlassCard>
+        ) : visiblePosts.length ? (
           <div className="flex flex-col gap-3">
             {visiblePosts.map((post) => (
               <MatePostCard
                 key={post.recruitmentId}
                 post={post}
                 onOpen={() => navigate(paths.matePost(String(post.recruitmentId)), { state: { mateOverlay: true } })}
-                onBookmark={() => toggleBookmark(String(post.recruitmentId))}
+                onBookmark={() => toggleBookmark(post)}
               />
             ))}
           </div>
-        ) : (
+        ) : list.hasNextPage ? null : (
           <GlassCard padding="none">
             <EmptyState
               icon={<MateIcon name={bookmarkedOnly ? 'bookmark' : 'search'} className="size-[26px]" />}
@@ -204,6 +214,13 @@ export function MateBoard() {
             />
           </GlassCard>
         )}
+        {!list.isPending && !list.isError && list.hasNextPage ? (
+          <div className="flex justify-center">
+            <Button variant="ghost" size="sm" loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
+              모집 글 더 보기
+            </Button>
+          </div>
+        ) : null}
       </div>
 
       <button
@@ -222,10 +239,11 @@ export function MateBoard() {
       <MatePostSheet
         post={selectedPost}
         onClose={closeOverlay}
-        onBookmark={() => selectedPost && toggleBookmark(String(selectedPost.recruitmentId))}
-        onJoin={() => selectedPost && toggleJoin(String(selectedPost.recruitmentId))}
+        joining={join.isPending}
+        onBookmark={() => selectedPost && toggleBookmark(selectedPost)}
+        onJoin={() => selectedPost && toggleJoin(selectedPost)}
       />
-      <MateComposeOverlay open={composeOpen} onClose={closeOverlay} onSubmit={createPost} />
+      <MateComposeOverlay open={composeOpen} submitting={create.isPending} onClose={closeOverlay} onSubmit={createPost} />
 
       <Toast open={Boolean(toast)} position="above-nav" onDismiss={() => setToast('')}>
         {toast}
