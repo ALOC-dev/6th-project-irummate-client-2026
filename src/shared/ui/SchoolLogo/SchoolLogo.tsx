@@ -1,4 +1,4 @@
-import { useId, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 
 import { LOGO_BARS } from './logoBars';
 
@@ -12,9 +12,11 @@ export interface SchoolLogoProps {
   className?: string;
 }
 
-/** 학교 로고를 브랜드 색으로 그린다. 뒤에 옅은 네온 빛을 두고 천천히 떠다닌다. */
+// 학교 로고 색을 우리가 바꿔도 되는지 아직 확인하지 못해서 로고 자체는 흰색으로 둔다.
+// 밝은 바탕에서도 모양이 보이도록 가장자리에 아주 옅은 파란 테두리(--logo-neon-edge)만 두르고, 뒤의 빛도 거의 보이지 않게 둔다.
+
+/** 학교 로고를 흰색으로 그리고 아주 옅은 파란 빛을 두른다. 천천히 떠다닌다. */
 export function SchoolLogo({ label, active = true, still = false, className }: SchoolLogoProps) {
-  const id = useId().replace(/:/g, '');
   const motion: CSSProperties | undefined = active ? undefined : { animationPlayState: 'paused' };
   const bars = LOGO_BARS.map((bar) => <path key={bar.d} d={bar.d} />);
 
@@ -29,25 +31,18 @@ export function SchoolLogo({ label, active = true, still = false, className }: S
         viewBox="0 0 810 405"
         className={[
           'absolute inset-0 size-full overflow-visible blur-[22px]',
-          still ? 'opacity-45' : 'animate-irum-neon motion-reduce:animate-none motion-reduce:opacity-45',
+          still ? 'opacity-10' : 'animate-irum-neon motion-reduce:animate-none motion-reduce:opacity-10',
         ].join(' ')}
         style={motion}
       >
-        <g style={{ fill: 'var(--color-blue-400)' }}>{bars}</g>
+        <g style={{ fill: 'var(--color-primary)' }}>{bars}</g>
       </svg>
       <svg
         viewBox="0 0 810 405"
         className={['relative block w-full overflow-visible', still ? '' : 'animate-irum-float will-change-transform motion-reduce:animate-none'].join(' ')}
-        style={motion}
+        style={{ ...motion, filter: 'var(--logo-neon-edge)' }}
       >
-        <defs>
-          <linearGradient id={`${id}-fill`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="810" y2="405">
-            <stop offset="0" style={{ stopColor: 'var(--color-blue-400)' }} />
-            <stop offset="0.55" style={{ stopColor: 'var(--color-primary)' }} />
-            <stop offset="1" style={{ stopColor: 'var(--color-blue-700)' }} />
-          </linearGradient>
-        </defs>
-        <g fill={`url(#${id}-fill)`}>{bars}</g>
+        <g style={{ fill: 'var(--color-white)' }}>{bars}</g>
       </svg>
     </div>
   );
