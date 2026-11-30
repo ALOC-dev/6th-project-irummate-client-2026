@@ -2,6 +2,7 @@ import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
+import { useGoBack } from '@shared/lib';
 import { BrandIcon, Button, EmptyState, FilterChip, IconButton, PageHeader } from '@shared/ui';
 
 import { useMarkShownNotificationsRead, useNotificationList } from '../hooks/useNotifications';
@@ -14,7 +15,6 @@ import {
 import type { NotificationFilter, NotificationItem, NotificationMateKind } from '../model/types';
 import { NotificationIcon } from './NotificationIcon';
 import { NotificationRow } from './NotificationRow';
-import { useGoBack } from './useGoBack';
 
 /** 다른 feature의 아이콘은 페이지가 골라 넘긴다(feature끼리는 import하지 않는다). */
 export interface NotificationListIcons {

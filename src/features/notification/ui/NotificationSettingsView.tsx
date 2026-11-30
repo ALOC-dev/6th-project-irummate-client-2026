@@ -1,15 +1,14 @@
 import { useState, type ReactNode } from 'react';
 
 import { paths } from '@app/router/paths';
+import { useGoBack } from '@shared/lib';
 import { Button, IconButton, PageHeader, Toast } from '@shared/ui';
 
 import { usePushPreferences, useUpdatePushPreferences } from '../hooks/useNotifications';
-import { notificationPreferenceDeviceOffFixture, notificationPreferenceFixture } from '../model/fixtures';
-import { updatePreference } from '../model/notifications';
+import { notificationPreferenceDeviceOffFixture } from '../model/fixtures';
 import { toNotificationPreferences, toPushPreferencesPatch } from '../model/serverNotification';
 import type { NotificationPreferenceKey, NotificationPreferences } from '../model/types';
 import { PreferenceRow } from './PreferenceRow';
-import { useGoBack } from './useGoBack';
 
 export interface NotificationSettingsIcons {
   back: ReactNode;
@@ -21,12 +20,6 @@ export interface NotificationSettingsViewProps {
   /** 휴대폰 설정에서 이 앱의 알림을 허용했는지. 기기 권한을 읽기 전까지는 페이지가 정한다. */
   deviceNotificationsEnabled?: boolean;
 }
-
-// 마케팅·야간 혜택은 서버에 아직 저장할 곳이 없어 이 화면 안에서만 바뀐다.
-const LOCAL_DEFAULT = {
-  marketing: notificationPreferenceFixture.marketing,
-  nightMarketing: notificationPreferenceFixture.nightMarketing,
-};
 
 const ACTIVITY_ROWS: Array<{ key: NotificationPreferenceKey; label: string; hint?: string }> = [
   { key: 'chat', label: '채팅' },
@@ -51,7 +44,6 @@ export function NotificationSettingsView({
   const goBack = useGoBack(paths.my);
   // 기기 알림이 꺼져 있으면 받을 수 있는 알림이 없어 모두 끈 모습을 보여 준다(서버 설정은 건드리지 않음).
   const [deviceOff, setDeviceOff] = useState(notificationPreferenceDeviceOffFixture);
-  const [local, setLocal] = useState(LOCAL_DEFAULT);
   const [bannerOpen, setBannerOpen] = useState(!deviceNotificationsEnabled);
   const [toast, setToast] = useState('');
   const server = usePushPreferences(deviceNotificationsEnabled);
@@ -61,18 +53,15 @@ export function NotificationSettingsView({
   const preferences: NotificationPreferences = !deviceNotificationsEnabled
     ? deviceOff
     : server.data
-      ? toNotificationPreferences(server.data, local)
-      : { ...notificationPreferenceDeviceOffFixture, ...local };
+      ? toNotificationPreferences(server.data)
+      : notificationPreferenceDeviceOffFixture;
 
   const change = (key: NotificationPreferenceKey) => (checked: boolean) => {
     if (!deviceNotificationsEnabled) {
-      setDeviceOff((current) => updatePreference(current, key, checked));
+      setDeviceOff((current) => ({ ...current, [key]: checked }));
       return;
     }
-    const next = updatePreference(preferences, key, checked);
-    setLocal({ marketing: next.marketing, nightMarketing: next.nightMarketing });
-    const patch = toPushPreferencesPatch(key, checked);
-    if (patch) update.mutate(patch);
+    update.mutate(toPushPreferencesPatch(key, checked));
   };
   const paused = preferences.paused || loading;
 
@@ -128,22 +117,6 @@ export function NotificationSettingsView({
             <PreferenceRow key={key} label={label} hint={hint} checked={preferences[key]} disabled={paused} onChange={change(key)} />
           ))}
         </Section>
-
-        <Section title="혜택 알림">
-          <PreferenceRow label="마케팅 정보 수신" hint="행사·혜택·이벤트" checked={preferences.marketing} disabled={paused} onChange={change('marketing')} />
-          <PreferenceRow
-            label="야간 혜택 알림"
-            hint="21시–08시"
-            checked={preferences.nightMarketing}
-            disabled={paused || !preferences.marketing}
-            onChange={change('nightMarketing')}
-          />
-        </Section>
-
-        <p className="m-0 px-5 pt-1 text-caption leading-normal text-fg-subtle">
-          채팅·매칭·공지 알림은 동의와 관계없이 받아요.<br />
-          야간 혜택 알림은 마케팅 수신에 동의해야 켤 수 있어요.
-        </p>
       </div>
 
       <Toast open={Boolean(toast)} onDismiss={() => setToast('')}>{toast}</Toast>

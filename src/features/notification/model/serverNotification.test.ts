@@ -55,11 +55,9 @@ describe('toNotificationItem', () => {
 });
 
 describe('푸시 설정 대응', () => {
-  const local = { marketing: true, nightMarketing: false };
-
   it('서버 값이 비어 있으면 서버 기본값(일시 중단만 꺼짐)으로 본다', () => {
-    expect(toNotificationPreferences({}, local)).toEqual({
-      paused: false, chat: true, matching: true, mate: true, dorm: true, marketing: true, nightMarketing: false,
+    expect(toNotificationPreferences({})).toEqual({
+      paused: false, chat: true, matching: true, mate: true, dorm: true,
     });
   });
 
@@ -68,7 +66,7 @@ describe('푸시 설정 대응', () => {
     [{ mate: true, recruitment: false }, false],
     [{ mate: true, recruitment: true }, true],
   ])('매이트는 서버의 매이트·모집이 모두 켜져야 켜짐 %o', (server, expected) => {
-    expect(toNotificationPreferences(server, local).mate).toBe(expected);
+    expect(toNotificationPreferences(server).mate).toBe(expected);
   });
 
   it.each([
@@ -77,8 +75,6 @@ describe('푸시 설정 대응', () => {
     ['matching', false, { matching: false }],
     ['mate', false, { mate: false, recruitment: false }],
     ['dorm', false, { dormNotice: false }],
-    ['marketing', false, null],
-    ['nightMarketing', true, null],
   ] as const)('%s=%s → 서버 변경 요청', (key, value, expected) => {
     expect(toPushPreferencesPatch(key, value)).toEqual(expected);
   });

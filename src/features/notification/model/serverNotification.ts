@@ -82,11 +82,8 @@ export function toNotificationItem(item: ServerNotificationItem): NotificationIt
   };
 }
 
-/** 서버에 없는 마케팅·야간 혜택은 화면 값(local)을 그대로 쓴다. */
-export function toNotificationPreferences(
-  server: ServerPushPreferences,
-  local: Pick<NotificationPreferences, 'marketing' | 'nightMarketing'>,
-): NotificationPreferences {
+/** 서버 설정 → 화면 설정. 비어 있는 항목은 켜진 것으로 본다(일시 중단만 꺼짐). */
+export function toNotificationPreferences(server: ServerPushPreferences): NotificationPreferences {
   return {
     paused: server.paused ?? false,
     chat: server.chat ?? true,
@@ -94,8 +91,6 @@ export function toNotificationPreferences(
     // 화면의 '매이트'(참여·마감)는 서버의 매이트·모집 알림 두 가지를 함께 켜고 끈다.
     mate: (server.mate ?? true) && (server.recruitment ?? true),
     dorm: server.dormNotice ?? true,
-    marketing: local.marketing,
-    nightMarketing: local.nightMarketing,
   };
 }
 
@@ -103,7 +98,7 @@ export function toNotificationPreferences(
 export function toPushPreferencesPatch(
   key: keyof NotificationPreferences,
   value: boolean,
-): ServerPushPreferences | null {
+): ServerPushPreferences {
   switch (key) {
     case 'paused':
       return { paused: value };
@@ -115,8 +110,5 @@ export function toPushPreferencesPatch(
       return { mate: value, recruitment: value };
     case 'dorm':
       return { dormNotice: value };
-    case 'marketing':
-    case 'nightMarketing':
-      return null;
   }
 }

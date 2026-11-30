@@ -70,22 +70,30 @@ export function usePushPreferences(enabled = true) {
   return useQuery({ queryKey: notificationKeys.preferences(), queryFn: fetchPushPreferences, enabled });
 }
 
-/** 설정 변경: 먼저 화면에 반영하고, 실패하면 되돌린다. */
+/**
+ * 설정 변경: 먼저 화면에 반영하고, 실패하면 되돌린다.
+ * 스위치를 연달아 누르면 앞 요청의 응답이 늦게 와서 뒤에 바꾼 값을 덮을 수 있으므로,
+ * 서버 응답과 되돌리기는 가장 나중에 보낸 요청의 것만 화면에 반영한다.
+ */
 export function useUpdatePushPreferences({ onError }: { onError?: () => void } = {}) {
   const queryClient = useQueryClient();
   const key = notificationKeys.preferences();
+  const latest = useRef(0);
   return useMutation({
     mutationFn: updatePushPreferences,
     onMutate: async (patch: ServerPushPreferences) => {
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<ServerPushPreferences>(key);
       queryClient.setQueryData<ServerPushPreferences>(key, { ...previous, ...patch });
-      return { previous };
+      latest.current += 1;
+      return { previous, order: latest.current };
     },
     onError: (_error, _patch, context) => {
-      if (context?.previous) queryClient.setQueryData(key, context.previous);
+      if (context?.order === latest.current && context.previous) queryClient.setQueryData(key, context.previous);
       onError?.();
     },
-    onSuccess: (saved) => queryClient.setQueryData(key, saved),
+    onSuccess: (saved, _patch, context) => {
+      if (context.order === latest.current) queryClient.setQueryData(key, saved);
+    },
   });
 }

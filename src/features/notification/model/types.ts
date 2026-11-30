@@ -37,9 +37,6 @@ export interface NotificationPreferences {
   matching: boolean;
   mate: boolean;
   dorm: boolean;
-  marketing: boolean;
-  /** 야간(21시–08시) 혜택 알림. 마케팅 수신에 동의해야 켤 수 있다. */
-  nightMarketing: boolean;
 }
 
 export type NotificationPreferenceKey = keyof NotificationPreferences;
