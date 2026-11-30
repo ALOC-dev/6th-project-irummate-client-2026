@@ -9,17 +9,26 @@ import {
   Avatar,
   BrandIcon,
   BottomNav,
+  ChoiceGroup,
   BottomSheet,
   Button,
   EmptyState,
   FilterChip,
   GlassCard,
   IconButton,
+  CheckMark,
+  ListItem,
+  PageDots,
   PageHeader,
+  SchoolLogo,
+  SnapCarousel,
+  StepFormLayout,
   Switch,
   TextField,
   Toast,
+  type ChoiceGroupProps,
   type IconButtonProps,
+  type SnapCarouselProps,
   type SwitchProps,
   type TextFieldProps,
 } from '@shared/ui';
@@ -78,5 +87,14 @@ describe('계약', () => {
     expectTypeOf<IconButtonProps['label']>().toBeString();
     expectTypeOf<TextFieldProps['label']>().toBeString();
     expectTypeOf<SwitchProps['onCheckedChange']>().toEqualTypeOf<(checked: boolean) => void>();
+    expectTypeOf(ChoiceGroup).toBeFunction();
+    expectTypeOf(StepFormLayout).toBeFunction();
+    expectTypeOf(SnapCarousel).toBeFunction();
+    expectTypeOf(PageDots).toBeFunction();
+    expectTypeOf(ListItem).toBeFunction();
+    expectTypeOf(SchoolLogo).toBeFunction();
+    expectTypeOf(CheckMark).toBeFunction();
+    expectTypeOf<ChoiceGroupProps<'남' | '여'>['onChange']>().toEqualTypeOf<(value: '남' | '여') => void>();
+    expectTypeOf<SnapCarouselProps['onIndexChange']>().toEqualTypeOf<(index: number) => void>();
   });
 });

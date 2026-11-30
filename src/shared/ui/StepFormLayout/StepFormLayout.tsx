@@ -1,0 +1,120 @@
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+
+import { keyboard, type KeyboardState } from '@shared/platform';
+
+import { IconButton } from '../IconButton/IconButton';
+
+export interface StepFormLayoutProps {
+  /** 비우면 단계 표시를 그리지 않는다(예: 설문 수정). */
+  step?: { current: number; total: number };
+  eyebrow?: string;
+  title: ReactNode;
+  description?: ReactNode;
+  onBack?: () => void;
+  backLabel?: string;
+  /** 헤더 오른쪽(예: 건너뛰기). */
+  headerAction?: ReactNode;
+  /** 하단 고정 영역. 보통 Button 하나. 키보드가 열리면 키보드 바로 위에 붙는다. */
+  footer: ReactNode;
+  /** 넘기면 본문과 하단을 form으로 감싼다. 하단 버튼을 type="submit"으로 두면 키보드의 완료 키로도 제출된다. */
+  onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
+  children: ReactNode;
+}
+
+const CLOSED: KeyboardState = { open: false, height: 0 };
+
+/** 단계형 입력 화면 틀: 상단(뒤로·진행 막대·단계), 제목, 스크롤되는 본문, 하단 고정 버튼. */
+export function StepFormLayout({
+  step,
+  eyebrow,
+  title,
+  description,
+  onBack,
+  backLabel = '뒤로',
+  headerAction,
+  footer,
+  onSubmit,
+  children,
+}: StepFormLayoutProps) {
+  const [kb, setKb] = useState<KeyboardState>(CLOSED);
+
+  useEffect(() => keyboard.onChange(setKb), []);
+
+  const hasHeader = Boolean(onBack || step || headerAction);
+
+  const body = (
+    <>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-2 [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,transparent,black_12px,black_calc(100%-24px),transparent)]">
+        <div className="mb-7 pt-2">
+          {eyebrow ? (
+            <p className="text-[13px] font-medium tracking-irum-normal text-fg-brand">{eyebrow}</p>
+          ) : null}
+          <h1 className={[
+            'text-title-1 leading-8 font-semibold tracking-irum-tight break-keep text-balance text-fg-strong',
+            eyebrow ? 'mt-1.5' : '',
+          ].join(' ')}>{title}</h1>
+          {description ? <p className="mt-2 text-body-sm leading-5.5 break-keep text-fg-muted">{description}</p> : null}
+        </div>
+        <div className="flex flex-col gap-6">{children}</div>
+      </div>
+      <div
+        className="shrink-0 px-5 pt-2"
+        style={{ paddingBottom: kb.open ? `calc(12px + ${kb.height}px)` : 'calc(16px + var(--safe-area-bottom))' }}
+      >
+        {footer}
+      </div>
+    </>
+  );
+
+  return (
+    <div className="mx-auto flex h-dvh w-full max-w-[480px] flex-col pt-[var(--safe-area-top)]">
+      {hasHeader ? (
+        <header className="flex h-[var(--topbar-height)] shrink-0 items-center gap-3 px-4">
+          {onBack ? (
+            <IconButton label={backLabel} variant="glass" size="sm" onClick={onBack}>
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5.5 text-fg-strong" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </IconButton>
+          ) : null}
+          <div className="flex flex-1 items-center gap-3">
+            {step ? (
+              <>
+                <div
+                  role="progressbar"
+                  aria-label="진행 단계"
+                  aria-valuemin={0}
+                  aria-valuemax={step.total}
+                  aria-valuenow={step.current}
+                  aria-valuetext={`${step.total}단계 중 ${step.current}단계`}
+                  className="flex flex-1 gap-1.5"
+                >
+                  {Array.from({ length: step.total }, (_, i) => (
+                    <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-pill bg-glass-soft ring-1 ring-inset ring-border-subtle">
+                      <span
+                        className={[
+                          'block h-full rounded-pill bg-linear-to-r from-(--color-blue-400) to-primary',
+                          'origin-left transition-[scale] duration-[var(--duration-spring)] ease-irum-glide',
+                          i < step.current ? 'scale-x-100' : 'scale-x-0',
+                        ].join(' ')}
+                      />
+                    </span>
+                  ))}
+                </div>
+                <span aria-hidden="true" className="text-caption font-medium tabular-nums text-fg-subtle">
+                  <span className="text-fg-brand">{step.current}</span> / {step.total}
+                </span>
+              </>
+            ) : null}
+          </div>
+          {headerAction}
+        </header>
+      ) : null}
+      {onSubmit ? (
+        <form noValidate onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">{body}</form>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col">{body}</div>
+      )}
+    </div>
+  );
+}
