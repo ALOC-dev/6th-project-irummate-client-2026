@@ -1,4 +1,4 @@
-import { SchoolLogo } from '../SchoolLogo/SchoolLogo';
+import { SchoolLogo } from '@shared/ui';
 
 import { ChatScene } from './ChatScene';
 import { LockScene } from './LockScene';

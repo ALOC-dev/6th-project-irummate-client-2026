@@ -16,7 +16,7 @@ import {
   FilterChip,
   GlassCard,
   IconButton,
-  IntroScene,
+  CheckMark,
   ListItem,
   PageDots,
   PageHeader,
@@ -93,7 +93,7 @@ describe('계약', () => {
     expectTypeOf(PageDots).toBeFunction();
     expectTypeOf(ListItem).toBeFunction();
     expectTypeOf(SchoolLogo).toBeFunction();
-    expectTypeOf(IntroScene).toBeFunction();
+    expectTypeOf(CheckMark).toBeFunction();
     expectTypeOf<ChoiceGroupProps<'남' | '여'>['onChange']>().toEqualTypeOf<(value: '남' | '여') => void>();
     expectTypeOf<SnapCarouselProps['onIndexChange']>().toEqualTypeOf<(index: number) => void>();
   });

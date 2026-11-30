@@ -5,7 +5,7 @@ export interface CheckMarkProps {
   className?: string;
 }
 
-/** 배경 없이 브랜드 색으로 채운 체크. 켜지면 왼쪽부터 그려지며 톡 튀어나온다. shared/ui 내부용. */
+/** 배경 없이 브랜드 색으로 채운 체크. 켜지면 왼쪽부터 그려지며 톡 튀어나온다. ChoiceGroup과 온보딩 소개 장면(잠금 해제)이 쓴다. */
 export function CheckMark({ checked, className }: CheckMarkProps) {
   const id = useId().replace(/:/g, '');
   return (

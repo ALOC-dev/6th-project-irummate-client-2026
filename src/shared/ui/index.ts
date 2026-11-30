@@ -36,5 +36,5 @@ export { ListItem } from './ListItem/ListItem';
 export type { ListItemIconTone, ListItemProps } from './ListItem/ListItem';
 export { SchoolLogo } from './SchoolLogo/SchoolLogo';
 export type { SchoolLogoProps } from './SchoolLogo/SchoolLogo';
-export { IntroScene } from './IntroScene/IntroScene';
-export type { IntroSceneName, IntroSceneProps } from './IntroScene/IntroScene';
+export { CheckMark } from './CheckMark/CheckMark';
+export type { CheckMarkProps } from './CheckMark/CheckMark';

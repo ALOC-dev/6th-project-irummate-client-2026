@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { SchoolLogo } from '../SchoolLogo/SchoolLogo';
+import { SchoolLogo } from '@shared/ui';
 
 import { IntroScene } from './IntroScene';
 

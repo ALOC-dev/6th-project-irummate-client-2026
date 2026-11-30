@@ -1,4 +1,4 @@
-import { CheckMark } from '../CheckMark/CheckMark';
+import { CheckMark } from '@shared/ui';
 
 import { cx, SPRING } from './parts';
 import { useTimeline } from './useTimeline';
