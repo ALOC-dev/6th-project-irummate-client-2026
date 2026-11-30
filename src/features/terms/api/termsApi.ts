@@ -14,4 +14,5 @@ export const CONSENT_ERROR_CODES = {
   alreadySubmitted: 'ONBOARDING_CONSENT_ALREADY_SUBMITTED',
   versionConflict: 'CONSENT_VERSION_CONFLICT',
   profileRequired: 'PROFILE_CONSENT_REQUIRED',
+  termsRequired: 'TERMS_CONSENT_REQUIRED',
 } as const;

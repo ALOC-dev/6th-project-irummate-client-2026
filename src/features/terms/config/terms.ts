@@ -1,6 +1,6 @@
 // 가입 동의 항목과 약관 본문. 화면 컴포넌트는 이 데이터를 그리기만 한다.
 // 항목은 v1.6 디자인의 7종에서 3종으로 바꿨다(ADR 0010). 키 이름은 서버 동의 종류에 맞춘다.
-// - termsOfService: 서버에 아직 기록이 없다(백엔드에 요청함). 화면에서만 필수로 확인한다.
+// - termsOfService: 서버 TERMS_OF_SERVICE(가입 동의 제출에 필수로 함께 보낸다)
 // - profileCollection: 서버 PROFILE_COLLECTION
 // - aiCertTraining: 서버 AI_CERT_TRAINING
 

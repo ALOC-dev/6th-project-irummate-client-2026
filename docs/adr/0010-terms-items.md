@@ -18,7 +18,7 @@ v1.6 디자인의 약관 화면(ON-02)은 7종을 받는다. 필수 5종(만 14�
 
    | 키 | 항목 | 구분 | 서버 |
    | --- | --- | --- | --- |
-   | `termsOfService` | 서비스 이용약관(커뮤니티 이용 규칙 포함) | 필수 | 기록 없음(백엔드에 요청함). 화면에서만 필수로 확인 |
+   | `termsOfService` | 서비스 이용약관(커뮤니티 이용 규칙 포함) | 필수 | `TERMS_OF_SERVICE`(2026-11-30 서버 반영 확인. 가입 동의 제출에 함께 보냄) |
    | `profileCollection` | 개인정보 수집·이용 동의 | 필수 | `PROFILE_COLLECTION` |
    | `aiCertTraining` | 인증 사진 AI 학습 활용 동의 | 선택 | `AI_CERT_TRAINING` |
 
