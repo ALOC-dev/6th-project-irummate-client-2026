@@ -1,4 +1,5 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
 import { describe, expect, it } from 'vitest';
 
@@ -69,6 +70,16 @@ describe('라우트 골격 (앱)', () => {
   it('하단 탭은 탭 화면에서만 보인다', async () => {
     renderWithProviders({ route: paths.home });
     expect(await screen.findByRole('navigation', { name: '하단 탭' })).toBeInTheDocument();
+  });
+
+  it('하단 탭은 지금 탭을 표시하고, 누르면 그 탭 화면으로 간다', async () => {
+    const user = userEvent.setup();
+    const { router } = renderWithProviders({ route: paths.home });
+    const nav = await screen.findByRole('navigation', { name: '하단 탭' });
+    expect(within(nav).getByRole('button', { name: '홈' })).toHaveAttribute('aria-current', 'page');
+    await user.click(within(nav).getByRole('button', { name: 'MY' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(paths.my));
+    expect(within(screen.getByRole('navigation', { name: '하단 탭' })).getByRole('button', { name: 'MY' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('스택 화면에는 하단 탭이 없다', async () => {
