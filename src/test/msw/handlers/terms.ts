@@ -32,6 +32,50 @@ function profileConsentStatus(): ConsentStatus {
   return scenario.session === 'onboarding' && scenario.stage === 'terms' ? 'NOT_DECIDED' : 'AGREED';
 }
 
+// 서버가 이용약관 동의를 기록하기 전(2026-11-28 이전)에 가입 동의를 낸 계정 흉내.
+// 개인정보 수집 동의는 있고 이용약관 기록은 없다. 이용약관 재동의(PUT)를 받으면 풀린다.
+let termsRecordMissing = false;
+
+export function setMswTermsRecordMissing(missing: boolean): void {
+  termsRecordMissing = missing;
+}
+
+export function resetMswRequiredConsents(): void {
+  termsRecordMissing = false;
+}
+
+function termsConsentStatus(): ConsentStatus {
+  return termsRecordMissing ? 'NOT_DECIDED' : profileConsentStatus();
+}
+
+interface ChangeBody {
+  action?: unknown;
+  documentVersion?: unknown;
+}
+
+// 필수 동의 재동의(PUT /api/privacy/consents/{TERMS_OF_SERVICE|PROFILE_COLLECTION}).
+// 서버 규칙: AGREE만(WITHDRAW 403, 그 밖 400), 버전 불일치 409, 가입 동의 기록이 없으면 403, 성공 204.
+function requiredConsentHandler(type: 'TERMS_OF_SERVICE' | 'PROFILE_COLLECTION') {
+  return http.put(`*/api/privacy/consents/${type}`, async ({ request }) => {
+    if (request.headers.get('Authorization') !== `Bearer ${mswAccessToken}`) {
+      return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
+    }
+    const body = (await request.json()) as ChangeBody;
+    if (body.action === 'WITHDRAW') {
+      return fail(403, 'CONSENT_NOT_WITHDRAWABLE', '필수 동의 철회는 앱 설정의 운영팀 문의로 요청해 주세요.');
+    }
+    if (body.action !== 'AGREE') return fail(400, 'INVALID_INPUT', '입력값이 유효하지 않습니다.');
+    if (body.documentVersion !== mswConsentDocumentVersion) {
+      return fail(409, 'CONSENT_VERSION_CONFLICT', '현재 동의서를 다시 확인해 주세요.');
+    }
+    if (profileConsentStatus() === 'NOT_DECIDED') {
+      return fail(403, 'PROFILE_CONSENT_REQUIRED', '회원 상세정보 수집·이용 동의가 필요합니다.');
+    }
+    if (type === 'TERMS_OF_SERVICE') termsRecordMissing = false;
+    return new HttpResponse(null, { status: 204 });
+  });
+}
+
 interface AgreementBody {
   agreed?: unknown;
   documentVersion?: unknown;
@@ -53,7 +97,7 @@ export const termsHandlers: HttpHandler[] = [
     // 서버는 동의 종류 3개(TERMS_OF_SERVICE·PROFILE_COLLECTION·AI_CERT_TRAINING)를 모두 돌려준다.
     return ok({
       consents: [
-        consentView('TERMS_OF_SERVICE', profile),
+        consentView('TERMS_OF_SERVICE', termsConsentStatus()),
         consentView('PROFILE_COLLECTION', profile),
         consentView('AI_CERT_TRAINING', ai),
       ],
@@ -75,6 +119,10 @@ export const termsHandlers: HttpHandler[] = [
     if (body.termsOfService.agreed !== true) {
       return fail(403, 'TERMS_CONSENT_REQUIRED', '서비스 이용약관 동의가 필요합니다.');
     }
+    // 이미 가입 동의를 낸 계정은 처음 낸 내용과 같을 때만 204다. 이용약관 기록이 없는 계정은 처음 내용과 달라 409다.
+    if (termsRecordMissing) {
+      return fail(409, 'ONBOARDING_CONSENT_ALREADY_SUBMITTED', '가입 동의 제출이 이미 완료됐습니다.');
+    }
     const versions = [
       body.termsOfService.documentVersion,
       body.profileCollection.documentVersion,
@@ -89,4 +137,7 @@ export const termsHandlers: HttpHandler[] = [
     }
     return new HttpResponse(null, { status: 204 });
   }),
+
+  requiredConsentHandler('TERMS_OF_SERVICE'),
+  requiredConsentHandler('PROFILE_COLLECTION'),
 ];

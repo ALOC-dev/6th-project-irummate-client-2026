@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
-import { TERMS_DOCUMENT_VERSION } from '../config/terms';
+import { CONSENT_ITEMS, TERMS_DOCUMENT_VERSION, type ConsentItem } from '../config/terms';
 import { EMPTY_AGREEMENT, type AgreementState } from './agreement';
-import { toOnboardingConsentRequest, type OnboardingConsentRequest } from './consentRequest';
+import {
+  toOnboardingConsentRequest,
+  toRequiredReagreements,
+  type OnboardingConsentRequest,
+} from './consentRequest';
 
 const v = TERMS_DOCUMENT_VERSION;
+
+// 이용약관만 1.1로 개정한 경우
+const termsRevised: ConsentItem[] = CONSENT_ITEMS.map((item) =>
+  item.key === 'termsOfService' ? { ...item, documentVersion: '1.1' } : item,
+);
 
 describe('toOnboardingConsentRequest', () => {
   it.each<[string, AgreementState, OnboardingConsentRequest]>([
@@ -39,10 +48,26 @@ describe('toOnboardingConsentRequest', () => {
     expect(toOnboardingConsentRequest(state)).toEqual(expected);
   });
 
-  it('문서 버전을 받아 세 항목에 그대로 넣는다', () => {
-    const request = toOnboardingConsentRequest(EMPTY_AGREEMENT, '2.0');
-    expect(request.termsOfService.documentVersion).toBe('2.0');
-    expect(request.profileCollection.documentVersion).toBe('2.0');
-    expect(request.aiCertTraining.documentVersion).toBe('2.0');
+  it('항목마다 자기 문서 버전을 넣는다', () => {
+    const request = toOnboardingConsentRequest(EMPTY_AGREEMENT, termsRevised);
+    expect(request.termsOfService.documentVersion).toBe('1.1');
+    expect(request.profileCollection.documentVersion).toBe(v);
+    expect(request.aiCertTraining.documentVersion).toBe(v);
+  });
+});
+
+describe('toRequiredReagreements', () => {
+  it('필수 항목(이용약관·개인정보 수집)만 서버 종류 이름으로 보낸다', () => {
+    expect(toRequiredReagreements()).toEqual([
+      { type: 'TERMS_OF_SERVICE', documentVersion: v },
+      { type: 'PROFILE_COLLECTION', documentVersion: v },
+    ]);
+  });
+
+  it('항목마다 자기 문서 버전을 쓴다', () => {
+    expect(toRequiredReagreements(termsRevised)).toEqual([
+      { type: 'TERMS_OF_SERVICE', documentVersion: '1.1' },
+      { type: 'PROFILE_COLLECTION', documentVersion: v },
+    ]);
   });
 });
