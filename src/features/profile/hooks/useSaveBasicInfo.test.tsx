@@ -111,13 +111,77 @@ describe('useSaveBasicInfo', () => {
     expect(onSaved).toHaveBeenCalledTimes(1);
   });
 
-  it('이미 등록된 사용자(409)는 오류 없이 onSaved를 부른다', async () => {
-    const { result, onSaved } = setup({ session: 'onboarding', stage: 'certification' }, { initial: null });
+  // 저장된 값을 못 불러왔거나 다른 기기에서 먼저 등록한 경우: 처음 등록이 409로 거절된다.
+  describe('이미 등록돼 있어 처음 등록이 거절되면(409)', () => {
+    const certification: SessionScenario = { session: 'onboarding', stage: 'certification' };
 
-    await act(() => result.current.save(form));
+    it('서버 값을 다시 받아 입력한 값과 다른 칸만 PATCH로 보낸다', async () => {
+      const { result, onSaved, sent } = setup(certification, { initial: null });
 
-    expect(result.current.error).toBeNull();
+      await act(() => result.current.save(form));
+
+      expect(sent).toEqual([
+        { method: 'POST', body: { ...form, age: 21 } },
+        {
+          method: 'PATCH',
+          body: { realName: form.realName, phoneNumber: form.phoneNumber, studentId: form.studentId },
+        },
+      ]);
+      expect(result.current.error).toBeNull();
+      expect(onSaved).toHaveBeenCalledTimes(1);
+    });
+
+    it('서버 값과 같으면 PATCH 없이 onSaved를 부른다', async () => {
+      const { result, onSaved, sent } = setup(certification, { initial: null });
+
+      await act(() => result.current.save(saved));
+
+      expect(sent.map((request) => request.method)).toEqual(['POST']);
+      expect(result.current.error).toBeNull();
+      expect(onSaved).toHaveBeenCalledTimes(1);
+    });
+
+    it('서버 값을 다시 받지 못하면 성공으로 넘기지 않고 오류로 남긴다', async () => {
+      const { result, onSaved, sent } = setup(certification, { initial: null });
+      server.use(http.get('*/api/users/me', () => fail(500, 'INTERNAL_SERVER_ERROR', '서버 오류')));
+
+      await act(() => result.current.save(form));
+
+      expect(sent.map((request) => request.method)).toEqual(['POST']);
+      expect(result.current.error?.kind).toBe('server');
+      expect(result.current.isSaving).toBe(false);
+      expect(onSaved).not.toHaveBeenCalled();
+    });
+
+    it('PATCH가 막히면 그 오류를 입력칸에 보이고 성공으로 넘기지 않는다', async () => {
+      const { result, onSaved } = setup(certification, { initial: null });
+      server.use(http.patch('*/api/users/details', () => fail(400, 'AGE_REQUIREMENT_NOT_MET', '만 14세 이상만 가입할 수 있습니다.')));
+
+      await act(() => result.current.save(form));
+
+      expect(result.current.fieldErrors).toEqual({ age: M.ageUnderMin });
+      expect(onSaved).not.toHaveBeenCalled();
+    });
+  });
+
+  it('같은 순간에 두 번 눌러도 요청은 한 번만 나간다', async () => {
+    const { result, onSaved, sent } = setup({ session: 'onboarding', stage: 'profile' }, { initial: null });
+
+    await act(async () => {
+      await Promise.all([result.current.save(form), result.current.save(form)]);
+    });
+
+    expect(sent).toEqual([{ method: 'POST', body: { ...form, age: 21 } }]);
     expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it('저장이 끝나면 다시 저장할 수 있다', async () => {
+    const { result, sent } = setup({ session: 'onboarding', stage: 'certification' }, { initial: saved });
+
+    await act(() => result.current.save({ ...saved, age: '22' }));
+    await act(() => result.current.save({ ...saved, age: '23' }));
+
+    expect(sent.map((request) => request.body)).toEqual([{ age: 22 }, { age: 23 }]);
   });
 
   it('서버가 14세 미만으로 막으면 나이 칸 문구를 보인다', async () => {
