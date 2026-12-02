@@ -63,6 +63,8 @@ async function pickNative(): Promise<File | null> {
       allowMultipleSelection: false,
       editable: 'no',
       includeMetadata: true,
+      // 기본 100은 다시 저장할 때 원본보다 커질 수 있어 5MB 제한에 걸리기 쉽다. 글자가 읽히는 선에서 낮춘다.
+      quality: 85,
     });
     const first = results[0];
     if (!first) return null;

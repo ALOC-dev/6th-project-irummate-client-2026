@@ -54,7 +54,7 @@ describe('photoPicker (앱)', () => {
     const file = await photoPicker.pickOne();
 
     expect(Camera.chooseFromGallery).toHaveBeenCalledWith(
-      expect.objectContaining({ mediaType: 0, allowMultipleSelection: false, editable: 'no' }),
+      expect.objectContaining({ mediaType: 0, allowMultipleSelection: false, editable: 'no', quality: 85 }),
     );
     expect(fetchSpy).toHaveBeenCalledWith(WEB_PATH);
     expect(file).toBeInstanceOf(File);
