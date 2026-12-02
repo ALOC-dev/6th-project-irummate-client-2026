@@ -1,6 +1,6 @@
 # 0003. Android·iOS 기기 시험 결과: 재발급 쿠키, 소켓 출처, 카카오 redirect URI
 
-- 날짜: 2026-11-18 (Android), 2026-11-19 (iOS), 2026-11-20 (Android 재시험, axios 경로 시험), 2026-11-21 (Android 사진 업로드 시험)
+- 날짜: 2026-11-18 (Android), 2026-11-19 (iOS), 2026-11-20 (Android 재시험, axios 경로 시험), 2026-11-21 (Android 사진 업로드 시험), 2026-12-01 (Android 사진 플러그인 선택·업로드)
 - 단계: 2단계 (기반) 첫 시험
 - 상태: 확인 (첫 기기 시험 완료: Android 실기기는 Capacitor 7·8 모두, iOS는 시뮬레이터. 일부 항목은 아직)
 - 결정한 사람: iaruok, uukdo
@@ -79,12 +79,14 @@ Android 소켓 실패의 원인은 서버의 출처(Origin) 검사였다. 같은
 4. **Capacitor를 8.6.2로 올린다.** Capacitor 7의 iOS 템플릿은 UIScene 방식을 쓰지 않는다. iOS 27부터는 UIKit이 이런 앱을 시작 직후 강제 종료한다(충돌 지점 `_UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`). 같은 빌드가 iOS 26.5에서는 실행되고 iOS 27.0에서는 종료됐다. Capacitor 8.5부터 UIScene을 지원하므로 8.6.2로 올리고 `ios/`에 `SceneDelegate`를 넣었다. 패키지 버전을 맞춰야 해서 `android/`도 함께 이전했다(compileSdk·targetSdk 36, `minSdk` 24). 빌드에는 JDK 21 이상이 필요하다.
 5. **사진 업로드는 `shared/api`의 `uploadToPresignedUrl` 하나로 한다.** 헤더는 `Content-Type`과 `If-None-Match: *`를 항상 싣고, 인증 헤더는 싣지 않는다. 매개변수는 `File`로 제한한다(네이티브 HTTP가 `Blob`을 올바르게 보내지 못함). 멈춤에 대비해 파일 크기에 비례한 시간 제한(최소 15초, 상향 50KB/s 기준)을 둔다.
 6. **앱의 사진 선택은 `<input type="file">`이 아니라 사진 플러그인으로 한다.** WebView에서 고른 파일을 읽을 수 없기 때문이다. `shared/platform/photoPicker`의 앱 동작은 플러그인이 돌려준 경로를 `File`로 바꿔 돌려준다. `<input>`은 웹 대체 동작으로만 쓴다.
+   - 2026-12-01 구현: `@capacitor/camera` 8.2.7의 `chooseFromGallery`로 1장을 고르고, 돌려받은 `webPath`(WebView 자체 서버 주소 `https://localhost/_capacitor_file_/…`)를 `fetch`해 `File`로 만든다. 이 주소는 네이티브 HTTP가 가로채지 않는다(`native-bridge.js`의 `fetch`는 앱 서버 주소를 원래 `fetch`로 넘김). 취소하면 `null`이다. 플러그인 9.x는 Capacitor 9가 필요해 8.2.7을 쓴다.
 
 ## 아직 확인하지 못한 것
 
 - 카카오 복귀 방식: 이 도메인에 프론트 배포와 앱 연결 파일(`assetlinks.json`, `apple-app-site-association`)이 필요한데, `www.irummate.com`은 시험 시점(2026-11-19 포함)에 404였다. 도메인 관리자 확인이 필요하다.
 - 사진 업로드 후 서버 검증: 서버는 인증 제출(`POST /api/certifications`) 때 올라간 파일의 크기(최대 5MB)와 파일 머리(시그니처)를 검사한다. 네이티브 HTTP가 base64로 넘긴 파일이 원본과 같은 바이트로 저장되는지는 인증 제출까지 해 봐야 확인된다. 3단계 인증 화면에서 확인한다.
-- 사진 플러그인으로 고른 사진의 업로드, iOS의 사진 업로드: 3단계 `photoPicker` 앱 동작을 만든 뒤 확인한다.
+- 사진 플러그인으로 고른 사진의 업로드(Android, 2026-12-01): 고르기·미리보기·S3 업로드(`PUT` 200)까지 통과했다. GIF를 고르면 플러그인이 PNG로 바꿔 넘겼고, 업로드된 파일 머리도 PNG였다. 이어지는 인증 제출(`POST /api/certifications`)도 통과했다(서버 500은 백엔드에서 수정). 네이티브 HTTP가 base64로 넘긴 파일이 서버의 크기·파일 머리 검사를 통과하므로, 원본과 같은 바이트로 저장된다.
+- iOS의 사진 업로드: `ios/`에 플러그인 반영(`npx cap sync ios`, `pod install`)과 사진 접근 안내 문구(`NSPhotoLibraryUsageDescription`)를 넣은 뒤 확인한다.
 - iOS 실기기: 서명(Apple Developer 계정)을 설정한 뒤, 2단계 완료 기준(앱에서 로그인 → 재발급 → 로그아웃) 검증 때 함께 확인한다. 특히 앱을 강제 종료한 뒤 재발급이 되는지 본다(시뮬레이터와 쿠키가 디스크에 쓰이는 방식이 다를 수 있다). axios 경로 시험(5·6·7)은 iOS에서 아직 하지 않았다. `chore/cookie-probe`의 같은 시험 화면으로 확인한다.
 - 서버 허용 목록의 `http://localhost.com:5173`이 `http://localhost:5173`의 오타인지 백엔드 확인 필요. 2026-11-19에 `http://localhost:5173` 출처는 403이었다.
 - 접근 토큰 수명: 기본 15분, `.env.test.example` 예시 60분. 재발급 자동 갱신 시험에서 만료를 기다리지 않도록 test 서버 값을 확인한다.
