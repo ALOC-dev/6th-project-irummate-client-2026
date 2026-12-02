@@ -78,12 +78,30 @@ describe('photoPicker (앱)', () => {
     expect(file?.type).toBe(type);
   });
 
-  it('선택 화면을 닫으면 null이다', async () => {
-    vi.mocked(Camera.chooseFromGallery).mockRejectedValue(new Error('Couldn\'t choose media because the user cancelled'));
+  // 플러그인은 Capacitor 오류(message + code)로 거절한다.
+  function pluginError(message: string, code?: string) {
+    return Object.assign(new Error(message), code ? { code } : {});
+  }
+
+  it.each([
+    ['취소 코드(0020), 문구 무관', pluginError('문구가 바뀌어도', 'OS-PLUG-CAMR-0020')],
+    ['코드 없는 오류는 문구로 판별', pluginError('User cancelled photos app')],
+  ])('선택 화면을 닫으면 null이다: %s', async (_, error) => {
+    vi.mocked(Camera.chooseFromGallery).mockRejectedValue(error);
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
 
     await expect(photoPicker.pickOne()).resolves.toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['다른 취소 코드(0006 촬영 취소)는 문구에 canceled가 있어도 오류', pluginError("Couldn't take photo because the process was canceled.", 'OS-PLUG-CAMR-0006')],
+    ['선택 실패 코드(0018)', pluginError("Couldn't choose media from the gallery.", 'OS-PLUG-CAMR-0018')],
+    ['사진첩 접근 거부 코드(0005)', pluginError("Couldn't access your photo gallery because access wasn't provided.", 'OS-PLUG-CAMR-0005')],
+  ])('취소가 아닌 플러그인 오류는 그대로 알린다: %s', async (_, error) => {
+    vi.mocked(Camera.chooseFromGallery).mockRejectedValue(error);
+
+    await expect(photoPicker.pickOne()).rejects.toBe(error);
   });
 
   it('고른 사진이 없으면 null이다', async () => {

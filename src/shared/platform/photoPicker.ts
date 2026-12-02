@@ -35,8 +35,21 @@ function extensionOf(format: string): string {
   return format === 'jpeg' ? 'jpg' : format;
 }
 
-// 사용자가 선택 화면을 닫은 경우. 플랫폼마다 코드가 달라 문구로 판별한다.
+// 플러그인 오류 코드(Android·iOS 공통 형식). 사진첩 선택 취소는 0020이다(@capacitor/camera README 오류 표).
+const PLUGIN_ERROR_CODE_PREFIX = 'OS-PLUG-CAMR-';
+const GALLERY_CANCELLED_CODE = `${PLUGIN_ERROR_CODE_PREFIX}0020`;
+
+function errorCodeOf(error: unknown): string | undefined {
+  if (typeof error !== 'object' || error === null || !('code' in error)) return undefined;
+  return typeof error.code === 'string' ? error.code : undefined;
+}
+
+// 사용자가 선택 화면을 닫은 경우.
+// 플러그인 코드가 있으면 코드로만 판별한다(촬영·편집 취소 같은 다른 취소 문구와 섞이지 않게).
+// 코드가 없는 오류(예전 방식 오류)만 문구로 판별한다.
 function isCancelled(error: unknown): boolean {
+  const code = errorCodeOf(error);
+  if (code?.startsWith(PLUGIN_ERROR_CODE_PREFIX)) return code === GALLERY_CANCELLED_CODE;
   const message = error instanceof Error ? error.message : String(error);
   return /cancel/i.test(message);
 }
