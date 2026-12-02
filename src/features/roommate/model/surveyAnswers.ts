@@ -72,6 +72,21 @@ export function toSurveyDraft(raw: unknown): SurveyDraft {
   };
 }
 
+// 초안 → 서버 설문 모양(덜 채운 답은 빠짐). 기기 임시 저장에 쓰고, 읽을 때는 toSurveyDraft로 다시 검사한다.
+export function toPartialSurvey(draft: SurveyDraft): Record<string, unknown> {
+  const answers: Record<string, number> = {};
+  for (const field of SURVEY_ANSWER_FIELDS) {
+    const value = draft.answers[field];
+    if (value !== undefined) answers[ANSWER_KEYS[field]] = value;
+  }
+  return {
+    smokingStatus: draft.smokingStatus,
+    introduce: draft.introduce,
+    answers,
+    visibleProfileFields: [...draft.visibleProfileFields],
+  };
+}
+
 // 쪽마다 "다음"을 누를 수 있는지. 자기소개는 1학기처럼 비워 둘 수 없다(서버는 선택 항목).
 export function isStepComplete(step: SurveyStep, draft: SurveyDraft): boolean {
   switch (step.kind) {

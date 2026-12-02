@@ -1,10 +1,10 @@
-import { useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
 import { useSession } from '@features/auth';
 import { useUnreadNotificationCount } from '@features/notification';
 import { MatchTabView, RoommateIcon, type LikeFilter } from '@features/roommate';
-import { IconButton, PageHeader } from '@shared/ui';
+import { IconButton, PageHeader, Toast } from '@shared/ui';
 
 import { PendingReviewGate } from '../PendingReviewGate';
 
@@ -21,10 +21,15 @@ export default function MatchPage() {
   const unread = useUnreadNotificationCount();
   const [params, setParams] = useSearchParams();
   const filter = readFilter(params.get('filter'));
+  // 설문을 마치고 돌아오면 설문 화면이 넘긴 안내를 한 번 띄운다.
+  const location = useLocation();
+  const passed = (location.state as { toast?: unknown } | null)?.toast;
+  const toast = typeof passed === 'string' ? passed : '';
 
   const changeFilter = (next: LikeFilter) => {
     setParams(next === 'all' ? {} : { filter: next }, { replace: true });
   };
+  const dismissToast = () => void navigate({ search: location.search }, { replace: true, state: null });
 
   return (
     <PendingReviewGate screenId="MC-01" name="매칭" feature="매칭">
@@ -58,6 +63,9 @@ export default function MatchPage() {
             onOpenSurvey={() => navigate(paths.survey)}
           />
         </div>
+        <Toast open={toast !== ''} position="above-nav" onDismiss={dismissToast}>
+          {toast}
+        </Toast>
       </main>
     </PendingReviewGate>
   );
