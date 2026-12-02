@@ -1,5 +1,21 @@
 // roommate 공개 API: 바깥에서 쓸 컴포넌트·훅·타입만 export
-// 화면(hooks·components)은 다음 단계에서 더한다. 지금은 매칭 목록의 바탕(API·상태 변환·목록 가공)만 있다.
+// 화면 컴포넌트는 다음 단계에서 더한다. 지금은 API·상태 변환·목록 가공과 페이지가 쓸 훅이 있다.
+export { useMatchingPhase, type MatchingPhaseState } from './hooks/useMatchingPhase';
+export {
+  useRecommendations,
+  type Recommendations,
+  type UseRecommendationsOptions,
+} from './hooks/useRecommendations';
+export { useMateProfile, type MateProfileState } from './hooks/useMateProfile';
+export {
+  useConfirmedContact,
+  useConfirmMatch,
+  useMatchReaction,
+  useRequestTodayMatch,
+  type ReactionInput,
+} from './hooks/useMatchActions';
+export { useMySurvey, useSaveSurvey, type SaveSurveyInput } from './hooks/useSurvey';
+export { isStaleReaction, type MatchingBlock } from './model/matchingBlock';
 export { roommateQueryKeys } from './api/queryKeys';
 export { MATCHING_ERROR_CODES, type ConfirmedContact, type MatchReaction } from './api/matchingApi';
 export { SURVEY_ERROR_CODES, type MySurvey } from './api/surveyApi';
