@@ -1,2 +1,20 @@
 // roommate 공개 API: 바깥에서 쓸 컴포넌트·훅·타입만 export
-export {};
+// 화면(hooks·components)은 다음 단계에서 더한다. 지금은 매칭 목록의 바탕(API·상태 변환·목록 가공)만 있다.
+export { roommateQueryKeys } from './api/queryKeys';
+export { MATCHING_ERROR_CODES, type ConfirmedContact, type MatchReaction } from './api/matchingApi';
+export { MATCH_END_DATE } from './config/matching';
+export { type MatchCard, type PreferredAnswer, type SurveyAnswerField } from './model/matchCard';
+export {
+  CLOSED_NOTICE,
+  REJECTED_BY_OTHER_NOTICE,
+  toReactionView,
+  type PrimaryAction,
+  type ReactionView,
+  type Relation,
+  type RejectAction,
+} from './model/reactionState';
+export { groupRecommendations, type LikeFilter, type RecommendationGroups } from './model/recommendationGroups';
+export { revealedCards } from './model/revealedCards';
+export { displayScore, importantMatch, scoreLabel, type ImportantMatch, type ScoreLabel } from './model/compatibility';
+export { ddayLabel } from './model/applicationDeadline';
+export { preservedIndex } from './model/preservedIndex';
