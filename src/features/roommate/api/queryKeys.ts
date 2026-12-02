@@ -3,4 +3,6 @@ export const roommateQueryKeys = {
   all: ['roommate'] as const,
   recommendations: () => [...roommateQueryKeys.all, 'recommendations'] as const,
   confirmedContact: (partnerId: string) => [...roommateQueryKeys.all, 'confirmedContact', partnerId] as const,
+  mySurvey: () => [...roommateQueryKeys.all, 'mySurvey'] as const,
+  matchingPeriod: () => [...roommateQueryKeys.all, 'matchingPeriod'] as const,
 };

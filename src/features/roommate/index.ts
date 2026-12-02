@@ -2,7 +2,17 @@
 // 화면(hooks·components)은 다음 단계에서 더한다. 지금은 매칭 목록의 바탕(API·상태 변환·목록 가공)만 있다.
 export { roommateQueryKeys } from './api/queryKeys';
 export { MATCHING_ERROR_CODES, type ConfirmedContact, type MatchReaction } from './api/matchingApi';
-export { MATCH_END_DATE } from './config/matching';
+export { SURVEY_ERROR_CODES, type MySurvey } from './api/surveyApi';
+export {
+  answerLabel,
+  IMPORTANT_MAX,
+  IMPORTANT_MIN,
+  INTRODUCE_MAX_LENGTH,
+  SURVEY_FIELD_LABELS,
+  SURVEY_STEPS,
+  type SurveyOption,
+  type SurveyStep,
+} from './config/surveyQuestions';
 export { type MatchCard, type PreferredAnswer, type SurveyAnswerField } from './model/matchCard';
 export {
   CLOSED_NOTICE,
@@ -18,3 +28,19 @@ export { revealedCards } from './model/revealedCards';
 export { displayScore, importantMatch, scoreLabel, type ImportantMatch, type ScoreLabel } from './model/compatibility';
 export { ddayLabel } from './model/applicationDeadline';
 export { preservedIndex } from './model/preservedIndex';
+export {
+  EMPTY_SURVEY_DRAFT,
+  firstIncompleteStep,
+  isStepComplete,
+  toggleImportant,
+  toSurveyRequest,
+  type SmokingStatus,
+  type SurveyDraft,
+} from './model/surveyAnswers';
+export {
+  canEditSurvey,
+  canSubmitSurvey,
+  matchingPhase,
+  type MatchingPeriod,
+  type MatchingPhase,
+} from './model/matchingPhase';
