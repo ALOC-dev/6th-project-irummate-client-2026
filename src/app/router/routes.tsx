@@ -82,7 +82,6 @@ const userRoute: RouteObject = {
             { path: routePatterns.chatRoom, lazy: page(() => import('@pages/chat/ChatRoomPage')) },
             { path: paths.survey, lazy: page(() => import('@pages/my/SurveyEditPage')) },
             { path: routePatterns.policy, lazy: page(() => import('@pages/my/PolicyPage')) },
-            { path: paths.blocked, lazy: page(() => import('@pages/my/BlockedMatesPage')) },
             { path: paths.notificationSettings, lazy: page(() => import('@pages/my/NotificationSettingsPage')) },
           ],
         },

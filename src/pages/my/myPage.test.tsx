@@ -43,7 +43,6 @@ describe('MY', () => {
 
   it.each([
     ['생활 패턴 설문 수정', paths.survey],
-    ['매칭 제외 목록', paths.blocked],
     ['알림 설정', paths.notificationSettings],
     ['서비스 이용약관', paths.policy('tos')],
     ['개인정보 처리방침', paths.policy('privacy')],

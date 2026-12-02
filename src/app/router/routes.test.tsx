@@ -35,7 +35,6 @@ const screens: Array<[string, SessionScenario, string]> = [
   [paths.my, certified, 'MY-01'],
   [paths.survey, certified, 'MY-02'],
   [paths.policy('tos'), certified, 'MY-03'],
-  [paths.blocked, certified, 'MY-04'],
   [paths.notificationSettings, certified, 'MY-05'],
 ];
 

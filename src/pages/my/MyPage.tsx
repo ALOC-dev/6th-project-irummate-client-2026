@@ -73,13 +73,6 @@ export default function MyPage() {
         <MenuCard>
           <ListItem icon={<MyMenuIcon name="survey" />} title="생활 패턴 설문 수정" onClick={() => void navigate(paths.survey)} />
           <ListItem
-            icon={<MyMenuIcon name="blocked" />}
-            iconTone="peach"
-            title="매칭 제외 목록"
-            subtitle="매칭에서 제외한 사람은 다시 추천되지 않아요"
-            onClick={() => void navigate(paths.blocked)}
-          />
-          <ListItem
             icon={<MyMenuIcon name="inquiry" />}
             iconTone="sky"
             title="문의 및 신고"

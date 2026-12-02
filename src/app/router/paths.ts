@@ -28,7 +28,6 @@ export const paths = {
   my: '/my',
   survey: '/my/survey',
   policy: (policyKey: PolicyKey) => `/my/policies/${policyKey}`,
-  blocked: '/my/blocked',
   notificationSettings: '/my/notifications',
   admin: {
     home: '/admin',
