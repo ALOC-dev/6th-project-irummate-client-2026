@@ -1,0 +1,134 @@
+import type { ReactNode } from 'react';
+
+import { Button, EmptyState } from '@shared/ui';
+
+import { MATCH_COPY } from '../config/matchCopy';
+import { useMatchingPhase } from '../hooks/useMatchingPhase';
+import { useRecommendations } from '../hooks/useRecommendations';
+import { useMySurvey } from '../hooks/useSurvey';
+import { ddayLabel } from '../model/applicationDeadline';
+import { kstToday, monthDayLabel } from '../model/kstDate';
+import type { MatchingBlock } from '../model/matchingBlock';
+import { canEditSurvey, canSubmitSurvey, type MatchingPeriod, type MatchingPhase } from '../model/matchingPhase';
+import type { LikeFilter } from '../model/recommendationGroups';
+import { RecommendationList } from './RecommendationList';
+import { RoommateIcon } from './RoommateIcon';
+import { TodayRecommendations } from './TodayRecommendations';
+import { TodayRequestCard } from './TodayRequestCard';
+
+export interface MatchTabViewProps {
+  // 오늘 카드 공개 기록을 사용자별로 나눈다.
+  userId: string;
+  filter: LikeFilter;
+  onFilterChange(filter: LikeFilter): void;
+  onOpenMate(mateId: string): void;
+  onOpenSurvey(): void;
+  now?: Date;
+}
+
+function Loading() {
+  return (
+    <div role="status" className="flex min-h-56 items-center justify-center">
+      <span className="size-8 animate-spin rounded-pill border-[3px] border-primary-soft-hover border-t-primary motion-reduce:animate-none" aria-hidden="true" />
+      <span className="sr-only">불러오는 중</span>
+    </div>
+  );
+}
+
+function Notice({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
+  return <EmptyState icon={<RoommateIcon name="sparkles" className="size-7" />} title={title} description={description} action={action} />;
+}
+
+interface SurveyGuideProps {
+  phase: MatchingPhase;
+  period: MatchingPeriod | null;
+  // undefined: 내 설문을 불러오는 중
+  hasSurvey: boolean | undefined;
+  onOpenSurvey(): void;
+}
+
+// 매칭 시작 전: v1.6 매칭 화면 대신 설문 안내와 설문 버튼만 보인다. 설문을 낸 뒤에는 "설문 수정".
+function SurveyGuide({ phase, period, hasSurvey, onOpenSurvey }: SurveyGuideProps) {
+  const title = MATCH_COPY.beforeStartTitle(monthDayLabel(period?.matchStartDate ?? null));
+  if (hasSurvey === undefined) return <Notice title={title} description={MATCH_COPY.beforeStartDescription} />;
+  if (hasSurvey) {
+    const action = canEditSurvey(phase) ? <Button onClick={onOpenSurvey}>{MATCH_COPY.surveyEdit}</Button> : undefined;
+    return <Notice title={title} description={MATCH_COPY.beforeStartDoneDescription} action={action} />;
+  }
+  if (!canSubmitSurvey(phase)) {
+    return <Notice title={title} description={MATCH_COPY.surveyNotOpenDescription(monthDayLabel(period?.surveyStartDate ?? null))} />;
+  }
+  return (
+    <Notice
+      title={title}
+      description={MATCH_COPY.beforeStartDescription}
+      action={<Button onClick={onOpenSurvey}>{MATCH_COPY.surveyStart}</Button>}
+    />
+  );
+}
+
+function BlockNotice({ block, onRetry, onOpenSurvey }: { block: MatchingBlock; onRetry(): void; onOpenSurvey(): void }) {
+  if (block === 'surveyRequired') {
+    return (
+      <Notice
+        title={MATCH_COPY.surveyRequiredTitle}
+        description={MATCH_COPY.surveyRequiredDescription}
+        action={<Button onClick={onOpenSurvey}>{MATCH_COPY.surveyStart}</Button>}
+      />
+    );
+  }
+  if (block === 'notOpen') return <Notice title={MATCH_COPY.notOpenTitle} description={MATCH_COPY.notOpenDescription} />;
+  return (
+    <Notice
+      title={MATCH_COPY.errorTitle}
+      description={block === 'network' ? MATCH_COPY.networkDescription : MATCH_COPY.errorDescription}
+      action={<Button variant="secondary" onClick={onRetry}>{MATCH_COPY.retry}</Button>}
+    />
+  );
+}
+
+// 매칭 탭 본문(v1.6 MC-01). 기간 단계로 설문 안내·매칭 화면·종료 안내를 나눈다(ADR 0014).
+// 기간을 알 수 없으면 매칭 중으로 보고, 목록 요청이 막힌 이유(403)로 안내한다.
+export function MatchTabView({ userId, filter, onFilterChange, onOpenMate, onOpenSurvey, now }: MatchTabViewProps) {
+  const at = now ?? new Date();
+  const { phase, period } = useMatchingPhase(at);
+  const survey = useMySurvey(phase !== null && phase !== 'matching' && phase !== 'ended');
+  const recommendations = useRecommendations({ userId, filter, enabled: phase === 'matching', now: at });
+
+  if (phase === null) return <Loading />;
+  if (phase === 'beforeSurvey' || phase === 'survey') {
+    const hasSurvey = survey.isSuccess ? survey.data !== null : survey.isError ? false : undefined;
+    return <SurveyGuide phase={phase} period={period} hasSurvey={hasSurvey} onOpenSurvey={onOpenSurvey} />;
+  }
+  if (phase === 'ended') return <Notice title={MATCH_COPY.endedTitle} description={MATCH_COPY.endedDescription} />;
+  if (recommendations.isLoading) return <Loading />;
+  if (recommendations.block) {
+    return <BlockNotice block={recommendations.block} onRetry={recommendations.refetch} onOpenSurvey={onOpenSurvey} />;
+  }
+
+  const dday = ddayLabel(period?.matchEndDate ?? null, at);
+  const { today, all, revealedIds, reveal } = recommendations;
+  return (
+    <div className="flex flex-col gap-7">
+      <section aria-labelledby="today-recommendations-title">
+        {dday ? (
+          <p className="m-0 mb-1 text-center text-title-3 font-semibold tracking-irum-tight text-primary-strong">
+            {MATCH_COPY.deadlinePrefix} {dday}
+          </p>
+        ) : null}
+        <h2 id="today-recommendations-title" className="m-0 mb-4 text-center text-title-3 font-semibold tracking-irum-tight text-fg-strong">
+          {MATCH_COPY.todayArrived(monthDayLabel(kstToday(at)) ?? '')}
+        </h2>
+        {today.length === 0 ? (
+          <TodayRequestCard />
+        ) : (
+          <>
+            <TodayRecommendations cards={today} revealedIds={revealedIds} onReveal={reveal} onOpen={onOpenMate} />
+            <p className="m-0 mt-2.5 text-center text-caption text-fg-subtle">{MATCH_COPY.nextRecommendation}</p>
+          </>
+        )}
+      </section>
+      <RecommendationList cards={all} filter={filter} onFilterChange={onFilterChange} onOpen={onOpenMate} />
+    </div>
+  );
+}

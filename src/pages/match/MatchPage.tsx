@@ -1,10 +1,64 @@
-import { PendingReviewGate } from '../PendingReviewGate';
-import { ScreenPlaceholder } from '../ScreenPlaceholder';
+import { useNavigate, useSearchParams } from 'react-router';
 
+import { paths } from '@app/router/paths';
+import { useSession } from '@features/auth';
+import { useUnreadNotificationCount } from '@features/notification';
+import { MatchTabView, RoommateIcon, type LikeFilter } from '@features/roommate';
+import { IconButton, PageHeader } from '@shared/ui';
+
+import { PendingReviewGate } from '../PendingReviewGate';
+
+const FILTERS: readonly LikeFilter[] = ['all', 'likedMe', 'likedByMe'];
+
+function readFilter(value: string | null): LikeFilter {
+  return FILTERS.find((filter) => filter === value) ?? 'all';
+}
+
+// MC-01 매칭 탭. 필터는 주소의 ?filter=에 두어 뒤로가기·새로고침에도 남는다.
 export default function MatchPage() {
+  const navigate = useNavigate();
+  const { user } = useSession();
+  const unread = useUnreadNotificationCount();
+  const [params, setParams] = useSearchParams();
+  const filter = readFilter(params.get('filter'));
+
+  const changeFilter = (next: LikeFilter) => {
+    setParams(next === 'all' ? {} : { filter: next }, { replace: true });
+  };
+
   return (
     <PendingReviewGate screenId="MC-01" name="매칭" feature="매칭">
-      <ScreenPlaceholder screenId="MC-01" name="매칭" />
+      <main className="relative isolate min-h-dvh pb-[var(--bottom-nav-clearance)]">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] [background:var(--gradient-page)]" />
+        <h2 className="sr-only">MC-01 매칭</h2>
+        <PageHeader
+          title={<img src="/brand/irummate-wordmark-blue.png" alt="이룸매이트" className="block h-[var(--wordmark-height)] w-auto" />}
+          actions={(
+            <>
+              <IconButton label="채팅" variant="ghost" size="sm" onClick={() => navigate(paths.chats)}>
+                <RoommateIcon name="mail" className="size-[22px] text-fg-brand" />
+              </IconButton>
+              <IconButton label="알림" variant="ghost" size="sm" className="relative" onClick={() => navigate(paths.notifications)}>
+                <RoommateIcon name="bell" className="size-[22px] text-fg-brand" />
+                {(unread.data ?? 0) > 0 ? (
+                  <span className="absolute right-[9px] top-[9px] size-2 rounded-pill bg-danger ring-2 ring-fg-on-brand">
+                    <span className="sr-only">안 읽은 알림 있음</span>
+                  </span>
+                ) : null}
+              </IconButton>
+            </>
+          )}
+        />
+        <div className="mx-auto mt-5 w-full max-w-[480px] px-5">
+          <MatchTabView
+            userId={user?.id ?? ''}
+            filter={filter}
+            onFilterChange={changeFilter}
+            onOpenMate={(mateId) => navigate(paths.mateProfile(mateId))}
+            onOpenSurvey={() => navigate(paths.survey)}
+          />
+        </div>
+      </main>
     </PendingReviewGate>
   );
 }
