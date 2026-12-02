@@ -4,7 +4,7 @@ import { photoPicker } from '@shared/platform';
 import { Button } from '@shared/ui';
 
 import { PROOF_ACCEPT, PROOF_LIMIT_HINT } from '../config/proofLimits';
-import { checkProofFile } from '../model/proofFile';
+import { checkProofFile, PICK_FAILED_MESSAGE } from '../model/proofFile';
 
 export interface ProofUploaderProps {
   // 고른 사진. 페이지가 들고 있고, 제출 때 useSubmitProof에 넘긴다.
@@ -34,7 +34,14 @@ export function ProofUploader({ file, onChange, disabled = false, errorMessage =
 
   async function pick() {
     if (disabled) return;
-    const picked = await photoPicker.pickOne(PROOF_ACCEPT);
+    let picked: File | null;
+    try {
+      picked = await photoPicker.pickOne(PROOF_ACCEPT);
+    } catch {
+      // 앱의 사진 플러그인 오류(접근 거부·선택 실패)나 고른 사진 읽기 실패. 취소는 오류가 아니라 null로 온다.
+      setPickError(PICK_FAILED_MESSAGE);
+      return;
+    }
     if (!picked) return;
     const checked = checkProofFile(picked);
     if (!checked.ok) {

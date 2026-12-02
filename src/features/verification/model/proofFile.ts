@@ -12,6 +12,10 @@ export const PROOF_FILE_MESSAGES = {
   empty: '비어 있는 사진은 올릴 수 없어요.',
 } as const;
 
+// 사진을 고르는 과정 자체가 실패했을 때(앱 사진 플러그인 오류, 고른 사진 읽기 실패).
+// 접근 거부처럼 다시 시도해도 같은 경우를 따로 안내할지는 iOS 시험에서 실제 모습을 본 뒤 정한다.
+export const PICK_FAILED_MESSAGE = '사진을 불러오지 못했어요. 다시 시도해 주세요.';
+
 type ProofFileReason = keyof typeof PROOF_FILE_MESSAGES;
 
 export type ProofFileCheck =
