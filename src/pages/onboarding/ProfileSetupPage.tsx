@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
 
-import { paths } from '@app/router/paths';
 import { useSession } from '@features/auth';
 import {
   BasicInfoFields,
@@ -29,7 +27,6 @@ export default function ProfileSetupPage() {
 }
 
 function ProfileSetupForm({ initial, editing }: { initial: BasicInfoForm | null; editing: boolean }) {
-  const navigate = useNavigate();
   const advance = useAdvanceStage();
   const [form, setForm] = useState<BasicInfoForm>(initial ?? EMPTY_BASIC_INFO);
   const { save, isSaving, error, fieldErrors } = useSaveBasicInfo({ initial, onSaved: advance });
@@ -43,8 +40,8 @@ function ProfileSetupForm({ initial, editing }: { initial: BasicInfoForm | null;
       eyebrow="기본 정보"
       title="본인 정보를 알려주세요"
       description="매칭에 필요한 최소한의 정보만 받아요"
-      // 가입 중: 소개 다시 보기, 인증에서 고치러 온 경우: 인증으로 돌아가기
-      onBack={() => void navigate(editing ? paths.onboarding.certification : paths.onboarding.intro)}
+      // 화면 안 뒤로가기 버튼은 두지 않는다(처음 입력·인증에서 고치러 온 경우 모두).
+      // 인증에서 온 경우에 뒤로가기가 다음 단계(인증)로 가는 것처럼 보여 헷갈렸기 때문이다. Android 뒤로가기 버튼은 기록대로 동작한다.
       onSubmit={(event) => {
         event.preventDefault();
         void save(form);

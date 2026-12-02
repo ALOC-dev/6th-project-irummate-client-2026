@@ -81,6 +81,8 @@ describe('가입 흐름', () => {
     await expectScreen('ON-04');
     const next = screen.getByRole('button', { name: '다음' });
     expect(next).toBeDisabled();
+    // 화면 안 뒤로가기 버튼은 없다.
+    expect(screen.queryByRole('button', { name: '뒤로' })).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText('실명'), '김이룸');
     await user.type(screen.getByLabelText('나이'), '21');
@@ -147,6 +149,8 @@ describe('가입 흐름', () => {
     expect(router.state.location.pathname).toBe(paths.onboarding.profile);
     expect(await screen.findByDisplayValue(mswUserDetail.realName)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '저장' })).toBeEnabled();
+    // 고치러 온 화면에도 뒤로가기 버튼은 없다(저장하면 인증으로 돌아간다).
+    expect(screen.queryByRole('button', { name: '뒤로' })).not.toBeInTheDocument();
   });
 
   it('이미 끝낸 단계 주소로 들어가면 현재 단계로 돌아온다', async () => {
