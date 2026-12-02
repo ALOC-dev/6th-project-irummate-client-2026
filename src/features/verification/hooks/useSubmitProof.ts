@@ -22,6 +22,7 @@ export interface SubmitProof {
 }
 
 const LIMIT_MESSAGE = '잠시 후 다시 시도해 주세요. 사진 업로드 요청이 너무 많아요.';
+export const AFTER_REQUEST_MESSAGE = '인증 요청 성공. 버튼을 다시 눌러서 화면을 갱신해주세요.';
 
 function messageFor(caught: unknown): { message: string; error: AppError | null } {
   if (caught instanceof ProofFileError) return { message: caught.message, error: null };
@@ -69,9 +70,14 @@ export function useSubmitProof({ onSubmitted }: UseSubmitProofOptions): SubmitPr
         }
         requestedRef.current = true;
       }
+      // 요청은 이미 접수됐다. 뒤처리(onSubmitted)가 실패해도 submit은 거부하지 않고 문구로 알린다.
+      // 다시 누르면 "이번에 요청함" 표시 덕분에 업로드·요청은 건너뛰고 뒤처리만 다시 한다.
       try {
         await queryClient.invalidateQueries({ queryKey: verificationQueryKeys.all });
         await onSubmitted();
+      } catch (caught) {
+        setError(toAppError(caught));
+        setErrorMessage(AFTER_REQUEST_MESSAGE);
       } finally {
         busyRef.current = false;
         setIsSubmitting(false);

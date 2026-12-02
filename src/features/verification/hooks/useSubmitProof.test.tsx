@@ -12,7 +12,7 @@ import { getSessionScenario, setSessionScenario, type SessionScenario } from '@t
 import { server } from '@test/msw/server';
 
 import { PROOF_FILE_MESSAGES } from '../model/proofFile';
-import { useSubmitProof } from './useSubmitProof';
+import { AFTER_REQUEST_MESSAGE, useSubmitProof } from './useSubmitProof';
 
 const png = new File(['x'], 'room.png', { type: 'image/png' });
 
@@ -104,5 +104,20 @@ describe('useSubmitProof', () => {
     await act(() => result.current.submit(png));
     expect(requests).toContain('POST /api/certifications');
     expect(onSubmitted).toHaveBeenCalledTimes(1);
+  });
+
+  it('요청 뒤처리(onSubmitted)가 실패해도 거부하지 않고 안내하며, 다시 누르면 뒤처리만 다시 한다', async () => {
+    const { result, onSubmitted, requests } = setup({ session: 'onboarding', stage: 'certification' });
+    onSubmitted.mockRejectedValueOnce(new Error('세션 재확인 실패'));
+
+    await act(() => result.current.submit(png));
+    expect(result.current.errorMessage).toBe(AFTER_REQUEST_MESSAGE);
+    expect(result.current.isSubmitting).toBe(false);
+    const sentBefore = requests.length;
+
+    await act(() => result.current.submit(png));
+    expect(requests).toHaveLength(sentBefore);
+    expect(onSubmitted).toHaveBeenCalledTimes(2);
+    expect(result.current.errorMessage).toBeNull();
   });
 });
