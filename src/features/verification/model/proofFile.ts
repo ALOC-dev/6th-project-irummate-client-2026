@@ -7,7 +7,8 @@ import {
 
 export const PROOF_FILE_MESSAGES = {
   format: `${PROOF_ALLOWED_FORMATS.join('·')} 형식의 사진만 올릴 수 있어요.`,
-  tooLarge: `사진 크기는 ${PROOF_MAX_MB}MB 이하여야 해요.`,
+  // 넘는 사진은 대부분 카메라 고해상도 모드로 찍은 것이다. 일반 모드로 다시 찍거나 용량이 작은 화면 캡처를 올리게 이끈다.
+  tooLarge: `사진이 ${PROOF_MAX_MB}MB를 넘어요. 다시 촬영하거나 용량이 작은 캡처 사진을 등록해주세요.`,
   empty: '비어 있는 사진은 올릴 수 없어요.',
 } as const;
 
