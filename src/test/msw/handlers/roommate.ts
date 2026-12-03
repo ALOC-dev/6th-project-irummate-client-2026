@@ -111,7 +111,7 @@ const HEART_NEXT: Partial<Record<CardStatus, CardStatus>> = {
   HEART_RECEIVED: 'HEART_MATCHED',
 };
 
-// 서버 reject 규칙: 최종 확정 전에는 누구나 거절할 수 있다(한쪽만 확정한 경우 포함, 백엔드에 수정 요청함)
+// 서버 reject 규칙: 최종 확정 전에는 누구나 거절할 수 있다(내가 먼저 확정했어도 상대가 확정하기 전이면 가능)
 const REJECTABLE: readonly CardStatus[] = ['RECOMMENDED', 'HEART_SENT', 'HEART_RECEIVED', 'HEART_MATCHED', 'CONFIRM_PENDING'];
 
 export const roommateHandlers: HttpHandler[] = [
