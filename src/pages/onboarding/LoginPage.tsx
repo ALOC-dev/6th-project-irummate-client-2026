@@ -1,21 +1,56 @@
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
+
+import { paths } from '@app/router/paths';
 import { KakaoLoginButton, useKakaoLogin } from '@features/auth';
+import { Toast } from '@shared/ui';
 
-import { ScreenPlaceholder } from '../ScreenPlaceholder';
+import { loginErrorMessage } from './loginError';
 
-// 2단계: 로그인 흐름 확인용으로 카카오 버튼만 연결한다. v1.6 화면(로고·문구·캐릭터)과 실패 알림은 3단계에서 만든다.
+// ON-01 로그인. 카카오 콜백이 실패하면 주소의 오류 표시(?error=이유)를 읽어 토스트로 알리고, 표시는 바로 지운다.
 export default function LoginPage() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { login, isStarting } = useKakaoLogin();
+  const [message, setMessage] = useState<string | null>(() => loginErrorMessage(searchParams.get('error')));
+
+  const start = () => {
+    login().catch(() => setMessage(loginErrorMessage('start')));
+  };
 
   return (
-    <>
-      <ScreenPlaceholder screenId="ON-01" name="로그인" />
-      <KakaoLoginButton
-        loading={isStarting}
-        onClick={() => {
-          // 시작 실패(외부 브라우저를 열지 못함 등)의 알림은 3단계 화면에서 붙인다.
-          login().catch(() => {});
+    <div className="relative mx-auto flex h-dvh w-full max-w-[480px] flex-col overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-7 pt-[calc(64px+var(--safe-area-top))] pb-[calc(28px+var(--safe-area-bottom))]">
+        <img src="/brand/irummate-wordmark-blue.png" alt="이룸매이트" className="block h-auto w-full max-w-[300px] self-start" />
+        <h1 className="mt-9 text-[30px] leading-10 font-bold tracking-irum-tight break-keep text-fg-strong">
+          나와 결이 맞는
+          <br />
+          룸메이트를 찾는
+          <br />
+          가장 쉬운 방법
+        </h1>
+        <p className="mt-3.5 text-body leading-5.5 text-fg-muted">기숙사생만을 위한 룸메이트 매칭 서비스</p>
+        <div className="flex flex-1 items-center justify-center py-5">
+          <img
+            src="/brand/irumae.webp"
+            alt="이룸매이트 캐릭터"
+            className="block h-auto w-[212px] drop-shadow-[var(--shadow-lg)]"
+          />
+        </div>
+        <div className="flex flex-col items-center gap-3.5">
+          <KakaoLoginButton loading={isStarting} onClick={start} />
+          <span className="text-caption text-fg-subtle">기숙사 합격생 인증 후 이용할 수 있어요</span>
+        </div>
+      </div>
+      <Toast
+        open={message !== null}
+        onDismiss={() => {
+          setMessage(null);
+          if (searchParams.has('error')) void navigate(paths.login, { replace: true });
         }}
-      />
-    </>
+      >
+        {message}
+      </Toast>
+    </div>
   );
 }

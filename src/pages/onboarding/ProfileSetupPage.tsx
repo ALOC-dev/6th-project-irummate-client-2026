@@ -1,5 +1,65 @@
-import { ScreenPlaceholder } from '../ScreenPlaceholder';
+import { useState } from 'react';
 
+import { useSession } from '@features/auth';
+import {
+  BasicInfoFields,
+  EMPTY_BASIC_INFO,
+  isBasicInfoComplete,
+  useMyProfile,
+  useSaveBasicInfo,
+  validateBasicInfo,
+  type BasicInfoForm,
+} from '@features/profile';
+import { Button, StepFormLayout } from '@shared/ui';
+
+import { useAdvanceStage } from './useAdvanceStage';
+
+// ON-04 기본 정보(1/2). 처음이면 등록하고, 인증 단계에서 돌아왔으면 저장된 값을 채워 바뀐 칸만 고친다(ADR 0011).
 export default function ProfileSetupPage() {
-  return <ScreenPlaceholder screenId="ON-04" name="기본 정보" />;
+  const { user } = useSession();
+  const editing = user?.stage === 'certification';
+  const profile = useMyProfile();
+
+  if (editing && profile.isPending) return null;
+  const initial = editing ? (profile.data?.basicInfo ?? null) : null;
+  // 불러온 값이 바뀌면 입력칸을 새로 채운다.
+  return <ProfileSetupForm key={initial ? 'edit' : 'new'} initial={initial} editing={editing} />;
+}
+
+function ProfileSetupForm({ initial, editing }: { initial: BasicInfoForm | null; editing: boolean }) {
+  const advance = useAdvanceStage();
+  const [form, setForm] = useState<BasicInfoForm>(initial ?? EMPTY_BASIC_INFO);
+  const { save, isSaving, error, fieldErrors } = useSaveBasicInfo({ initial, onSaved: advance });
+  const errors = { ...fieldErrors, ...validateBasicInfo(form) };
+  // 서버 오류가 칸에 묶이지 않았을 때만 아래에 문구를 보인다.
+  const formError = error && Object.keys(fieldErrors).length === 0 ? error.message : null;
+
+  return (
+    <StepFormLayout
+      step={{ current: 1, total: 2 }}
+      eyebrow="기본 정보"
+      title="본인 정보를 알려주세요"
+      description="매칭에 필요한 최소한의 정보만 받아요"
+      // 화면 안 뒤로가기 버튼은 두지 않는다(처음 입력·인증에서 고치러 온 경우 모두).
+      // 인증에서 온 경우에 뒤로가기가 다음 단계(인증)로 가는 것처럼 보여 헷갈렸기 때문이다. Android 뒤로가기 버튼은 기록대로 동작한다.
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save(form);
+      }}
+      footer={
+        <div className="flex flex-col gap-2">
+          {formError ? (
+            <p role="alert" className="text-center text-caption font-medium text-coral-600">
+              {formError}
+            </p>
+          ) : null}
+          <Button type="submit" size="lg" fullWidth disabled={!isBasicInfoComplete(form)} loading={isSaving}>
+            {editing ? '저장' : '다음'}
+          </Button>
+        </div>
+      }
+    >
+      <BasicInfoFields value={form} onChange={setForm} errors={errors} disabled={isSaving} />
+    </StepFormLayout>
+  );
 }

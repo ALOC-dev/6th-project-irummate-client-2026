@@ -19,8 +19,11 @@ describe('canOpenOnboardingPath', () => {
     ['profile', terms, false],
     ['profile', certification, false],
     ['certification', certification, true],
-    ['certification', profile, false],
+    ['certification', profile, true], // 기본 정보 고치러 돌아가기(ADR 0011)
+    ['certification', intro, false],
+    ['certification', terms, false],
     ['pending', certification, false],
+    ['pending', profile, false],
     ['certified', terms, false],
     ['admin', terms, false],
     ['login', terms, false],

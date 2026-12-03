@@ -8,6 +8,7 @@ import { ok } from '@test/msw/handlers/envelope';
 import { setSessionScenario, type SessionScenario } from '@test/msw/scenarios/session';
 import { server } from '@test/msw/server';
 import { renderWithProviders } from '@test/renderWithProviders';
+import { screenHeading } from '@test/screenHeading';
 
 import { paths } from './paths';
 
@@ -51,13 +52,13 @@ describe('라우트 골격 (앱)', () => {
   it.each(screens)('%s → %s', async (route, scenario, screenId) => {
     setSessionScenario(scenario);
     renderWithProviders({ route });
-    expect(await screen.findByRole('heading', { name: new RegExp(`^${screenId} `) })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: screenHeading(screenId) })).toBeInTheDocument();
   });
 
   it('코드 없이 카카오 콜백에 오면 로그인으로 간다', async () => {
     setSessionScenario(anonymous);
     const { router } = renderWithProviders({ route: paths.kakaoCallback });
-    expect(await screen.findByRole('heading', { name: /^ON-01 / })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: screenHeading('ON-01') })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(paths.login);
   });
 
@@ -99,7 +100,7 @@ describe('라우트 골격 (관리자 웹)', () => {
 
   it('사용자 화면은 등록되지 않아 로그인으로 간다', async () => {
     const { router } = renderWithProviders({ route: paths.home, target: 'admin-web' });
-    expect(await screen.findByRole('heading', { name: /^ON-01 / })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: screenHeading('ON-01') })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(paths.login);
   });
 });
