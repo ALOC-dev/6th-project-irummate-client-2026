@@ -104,15 +104,39 @@ describe('매칭 중', () => {
     expect(onOpenSurvey).toHaveBeenCalled();
   });
 
-  it('기간 API가 없어도 매칭 화면을 보이고, 서버가 기간 아님이면 그 안내', async () => {
+  it('일정상 매칭 중인데 서버가 기간 아님(403)이면 그 안내', async () => {
     server.use(
-      http.get('*/api/matching/period', () => HttpResponse.json({ status: 404, code: 'NOT_FOUND' }, { status: 404 })),
       http.get('*/api/matching/status', () =>
         HttpResponse.json({ status: 403, code: 'MATCH_NOT_OPEN', message: '오늘은 매칭 가능 날짜가 아닙니다.' }, { status: 403 }),
       ),
     );
     renderView();
     expect(await screen.findByText(MATCH_COPY.notOpenTitle)).toBeInTheDocument();
+  });
+});
+
+describe('일정 조회', () => {
+  it('일정이 정해지지 않았으면 매칭 기간 아님 안내만 보이고 추천·설문을 부르지 않는다', async () => {
+    setMswMatchingPhase('unset');
+    const requested: string[] = [];
+    server.events.on('request:start', ({ request }) => requested.push(new URL(request.url).pathname));
+    renderView();
+    expect(await screen.findByText(MATCH_COPY.notOpenTitle)).toBeInTheDocument();
+    expect(screen.queryByText(MATCH_COPY.notOpenDescription)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(requested).toEqual(['/api/matching/config']);
+    server.events.removeAllListeners('request:start');
+  });
+
+  it('그 밖의 실패면 오류 안내, 다시 시도하면 매칭 화면', async () => {
+    server.use(
+      http.get('*/api/matching/config', () => HttpResponse.json({ status: 500, code: 'INTERNAL_ERROR' }, { status: 500 }), {
+        once: true,
+      }),
+    );
+    const { user } = renderView();
+    await user.click(await screen.findByRole('button', { name: MATCH_COPY.retry }));
+    expect(await screen.findByRole('region', { name: /모든 추천/ })).toBeInTheDocument();
   });
 });
 

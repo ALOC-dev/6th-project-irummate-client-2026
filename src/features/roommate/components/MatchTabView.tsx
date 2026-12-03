@@ -35,7 +35,7 @@ function Loading() {
   );
 }
 
-function Notice({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
+function Notice({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
   return <EmptyState icon={<RoommateIcon name="sparkles" className="size-7" />} title={title} description={description} action={action} />;
 }
 
@@ -87,15 +87,28 @@ function BlockNotice({ block, onRetry, onOpenSurvey }: { block: MatchingBlock; o
   );
 }
 
-// 매칭 탭 본문(v1.6 MC-01). 기간 단계로 설문 안내·매칭 화면·종료 안내를 나눈다(ADR 0014).
-// 기간을 알 수 없으면 매칭 중으로 보고, 목록 요청이 막힌 이유(403)로 안내한다.
+// 매칭 탭 본문(v1.6 MC-01). 일정 단계로 설문 안내·매칭 화면·종료 안내를 나눈다(ADR 0014).
+// 일정이 정해지지 않았으면 매칭 기간이 아닌 것으로 보고 안내만 보이며, 추천 목록·설문을 부르지 않는다.
 export function MatchTabView({ userId, filter, onFilterChange, onOpenMate, onOpenSurvey, now }: MatchTabViewProps) {
   const at = now ?? new Date();
-  const { phase, period } = useMatchingPhase(at);
-  const survey = useMySurvey(phase !== null && phase !== 'matching' && phase !== 'ended');
+  const schedule = useMatchingPhase(at);
+  const phase = schedule.status === 'ready' ? schedule.phase : null;
+  const period = schedule.status === 'ready' ? schedule.period : null;
+  const survey = useMySurvey(phase === 'beforeSurvey' || phase === 'survey');
   const recommendations = useRecommendations({ userId, filter, enabled: phase === 'matching', now: at });
 
-  if (phase === null) return <Loading />;
+  if (schedule.status === 'loading') return <Loading />;
+  if (schedule.status === 'unset') return <Notice title={MATCH_COPY.notOpenTitle} />;
+  if (schedule.status === 'error' || phase === null) {
+    const network = schedule.status === 'error' && schedule.network;
+    return (
+      <Notice
+        title={MATCH_COPY.errorTitle}
+        description={network ? MATCH_COPY.networkDescription : MATCH_COPY.errorDescription}
+        action={schedule.status === 'error' ? <Button variant="secondary" onClick={schedule.retry}>{MATCH_COPY.retry}</Button> : undefined}
+      />
+    );
+  }
   if (phase === 'beforeSurvey' || phase === 'survey') {
     const hasSurvey = survey.isSuccess ? survey.data !== null : survey.isError ? false : undefined;
     return <SurveyGuide phase={phase} period={period} hasSurvey={hasSurvey} onOpenSurvey={onOpenSurvey} />;
