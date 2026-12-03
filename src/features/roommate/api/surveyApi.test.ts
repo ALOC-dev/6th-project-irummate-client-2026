@@ -8,7 +8,7 @@ import { setSessionScenario } from '@test/msw/scenarios/session';
 
 import { toSurveyRequest, type SurveyDraft } from '../model/surveyAnswers';
 import { getMatchingStatus, MATCHING_ERROR_CODES } from './matchingApi';
-import { getMatchingPeriod } from './matchingPeriodApi';
+import { getMatchDate } from './matchingPeriodApi';
 import { getUserPreferences, saveUserPreferences, SURVEY_ERROR_CODES, updateUserPreferences } from './surveyApi';
 
 beforeEach(() => {
@@ -114,17 +114,22 @@ describe('updateUserPreferences', () => {
   });
 });
 
-describe('getMatchingPeriod', () => {
-  it('기간 날짜 셋을 읽는다', async () => {
-    const period = await getMatchingPeriod();
+describe('getMatchDate', () => {
+  it('설문·매칭 일정 날짜 셋을 읽는다', async () => {
+    const period = await getMatchDate();
     expect(period).not.toBeNull();
     expect(period!.surveyStartDate < period!.matchStartDate).toBe(true);
     expect(period!.matchStartDate < period!.matchEndDate).toBe(true);
   });
 
-  it('기간이 정해지지 않았으면 null', async () => {
+  it('일정이 정해지지 않았으면 404', async () => {
     setMswMatchingPhase('unset');
-    await expect(getMatchingPeriod()).resolves.toBeNull();
+    expect(await errorCodeOf(getMatchDate())).toBe(MATCHING_ERROR_CODES.matchDateNotFound);
+  });
+
+  it('일정이 없으면 매칭 목록도 404', async () => {
+    setMswMatchingPhase('unset');
+    expect(await errorCodeOf(getMatchingStatus())).toBe(MATCHING_ERROR_CODES.matchDateNotFound);
   });
 
   it('매칭 시작 전이면 목록은 403 매칭 기간 아님', async () => {

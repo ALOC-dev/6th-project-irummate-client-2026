@@ -97,6 +97,10 @@ function guard(request: Request, needsMatchDate = true) {
   if (getSessionScenario().session !== 'certified') {
     return fail(403, 'CERTIFICATION_REQUIRED', '기숙사 인증이 필요합니다.');
   }
+  // 일정이 없으면 매칭 날짜 검사(@RequiresMatchDate)가 먼저 404를 낸다.
+  if (needsMatchDate && getMswMatchingPhase() === 'unset') {
+    return fail(404, 'MATCH_DATE_NOT_FOUND', '매칭 날짜가 설정되어 있지 않습니다.');
+  }
   if (block === 'surveyRequired' || !hasMswSurvey()) return fail(403, 'SURVEY_REQUIRED', '설문 작성이 필요합니다.');
   if (needsMatchDate && (block === 'notOpen' || getMswMatchingPhase() !== 'matching')) {
     return fail(403, 'MATCH_NOT_OPEN', '오늘은 매칭 가능 날짜가 아닙니다.');

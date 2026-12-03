@@ -5,8 +5,8 @@ import { getSessionScenario } from '../scenarios/session';
 import { fail, ok } from './envelope';
 
 // roommate 핸들러 중 설문·매칭 기간 (iaruok 담당). 이 feature 담당자만 이 파일을 고친다.
-// 서버 SurveyController(/api/surveys/*) 흉내와, 백엔드에 요청한 매칭 기간 조회(/api/matching/period)의 모양.
-// 매칭 기간 단계는 매칭 API(roommate.ts)의 403 MATCH_NOT_OPEN에도 쓰인다.
+// 서버 SurveyController(/api/surveys/*)와 일정 조회(GET /api/matching/config, MatchingConfigController) 흉내.
+// 매칭 기간 단계는 매칭 API(roommate.ts)의 403 MATCH_NOT_OPEN·404 MATCH_DATE_NOT_FOUND에도 쓰인다.
 
 // 매칭 기간 단계. unset은 관리자가 기간을 아직 정하지 않은 상태다.
 export type MswMatchingPhase = 'beforeSurvey' | 'survey' | 'matching' | 'ended' | 'unset';
@@ -101,9 +101,8 @@ export function kstDate(daysFromToday: number): string {
   return new Date(Date.now() + 9 * 60 * 60 * 1000 + daysFromToday * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
-function periodResponse() {
-  if (phase === 'unset') return null;
-  const [surveyStart, matchStart, matchEnd] = PHASE_OFFSETS[phase];
+function periodResponse(current: Exclude<MswMatchingPhase, 'unset'>) {
+  const [surveyStart, matchStart, matchEnd] = PHASE_OFFSETS[current];
   return { surveyStartDate: kstDate(surveyStart), matchStartDate: kstDate(matchStart), matchEndDate: kstDate(matchEnd) };
 }
 
@@ -144,12 +143,13 @@ function surveyGuard(request: Request) {
 }
 
 export const roommateSurveyHandlers: HttpHandler[] = [
-  // 백엔드에 요청한 사용자용 매칭 기간 조회. 기간이 없으면 data가 null이다(제안한 모양).
-  http.get('*/api/matching/period', ({ request }) => {
+  // 설문·매칭 일정 조회. 관리자가 일정을 정하지 않았으면 404(서버 MatchingPeriodProvider.getRequired).
+  http.get('*/api/matching/config', ({ request }) => {
     if (request.headers.get('Authorization') !== `Bearer ${mswAccessToken}`) {
       return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
     }
-    return ok(periodResponse());
+    if (phase === 'unset') return fail(404, 'MATCH_DATE_NOT_FOUND', '매칭 날짜가 설정되어 있지 않습니다.');
+    return ok(periodResponse(phase));
   }),
 
   http.post('*/api/surveys', async ({ request }) => {
