@@ -3,10 +3,11 @@ import { http, HttpResponse, type HttpHandler } from 'msw';
 import { mswAccessToken } from '../fixtures/session';
 import { getSessionScenario } from '../scenarios/session';
 import { fail, ok } from './envelope';
+import { getMswMatchingPhase, hasMswSurvey, kstDate, resetMswRoommateSurvey, roommateSurveyHandlers } from './roommateSurvey';
 
 // roommate 핸들러 (iaruok 담당). 이 feature 담당자만 이 파일을 고친다.
 // 서버 MatchingController(/api/matching/*) 흉내. 카드 상태 9가지를 모두 담아 화면이 깨지지 않는지 본다.
-// 사람 정보는 가짜 값이다.
+// 사람 정보는 가짜 값이다. 설문·매칭 기간 흉내는 roommateSurvey.ts에 있다.
 
 type CardStatus =
   | 'RECOMMENDED'
@@ -55,6 +56,7 @@ export function resetMswRoommate(): void {
   cards = new Map(FIXTURE.map((card) => [card.userId, card.matchStatus]));
   block = null;
   recommendedToday = false;
+  resetMswRoommateSurvey();
 }
 resetMswRoommate();
 
@@ -68,8 +70,7 @@ export function getMswCardStatus(userId: string): CardStatus | undefined {
 
 // 서버 LocalDateTime(한국 시각, 시간대 표시 없음) 모양으로 만든다.
 function kstLocalDateTime(daysAgo: number): string {
-  const kst = new Date(Date.now() + 9 * 60 * 60 * 1000 - daysAgo * 24 * 60 * 60 * 1000);
-  return `${kst.toISOString().slice(0, 10)}T09:00:00`;
+  return `${kstDate(-daysAgo)}T09:00:00`;
 }
 
 function toResponse(card: FixtureCard) {
@@ -96,8 +97,14 @@ function guard(request: Request, needsMatchDate = true) {
   if (getSessionScenario().session !== 'certified') {
     return fail(403, 'CERTIFICATION_REQUIRED', '기숙사 인증이 필요합니다.');
   }
-  if (block === 'surveyRequired') return fail(403, 'SURVEY_REQUIRED', '설문 작성이 필요합니다.');
-  if (needsMatchDate && block === 'notOpen') return fail(403, 'MATCH_NOT_OPEN', '오늘은 매칭 가능 날짜가 아닙니다.');
+  // 일정이 없으면 매칭 날짜 검사(@RequiresMatchDate)가 먼저 404를 낸다.
+  if (needsMatchDate && getMswMatchingPhase() === 'unset') {
+    return fail(404, 'MATCH_DATE_NOT_FOUND', '매칭 날짜가 설정되어 있지 않습니다.');
+  }
+  if (block === 'surveyRequired' || !hasMswSurvey()) return fail(403, 'SURVEY_REQUIRED', '설문 작성이 필요합니다.');
+  if (needsMatchDate && (block === 'notOpen' || getMswMatchingPhase() !== 'matching')) {
+    return fail(403, 'MATCH_NOT_OPEN', '오늘은 매칭 가능 날짜가 아닙니다.');
+  }
   return null;
 }
 
@@ -177,4 +184,6 @@ export const roommateHandlers: HttpHandler[] = [
     }
     return ok({ partnerName: '가짜상대', partnerPhoneNumber: '010-0000-0000' });
   }),
+
+  ...roommateSurveyHandlers,
 ];
