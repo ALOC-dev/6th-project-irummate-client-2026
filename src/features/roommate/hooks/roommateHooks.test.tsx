@@ -49,26 +49,27 @@ afterEach(() => {
 });
 
 describe('useMatchingPhase', () => {
-  it('기간을 받으면 그 단계', async () => {
+  it('일정을 받으면 그 단계', async () => {
     setMswMatchingPhase('survey');
     const { result } = render(() => useMatchingPhase());
-    expect(result.current.phase).toBeNull();
-    await waitFor(() => expect(result.current.phase).toBe('survey'));
-    expect(result.current.isFallback).toBe(false);
+    expect(result.current.status).toBe('loading');
+    await waitFor(() => expect(result.current).toMatchObject({ status: 'ready', phase: 'survey' }));
   });
 
-  it('기간이 없으면(null) 매칭 중으로 본다', async () => {
+  it('일정이 정해지지 않았으면(404) 매칭 기간이 아닌 것으로 본다', async () => {
     setMswMatchingPhase('unset');
     const { result } = render(() => useMatchingPhase());
-    await waitFor(() => expect(result.current.phase).toBe('matching'));
-    expect(result.current.isFallback).toBe(true);
+    await waitFor(() => expect(result.current.status).toBe('unset'));
   });
 
-  it('기간 API가 없으면(404) 매칭 중으로 본다', async () => {
-    server.use(http.get('*/api/matching/period', () => fail(404, 'NOT_FOUND', '없는 경로입니다.')));
+  it('그 밖의 실패면 오류, 다시 시도하면 다시 받는다', async () => {
+    server.use(http.get('*/api/matching/config', () => fail(500, 'INTERNAL_ERROR', '서버 내부 오류입니다.'), { once: true }));
     const { result } = render(() => useMatchingPhase());
-    await waitFor(() => expect(result.current.phase).toBe('matching'));
-    expect(result.current.isFallback).toBe(true);
+    await waitFor(() => expect(result.current).toMatchObject({ status: 'error', network: false }));
+    act(() => {
+      if (result.current.status === 'error') result.current.retry();
+    });
+    await waitFor(() => expect(result.current).toMatchObject({ status: 'ready', phase: 'matching' }));
   });
 });
 
