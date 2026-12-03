@@ -51,7 +51,8 @@ describe('라우트 골격 (앱)', () => {
   it.each(screens)('%s → %s', async (route, scenario, screenId) => {
     setSessionScenario(scenario);
     renderWithProviders({ route });
-    expect(await screen.findByRole('heading', { name: screenHeading(screenId) })).toBeInTheDocument();
+    // 화면은 지연 로딩이라 큰 화면(MY 등)은 처음 불러오는 데 1초를 넘길 수 있다.
+    expect(await screen.findByRole('heading', { name: screenHeading(screenId) }, { timeout: 3000 })).toBeInTheDocument();
   });
 
   it('코드 없이 카카오 콜백에 오면 로그인으로 간다', async () => {
@@ -79,7 +80,10 @@ describe('라우트 골격 (앱)', () => {
     expect(within(nav).getByRole('button', { name: '홈' })).toHaveAttribute('aria-current', 'page');
     await user.click(within(nav).getByRole('button', { name: 'MY' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(paths.my));
-    expect(within(screen.getByRole('navigation', { name: '하단 탭' })).getByRole('button', { name: 'MY' })).toHaveAttribute('aria-current', 'page');
+    // 주소가 바뀐 뒤 화면(MY)을 그리고 나서야 하단 탭 표시가 바뀐다.
+    await waitFor(() =>
+      expect(within(screen.getByRole('navigation', { name: '하단 탭' })).getByRole('button', { name: 'MY' })).toHaveAttribute('aria-current', 'page'),
+    );
   });
 
   it('스택 화면에는 하단 탭이 없다', async () => {
