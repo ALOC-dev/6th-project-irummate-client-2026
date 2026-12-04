@@ -21,7 +21,7 @@ export const CONFIRM_COPY = {
   contactName: '이름',
   contactPhone: '전화번호',
   contactLoading: '연락처를 불러오는 중이에요',
-  contactFailed: '연락처를 불러오지 못했어요.',
+  contactFailed: '연락처를 불러오지 못했어요',
   retry: '다시 시도',
   close: '닫기',
   // 이름이 없을 때(채팅방 정보에 상대 이름이 없음)

@@ -1,12 +1,11 @@
 import { useState } from 'react';
 
-import { BottomSheet, Button, GlassCard } from '@shared/ui';
+import { BottomSheet, Button, GlassCard, Icon, InlineEmpty, Skeleton } from '@shared/ui';
 
 import { CONFIRM_COPY } from '../config/confirmCopy';
 import { useConfirmedContact, useConfirmMatch } from '../hooks/useMatchActions';
 import { confirmPanelState, type ConfirmPanelState } from '../model/confirmPanel';
 import { isStaleReaction } from '../model/matchingBlock';
-import { RoommateIcon } from './RoommateIcon';
 
 export interface FinalConfirmPanelProps {
   // 매칭 상대 사용자 번호(채팅방 partnerId = 매칭 카드 userId)
@@ -72,9 +71,7 @@ function PanelBanner({ state, name, onOpen }: { state: ConfirmPanelState; name: 
 
   return (
     <GlassCard padding="none" className="flex items-center gap-3 px-4 py-3" role="region" aria-label="룸메이트 확정">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-primary-soft text-fg-brand">
-        <RoommateIcon name={state === 'confirmed' ? 'check' : 'heart'} className="size-5" />
-      </span>
+      <Icon name={state === 'confirmed' ? 'check-circle' : 'heart'} className="size-7 shrink-0 text-primary" />
       <div className="min-w-0 flex-1">
         <p className="m-0 break-keep text-body-sm font-semibold text-fg-strong">{title}</p>
         <p className="m-0 mt-0.5 break-keep text-caption text-fg-muted">{description}</p>
@@ -166,12 +163,14 @@ function ContactSheet({ open, partnerId, onClose }: { open: boolean; partnerId: 
       )}
     >
       {contact.isPending ? (
-        <p className="m-0 text-body-sm text-fg-subtle">{CONFIRM_COPY.contactLoading}</p>
+        <div role="status" className="flex flex-col gap-3 rounded-control bg-surface-sunken p-4">
+          <span className="sr-only">{CONFIRM_COPY.contactLoading}</span>
+          <Skeleton className="h-4 w-2/5" />
+          <Skeleton className="h-4 w-3/5" />
+        </div>
       ) : contact.isError ? (
-        <div className="flex items-center gap-3">
-          <p role="alert" className="m-0 min-w-0 flex-1 text-caption font-medium text-danger">
-            {CONFIRM_COPY.contactFailed}
-          </p>
+        <div role="alert" className="flex items-center gap-3">
+          <InlineEmpty icon="cloud-warning" tone="error" title={CONFIRM_COPY.contactFailed} className="flex-1" />
           <Button size="sm" variant="secondary" onClick={() => void contact.refetch()}>
             {CONFIRM_COPY.retry}
           </Button>
