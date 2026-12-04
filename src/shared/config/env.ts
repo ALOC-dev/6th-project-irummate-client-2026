@@ -19,6 +19,8 @@ export const env = {
   apiBaseUrl: readText(import.meta.env.VITE_API_BASE_URL),
   kakaoClientId: readText(import.meta.env.VITE_KAKAO_CLIENT_ID),
   kakaoRedirectUri: readText(import.meta.env.VITE_KAKAO_REDIRECT_URI),
+  // MY 문의·신고 오픈채팅 주소. 선택 값이라 시작 검사에 넣지 않는다(비면 MY가 안내 문구를 띄운다).
+  inquiryOpenChatUrl: readText(import.meta.env.VITE_INQUIRY_OPENCHAT_URL),
   enableMocks: import.meta.env.DEV && import.meta.env.VITE_ENABLE_MSW === 'true',
 } as const;
 

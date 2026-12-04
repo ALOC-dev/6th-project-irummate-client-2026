@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll } from 'vitest';
 import { authClientBindings } from '@features/auth';
 
 import { resetMswRoommate } from './msw/handlers/roommate';
-import { resetMswRequiredConsents } from './msw/handlers/terms';
+import { resetMswAiConsent, resetMswRequiredConsents } from './msw/handlers/terms';
 import { resetSessionScenario } from './msw/scenarios/session';
 import { server } from './msw/server';
 
@@ -57,6 +57,8 @@ afterEach(() => {
   resetSessionScenario();
   // 이용약관 기록이 없는 계정 흉내(가짜 서버 기록)도 테스트마다 되돌린다.
   resetMswRequiredConsents();
+  // MY에서 바꾼 AI 학습 동의(가짜 서버 기록)도 가입 때 값으로 돌린다.
+  resetMswAiConsent();
   // 매칭 카드 상태(좋아요·제외로 바뀐 가짜 서버 기록)도 테스트마다 되돌린다.
   resetMswRoommate();
   // 접근 토큰은 모듈 메모리에 있어 테스트 사이에 남는다. 앱을 새로 연 것처럼 비운다.

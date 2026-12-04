@@ -111,3 +111,35 @@ export const CONSENT_ITEMS: readonly ConsentItem[] = [
 export function findConsentItem(key: string | null | undefined): ConsentItem | null {
   return CONSENT_ITEMS.find((item) => item.key === key) ?? null;
 }
+
+// MY 약관 메뉴(MY-03)에서 모두에게 공개하는 문서 3종(ADR 0010 결정 6).
+// 키는 화면 주소 키(app/router/paths.ts의 PolicyKey)와 같은 값이다. feature는 app을 import할 수 없어 여기서 따로 둔다.
+// AI 학습 활용 동의서는 선택 동의서라 여기 넣지 않고, MY 개인정보 설정에서 보여 준다.
+export type PublicPolicyKey = 'tos' | 'privacy' | 'operation';
+
+const PRIVACY_POLICY_DOC: PolicyDoc = {
+  title: '개인정보 처리방침',
+  sections: PLACEHOLDER_SECTIONS,
+  placeholder: true,
+};
+
+// 이용약관에 합친 커뮤니티 이용 규칙의 세부(금지 행위, 신고 처리, 제재 단계). 동의를 받지 않는 열람 문서다.
+const OPERATION_POLICY_DOC: PolicyDoc = {
+  title: '운영정책',
+  sections: PLACEHOLDER_SECTIONS,
+  placeholder: true,
+};
+
+export const PUBLIC_POLICIES: Readonly<Record<PublicPolicyKey, PolicyDoc>> = {
+  tos: TERMS_OF_SERVICE_DOC,
+  privacy: PRIVACY_POLICY_DOC,
+  operation: OPERATION_POLICY_DOC,
+};
+
+export const PUBLIC_POLICY_KEYS: readonly PublicPolicyKey[] = ['tos', 'privacy', 'operation'];
+
+// 주소의 약관 키처럼 바깥에서 온 문자열을 문서로 바꾼다. 모르는 값이면 null.
+export function findPublicPolicy(key: string | null | undefined): PolicyDoc | null {
+  const found = PUBLIC_POLICY_KEYS.find((item) => item === key);
+  return found ? PUBLIC_POLICIES[found] : null;
+}

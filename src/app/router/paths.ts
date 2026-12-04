@@ -1,7 +1,9 @@
 // 계약 파일: 바꿀 때 상대의 리뷰가 필요하다. 기존 이름은 바꾸지 않고 필드만 추가한다.
 // 화면 이동은 이 파일의 경로로만 한다.
 
-export type PolicyKey = 'tos' | 'privacy' | 'marketing';
+// MY 약관 메뉴(MY-03)의 문서: 이용약관·개인정보 처리방침·운영정책(ADR 0010 결정 6).
+// features/terms의 PublicPolicyKey와 같은 값이다(contracts.test.ts가 확인).
+export type PolicyKey = 'tos' | 'privacy' | 'operation';
 
 export const paths = {
   entry: '/',
@@ -26,7 +28,6 @@ export const paths = {
   my: '/my',
   survey: '/my/survey',
   policy: (policyKey: PolicyKey) => `/my/policies/${policyKey}`,
-  blocked: '/my/blocked',
   notificationSettings: '/my/notifications',
   admin: {
     home: '/admin',

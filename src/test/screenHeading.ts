@@ -6,6 +6,9 @@ const BUILT_SCREENS: Record<string, RegExp> = {
   'ON-02': /약관에 동의해 주세요/,
   'ON-04': /본인 정보를 알려주세요/,
   'ON-05': /합격 화면을 올려주세요/,
+  'MY-01': /^MY$/,
+  // 라우트 테스트는 이용약관(tos)으로 연다.
+  'MY-03': /^서비스 이용약관$/,
 };
 
 export function screenHeading(screenId: string): RegExp {

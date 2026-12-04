@@ -35,7 +35,6 @@ const screens: Array<[string, SessionScenario, string]> = [
   [paths.my, certified, 'MY-01'],
   [paths.survey, certified, 'MY-02'],
   [paths.policy('tos'), certified, 'MY-03'],
-  [paths.blocked, certified, 'MY-04'],
   [paths.notificationSettings, certified, 'MY-05'],
 ];
 
@@ -52,7 +51,7 @@ describe('라우트 골격 (앱)', () => {
   it.each(screens)('%s → %s', async (route, scenario, screenId) => {
     setSessionScenario(scenario);
     renderWithProviders({ route });
-    // 화면은 지연 로딩이라 큰 화면(매칭 탭 등)은 처음 불러오는 데 1초를 넘길 수 있다.
+    // 화면은 지연 로딩이라 큰 화면(매칭 탭·MY 등)은 처음 불러오는 데 1초를 넘길 수 있다.
     expect(await screen.findByRole('heading', { name: screenHeading(screenId) }, { timeout: 3000 })).toBeInTheDocument();
   });
 
@@ -81,7 +80,10 @@ describe('라우트 골격 (앱)', () => {
     expect(within(nav).getByRole('button', { name: '홈' })).toHaveAttribute('aria-current', 'page');
     await user.click(within(nav).getByRole('button', { name: 'MY' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(paths.my));
-    expect(within(screen.getByRole('navigation', { name: '하단 탭' })).getByRole('button', { name: 'MY' })).toHaveAttribute('aria-current', 'page');
+    // 주소가 바뀐 뒤 화면(MY)을 그리고 나서야 하단 탭 표시가 바뀐다.
+    await waitFor(() =>
+      expect(within(screen.getByRole('navigation', { name: '하단 탭' })).getByRole('button', { name: 'MY' })).toHaveAttribute('aria-current', 'page'),
+    );
   });
 
   it('스택 화면에는 하단 탭이 없다', async () => {

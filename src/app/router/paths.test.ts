@@ -10,6 +10,7 @@ describe('paths', () => {
     [paths.matePost('p1'), '/mate?post=p1'],
     [paths.chatRoom('r 1'), '/chats/r%201'],
     [paths.policy('privacy'), '/my/policies/privacy'],
+    [paths.policy('operation'), '/my/policies/operation'],
   ])('%s', (actual, expected) => {
     expect(actual).toBe(expected);
   });
