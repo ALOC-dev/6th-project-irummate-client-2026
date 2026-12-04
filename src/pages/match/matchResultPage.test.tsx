@@ -1,10 +1,13 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { delay, http } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { paths, routePatterns } from '@app/router/paths';
 import { RESULT_COPY } from '@features/roommate';
+import { ok } from '@test/msw/handlers/envelope';
 import { setSessionScenario } from '@test/msw/scenarios/session';
+import { server } from '@test/msw/server';
 import { renderWithProviders } from '@test/renderWithProviders';
 
 import MatchResultPage from './MatchResultPage';
@@ -42,6 +45,19 @@ describe('매칭 성사', () => {
     expect(await screen.findByText('채팅방 화면')).toBeInTheDocument();
   });
 
+  it('채팅방 목록을 불러오는 동안 채팅 시작은 눌리지 않음', async () => {
+    server.use(
+      http.get('*/api/chat/rooms', async () => {
+        await delay(400);
+        return ok([]);
+      }),
+    );
+    open('mate-prev-1');
+    expect(await screen.findByRole('heading', { name: RESULT_COPY.matchedLine(NAME) })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '처리 중' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: RESULT_COPY.startChat })).toBeEnabled();
+  });
+
   it('채팅방이 목록에 아직 없으면 채팅 목록으로', async () => {
     const { user } = open('mate-prev-3');
     await user.click(await screen.findByRole('button', { name: RESULT_COPY.startChat }));
@@ -61,6 +77,14 @@ describe('좋아요 보냄', () => {
     expect(screen.queryByRole('button', { name: RESULT_COPY.startChat })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: RESULT_COPY.back }));
     expect(await screen.findByText('매칭 탭')).toBeInTheDocument();
+  });
+
+  it('앱 안에서 옮겨 왔으면 돌아가기는 이전 화면, 주소로 바로 열었으면 매칭 탭', async () => {
+    const { user, router } = open('mate-prev-4');
+    await screen.findByRole('button', { name: RESULT_COPY.back });
+    await router.navigate(paths.matchResult('mate-prev-1'));
+    await user.click(await screen.findByRole('button', { name: RESULT_COPY.back }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(paths.matchResult('mate-prev-4')));
   });
 });
 

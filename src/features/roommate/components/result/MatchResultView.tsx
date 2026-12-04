@@ -11,8 +11,9 @@ import { CountUp } from '../CountUp';
 export interface MatchResultViewProps {
   mateId: string;
   onBack(): void;
-  // 채팅방 번호를 받을 수 없어 당분간 채팅 목록으로 간다(ADR 0013).
+  // 상대와의 채팅방으로 간다(방을 못 찾으면 채팅 목록). 방 목록을 불러오는 동안은 chatLoading.
   onStartChat(): void;
+  chatLoading?: boolean;
   // 결과를 보여 줄 상태가 아니면(좋아요 전·없는 사람 등) 프로필로 보낸다.
   onNotResult(): void;
 }
@@ -46,7 +47,7 @@ function Between({ matched }: { matched: boolean }) {
 }
 
 // 매칭 결과(v1.6 MC-03): 매칭 성사 / 좋아요 보냄 두 모양. 모양은 카드 상태 표시(relation)로만 고른다.
-export function MatchResultView({ mateId, onBack, onStartChat, onNotResult }: MatchResultViewProps) {
+export function MatchResultView({ mateId, onBack, onStartChat, chatLoading = false, onNotResult }: MatchResultViewProps) {
   const profile = useMateProfile(mateId);
   const mySurvey = useMySurvey();
   const relation = profile.status === 'found' ? profile.reaction.relation : null;
@@ -127,7 +128,7 @@ export function MatchResultView({ mateId, onBack, onStartChat, onNotResult }: Ma
           </p>
         </div>
         {matched ? (
-          <Button size="lg" fullWidth onClick={onStartChat}>
+          <Button size="lg" fullWidth loading={chatLoading} onClick={onStartChat}>
             {RESULT_COPY.startChat}
           </Button>
         ) : null}
