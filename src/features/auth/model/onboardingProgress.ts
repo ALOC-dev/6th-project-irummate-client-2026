@@ -34,8 +34,40 @@ export const introProgress = {
   },
 };
 
+// 닉네임 완료 표시: 소개와 같이 사용자별로 이 기기에 남긴다. 저장하지 못하면 닉네임 화면이 한 번 더 나올 뿐이다.
+const NICKNAME_KEY_PREFIX = 'irummate.nicknameCompleted.';
+
+function nicknameKey(userId: string): string {
+  return `${NICKNAME_KEY_PREFIX}${userId}`;
+}
+
+export const nicknameProgress = {
+  isCompleted(userId: string): boolean {
+    try {
+      return window.localStorage.getItem(nicknameKey(userId)) === 'true';
+    } catch {
+      return false;
+    }
+  },
+  markCompleted(userId: string): void {
+    try {
+      window.localStorage.setItem(nicknameKey(userId), 'true');
+    } catch {
+      // 저장하지 못하면 다음 실행에서 닉네임 화면이 한 번 더 나온다.
+    }
+  },
+  clear(userId: string): void {
+    try {
+      window.localStorage.removeItem(nicknameKey(userId));
+    } catch {
+      // 지울 수 없으면 지울 것도 없다.
+    }
+  },
+};
+
 export function readOnboardingProgress(userId: string): OnboardingProgress {
   return {
     introCompleted: introProgress.isCompleted(userId),
+    nicknameCompleted: nicknameProgress.isCompleted(userId),
   };
 }

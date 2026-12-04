@@ -11,6 +11,7 @@ const STAGE_ENTRY: Record<OnboardingStage, string> = {
   terms: paths.onboarding.terms,
   intro: paths.onboarding.intro,
   profile: paths.onboarding.profile,
+  nickname: paths.onboarding.nickname,
   certification: paths.onboarding.certification,
   pending: paths.home,
   certified: paths.home,
@@ -21,12 +22,15 @@ const STAGE_ENTRY: Record<OnboardingStage, string> = {
 // 이미 끝낸 단계로 되돌아가거나 다음 단계로 건너뛰는 것을 막는다. 예외는 두 가지다.
 // - 기본 정보 단계의 소개 다시 보기
 // - 인증 단계에서 기본 정보로 돌아가 고치기(ADR 0011 결정 6). 심사 중(pending)이 되면 막힌다.
+// - 닉네임·인증 단계에서 닉네임·기본 정보로 돌아가 고치기(가입을 마치기 전까지).
 const STAGE_ONBOARDING_PATHS: Record<OnboardingStage, readonly string[]> = {
   login: [],
   terms: [paths.onboarding.terms],
   intro: [paths.onboarding.intro],
   profile: [paths.onboarding.profile, paths.onboarding.intro],
-  certification: [paths.onboarding.certification, paths.onboarding.profile],
+  // 가입 단계 동안은 앞 단계로 돌아가 고칠 수 있다(닉네임 → 기본 정보, 인증 → 닉네임·기본 정보).
+  nickname: [paths.onboarding.nickname, paths.onboarding.profile],
+  certification: [paths.onboarding.certification, paths.onboarding.nickname, paths.onboarding.profile],
   pending: [],
   certified: [],
   admin: [],

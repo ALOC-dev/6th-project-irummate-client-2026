@@ -5,7 +5,7 @@ import type { OnboardingStage } from '@features/auth';
 import { paths } from './paths';
 import { canOpenOnboardingPath, canReturnTo, entryPathFor } from './stageEntry';
 
-const { terms, intro, profile, certification } = paths.onboarding;
+const { terms, intro, profile, nickname, certification } = paths.onboarding;
 
 describe('canOpenOnboardingPath', () => {
   it.each<[OnboardingStage, string, boolean]>([
@@ -18,6 +18,13 @@ describe('canOpenOnboardingPath', () => {
     ['profile', intro, true], // 소개 다시 보기
     ['profile', terms, false],
     ['profile', certification, false],
+    ['profile', nickname, false],
+    ['nickname', nickname, true],
+    ['nickname', profile, true], // 기본 정보 고치러 돌아가기
+    ['nickname', certification, false],
+    ['nickname', terms, false],
+    ['certification', nickname, true], // 가입을 마치기 전까지 닉네임을 고칠 수 있다
+    ['pending', nickname, false],
     ['certification', certification, true],
     ['certification', profile, true], // 기본 정보 고치러 돌아가기(ADR 0011)
     ['certification', intro, false],

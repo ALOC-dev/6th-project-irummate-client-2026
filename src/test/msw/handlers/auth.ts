@@ -19,6 +19,8 @@ function serverUser(scenario: Exclude<SessionScenario, { session: 'anonymous' }>
     case 'intro':
     case 'profile':
       return serverUserBase;
+    // 닉네임 단계인지는 서버가 아니라 이 기기의 닉네임 완료 표시로 정한다(scenarios/session.ts).
+    case 'nickname':
     case 'certification':
       return { ...serverUserBase, detailsCompleted: true };
   }

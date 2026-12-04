@@ -7,6 +7,8 @@ import type { OnboardingStage } from './types';
 export interface OnboardingProgress {
   // 소개 화면을 이 기기에서 끝냈는지(사용자별 기기 표시. 민감 정보 아님).
   introCompleted: boolean;
+  // 닉네임 화면을 이 기기에서 끝냈는지. 서버는 가입 때 카카오 닉네임을 넣어 두어 비어 있는지로는 알 수 없다.
+  nicknameCompleted: boolean;
 }
 
 export function getOnboardingStage(user: AuthStatusUser | null, progress: OnboardingProgress): OnboardingStage {
@@ -24,8 +26,10 @@ export function getOnboardingStage(user: AuthStatusUser | null, progress: Onboar
   if (!progress.introCompleted) return 'intro';
   // 6. 기본 정보 미입력
   if (!user.detailsCompleted) return 'profile';
-  // 7. 인증 심사 중 → 앱 전체, 매칭·채팅만 심사 중 안내
+  // 7. 인증 심사 중 → 앱 전체, 매칭·채팅만 심사 중 안내. 가입을 마친 것이라 닉네임을 다시 묻지 않는다.
   if (user.certificationStatus === 'PENDING') return 'pending';
-  // 8. 인증 요청 없음·반려·만료 → 기숙사 인증
+  // 8. 닉네임 미완료 → 닉네임(가입 중 필수 단계. 다른 기기에서 이어 하면 다시 나오고, 그때 고칠 수 있다)
+  if (!progress.nicknameCompleted) return 'nickname';
+  // 9. 인증 요청 없음·반려·만료 → 기숙사 인증
   return 'certification';
 }

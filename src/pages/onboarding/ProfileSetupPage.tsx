@@ -14,10 +14,10 @@ import { Button, StepFormLayout } from '@shared/ui';
 
 import { useAdvanceStage } from './useAdvanceStage';
 
-// ON-04 기본 정보(1/2). 처음이면 등록하고, 인증 단계에서 돌아왔으면 저장된 값을 채워 바뀐 칸만 고친다(ADR 0011).
+// ON-04 기본 정보(1/3). 처음이면 등록하고, 닉네임·인증 단계에서 돌아왔으면 저장된 값을 채워 바뀐 칸만 고친다(ADR 0011).
 export default function ProfileSetupPage() {
   const { user } = useSession();
-  const editing = user?.stage === 'certification';
+  const editing = user?.stage === 'nickname' || user?.stage === 'certification';
   const profile = useMyProfile();
 
   if (editing && profile.isPending) return null;
@@ -36,7 +36,7 @@ function ProfileSetupForm({ initial, editing }: { initial: BasicInfoForm | null;
 
   return (
     <StepFormLayout
-      step={{ current: 1, total: 2 }}
+      step={{ current: 1, total: 3 }}
       eyebrow="기본 정보"
       title="본인 정보를 알려주세요"
       description="매칭에 필요한 최소한의 정보만 받아요"

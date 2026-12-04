@@ -16,3 +16,12 @@ export {
   type Gender,
 } from './model/basicInfoSchema';
 export { formatAge, formatName, formatPhoneNumber, formatStudentId } from './model/inputFormatters';
+export { NicknameSpeechBubble, type NicknameSpeechBubbleProps } from './components/NicknameSpeechBubble';
+export { useSaveNickname, type SaveNickname, type UseSaveNicknameOptions } from './hooks/useSaveNickname';
+export {
+  isNicknameReady,
+  NICKNAME_MAX,
+  NICKNAME_MESSAGES,
+  NICKNAME_MIN,
+  validateNickname,
+} from './model/nicknameSchema';

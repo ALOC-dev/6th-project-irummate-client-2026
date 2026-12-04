@@ -15,8 +15,11 @@ const base: AuthStatusUser = {
   termsAgreed: null,
 };
 
-const fresh: OnboardingProgress = { introCompleted: false };
-const introDone: OnboardingProgress = { introCompleted: true };
+const fresh: OnboardingProgress = { introCompleted: false, nicknameCompleted: false };
+// 이 기기에서 소개·닉네임 화면을 모두 끝냄
+const introDone: OnboardingProgress = { introCompleted: true, nicknameCompleted: true };
+// 소개는 끝냈고 닉네임은 아직(또는 다른 기기에서 이어 함)
+const nicknameLeft: OnboardingProgress = { introCompleted: true, nicknameCompleted: false };
 
 describe('getOnboardingStage', () => {
   it.each<[string, Partial<AuthStatusUser> | null, OnboardingProgress, OnboardingStage]>([
@@ -45,7 +48,13 @@ describe('getOnboardingStage', () => {
     ['동의·소개 후 → profile', { termsAgreed: true }, introDone, 'profile'],
     // 7. 심사 중
     ['인증 심사 중 → pending', { detailsCompleted: true, certificationStatus: 'PENDING' }, introDone, 'pending'],
-    // 8. 기숙사 인증
+    ['심사 중이면 이 기기에 닉네임 표시가 없어도 pending(가입을 마침)', { detailsCompleted: true, certificationStatus: 'PENDING' }, nicknameLeft, 'pending'],
+    // 8. 닉네임
+    ['기본 정보 완료, 이 기기에서 닉네임 미완료 → nickname', { detailsCompleted: true }, nicknameLeft, 'nickname'],
+    ['인증 반려여도 닉네임 미완료면 nickname', { detailsCompleted: true, certificationStatus: 'REJECTED' }, nicknameLeft, 'nickname'],
+    ['닉네임 표시가 있어도 기본 정보가 먼저 → profile', { termsAgreed: true }, introDone, 'profile'],
+    ['인증 승인이면 닉네임 표시가 없어도 certified', { detailsCompleted: true, certificationStatus: 'APPROVED' }, nicknameLeft, 'certified'],
+    // 9. 기숙사 인증
     ['기본 정보 완료, 인증 요청 없음 → certification', { detailsCompleted: true }, introDone, 'certification'],
     ['인증 반려 → certification', { detailsCompleted: true, certificationStatus: 'REJECTED' }, introDone, 'certification'],
     ['인증 만료(새 학기) → certification', { detailsCompleted: true, certificationStatus: 'EXPIRED' }, introDone, 'certification'],

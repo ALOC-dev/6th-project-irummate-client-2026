@@ -5,6 +5,7 @@ export type OnboardingStage =
   | 'terms'
   | 'intro'
   | 'profile'
+  | 'nickname'
   | 'certification'
   | 'pending'
   | 'certified'

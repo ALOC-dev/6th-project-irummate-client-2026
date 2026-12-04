@@ -14,7 +14,7 @@ import { paths } from './paths';
 
 const anonymous: SessionScenario = { session: 'anonymous' };
 const certified: SessionScenario = { session: 'certified' };
-const onboarding = (stage: 'terms' | 'intro' | 'profile' | 'certification'): SessionScenario => ({ session: 'onboarding', stage });
+const onboarding = (stage: 'terms' | 'intro' | 'profile' | 'nickname' | 'certification'): SessionScenario => ({ session: 'onboarding', stage });
 
 // 화면 18개: [경로, 시나리오, 화면 ID]
 // 카카오 콜백(ON-00)은 처리 중에만 잠깐 보이고 바로 다른 화면으로 가므로 아래에서 따로 시험한다.
@@ -23,6 +23,7 @@ const screens: Array<[string, SessionScenario, string]> = [
   [paths.onboarding.terms, onboarding('terms'), 'ON-02'],
   [paths.onboarding.intro, onboarding('intro'), 'ON-03'],
   [paths.onboarding.profile, onboarding('profile'), 'ON-04'],
+  [paths.onboarding.nickname, onboarding('nickname'), 'ON-06'],
   [paths.onboarding.certification, onboarding('certification'), 'ON-05'],
   [paths.home, certified, 'HM-01'],
   [paths.notifications, certified, 'HM-02'],

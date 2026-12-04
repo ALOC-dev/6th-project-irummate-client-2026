@@ -44,7 +44,7 @@ export default function CertificationPage() {
   return (
     <>
       <StepFormLayout
-        step={{ current: 2, total: 2 }}
+        step={{ current: 3, total: 3 }}
         eyebrow="기숙사 인증"
         title="합격 화면을 올려주세요"
         description={
@@ -54,8 +54,8 @@ export default function CertificationPage() {
             기숙사 합격 화면을 캡처해 주세요
           </>
         }
-        onBack={() => void navigate(paths.onboarding.profile)}
-        backLabel="기본 정보 고치기"
+        onBack={() => void navigate(paths.onboarding.nickname)}
+        backLabel="닉네임 고치기"
         footer={
           <Button
             size="lg"

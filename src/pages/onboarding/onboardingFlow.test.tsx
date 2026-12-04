@@ -76,7 +76,7 @@ describe('가입 흐름', () => {
     expect(reopened.router.state.location.pathname).toBe(paths.onboarding.profile);
   });
 
-  it('기본 정보: 모두 채우고 다음을 누르면 인증으로 간다', async () => {
+  it('기본 정보: 모두 채우고 다음을 누르면 닉네임으로 간다', async () => {
     const { user, router } = startAt('profile');
     await expectScreen('ON-04');
     const next = screen.getByRole('button', { name: '다음' });
@@ -93,8 +93,8 @@ describe('가입 흐름', () => {
     expect(screen.getByLabelText('전화번호')).toHaveValue('010-1234-5678');
     await user.click(next);
 
-    await expectScreen('ON-05');
-    expect(router.state.location.pathname).toBe(paths.onboarding.certification);
+    await expectScreen('ON-06');
+    expect(router.state.location.pathname).toBe(paths.onboarding.nickname);
   });
 
   it('기본 정보: 14세 미만이면 문구를 보이고 버튼을 끈다', async () => {
@@ -138,11 +138,14 @@ describe('가입 흐름', () => {
     expect(screen.getByRole('button', { name: '인증 요청 보내기' })).toBeDisabled();
   });
 
-  it('인증: 뒤로 가면 저장된 기본 정보가 채워진 채 고칠 수 있다', async () => {
+  it('인증: 뒤로 가면 닉네임, 다시 뒤로 가면 저장된 기본 정보가 채워진 채 고칠 수 있다', async () => {
     window.localStorage.setItem('irummate.proofExampleSeen', 'true');
     const { user, router } = startAt('certification');
     await expectScreen('ON-05');
 
+    await user.click(screen.getByRole('button', { name: '닉네임 고치기' }));
+    await expectScreen('ON-06');
+    expect(router.state.location.pathname).toBe(paths.onboarding.nickname);
     await user.click(screen.getByRole('button', { name: '기본 정보 고치기' }));
 
     await expectScreen('ON-04');
