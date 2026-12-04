@@ -18,6 +18,10 @@ export interface ServerChatRoom {
   lastMessageTime: string | null;
   unreadCount: number;
   status: 'OPEN' | 'CLOSED';
+  /** 매칭 방만 값이 있다. 매이트 방은 null */
+  matchStatus: 'HEART_MATCHED' | 'CONFIRM_PENDING' | 'FINAL_CONFIRMED' | 'CLOSED' | null;
+  confirmedByMe: boolean | null;
+  canConfirm: boolean | null;
   recruitment: { recruitmentId: number; title: string; category: 'MEAL' | 'HOBBY' | 'GROUP_BUY' | 'OTHER'; participantCount: number } | null;
 }
 
@@ -29,7 +33,8 @@ export interface ServerChatMessage {
   isRead: boolean;
 }
 
-const PEOPLE = { 지아: 'u-jia', 태린: 'u-taerin', 민지: 'u-minji', 도윤: 'u-doyun' } as const;
+// 매칭 상대(지아·태린)는 roommate 가짜 응답의 매칭 카드 userId와 같게 둬서, 매칭 결과 → 채팅방 이동을 화면에서 확인할 수 있다.
+const PEOPLE = { 지아: 'mate-prev-1', 태린: 'mate-prev-2', 민지: 'u-minji', 도윤: 'u-doyun' } as const;
 
 type Line = [sender: keyof typeof PEOPLE | null, text: string, minutesAgo: number];
 
@@ -58,8 +63,11 @@ const LINES: Record<number, Line[]> = {
   ],
 };
 
-function room(roomId: number, fields: Omit<ServerChatRoom, 'roomId' | 'lastMessage' | 'lastMessageTime' | 'unreadCount'>): ServerChatRoom {
-  return { roomId, lastMessage: null, lastMessageTime: null, unreadCount: 0, ...fields };
+type RoomFields = Omit<ServerChatRoom, 'roomId' | 'lastMessage' | 'lastMessageTime' | 'unreadCount' | 'matchStatus' | 'confirmedByMe' | 'canConfirm'>
+  & Partial<Pick<ServerChatRoom, 'matchStatus' | 'confirmedByMe' | 'canConfirm'>>;
+
+function room(roomId: number, fields: RoomFields): ServerChatRoom {
+  return { roomId, lastMessage: null, lastMessageTime: null, unreadCount: 0, matchStatus: null, confirmedByMe: null, canConfirm: null, ...fields };
 }
 
 export function createServerChatFixtures(now: Date = new Date()) {
@@ -75,10 +83,10 @@ export function createServerChatFixtures(now: Date = new Date()) {
     })));
   }
   const rooms = [
-    room(1, { type: 'MATCH', partnerId: PEOPLE.지아, partnerName: '지아', status: 'OPEN', recruitment: null }),
+    room(1, { type: 'MATCH', partnerId: PEOPLE.지아, partnerName: '지아', status: 'OPEN', matchStatus: 'HEART_MATCHED', confirmedByMe: false, canConfirm: true, recruitment: null }),
     room(2, { type: 'RECRUITMENT', partnerId: null, partnerName: null, status: 'OPEN', recruitment: { recruitmentId: 1, title: '오늘 저녁 학식 같이 드실 분', category: 'MEAL', participantCount: 3 } }),
     room(3, { type: 'RECRUITMENT', partnerId: null, partnerName: null, status: 'OPEN', recruitment: { recruitmentId: 2, title: '생수 2L 24병 나눠 사요', category: 'GROUP_BUY', participantCount: 5 } }),
-    room(4, { type: 'MATCH', partnerId: PEOPLE.태린, partnerName: '태린', status: 'OPEN', recruitment: null }),
+    room(4, { type: 'MATCH', partnerId: PEOPLE.태린, partnerName: '태린', status: 'OPEN', matchStatus: 'CONFIRM_PENDING', confirmedByMe: true, canConfirm: false, recruitment: null }),
   ];
   // 방마다 내가 읽은 마지막 메시지 번호. 1번 방(1~4)은 2번까지, 2번 방(5~8)은 5번까지 읽어
   // 상대가 보낸 메시지 2개씩이 안 읽은 채로 남는다. 3·4번 방은 다 읽었다.
