@@ -63,7 +63,7 @@ export default function MyPage() {
       <PageHeader
         title={<img src="/brand/my-wordmark-blue.png" alt="MY" className="block h-[var(--wordmark-height)] w-auto" />}
       />
-      <div className="mt-4 flex flex-col gap-4 px-5 pb-[var(--bottom-nav-clearance)]">
+      <div className="mx-auto mt-4 flex w-full max-w-[480px] flex-col gap-4 px-5 pb-[var(--bottom-nav-clearance)]">
         <StudentIdCard
           basicInfo={profile.data?.basicInfo ?? null}
           nickname={profile.data?.nickname ?? ''}

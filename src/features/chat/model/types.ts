@@ -3,7 +3,7 @@ import type { components } from '@shared/api/generated/schema';
 export type ChatCategory = 'all' | 'bot' | 'match' | 'mate' | 'admin';
 export type ChatRoomCategory = Exclude<ChatCategory, 'all'>;
 export type ChatMessageSender = 'me' | 'other' | 'system';
-export type ChatRoomIcon = 'bot' | 'building' | 'dollar' | 'shield' | 'utensils';
+export type ChatRoomIcon = 'bot' | 'building' | 'dollar' | 'gamepad' | 'shield' | 'utensils';
 /** 매칭 방의 매칭 단계. 서버 매칭 카드 상태(MatchCardStatus)와 같은 값이다. */
 export type ChatMatchStatus = NonNullable<components['schemas']['ChatRoomResponseDto']['matchStatus']>;
 

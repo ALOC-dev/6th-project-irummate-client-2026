@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { isAppError } from '@shared/api';
-import { Button, ChoiceGroup, EmptyState, IconButton, StepFormLayout } from '@shared/ui';
+import { Button, ChoiceGroup, EmptyState, Icon, IconButton, Skeleton, StepFormLayout } from '@shared/ui';
 
 import type { MySurvey } from '../../api/surveyApi';
 import { SURVEY_COPY } from '../../config/surveyCopy';
@@ -15,7 +15,6 @@ import {
   type SurveyDraft,
 } from '../../model/surveyAnswers';
 import { surveyDraftStorage } from '../../model/surveyDraftStorage';
-import { RoommateIcon } from '../RoommateIcon';
 import { ImportantFieldPicker } from './ImportantFieldPicker';
 import { IntroduceField } from './IntroduceField';
 import { SmokingChoice } from './SmokingChoice';
@@ -84,10 +83,7 @@ function StepBody({ step, draft, onChange }: { step: SurveyStep; draft: SurveyDr
 function CloseButton({ onExit }: { onExit(): void }) {
   return (
     <IconButton label={SURVEY_COPY.close} variant="ghost" size="sm" onClick={onExit}>
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5.5 text-fg-strong" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-        <path d="M18 6 6 18" />
-        <path d="m6 6 12 12" />
-      </svg>
+      <Icon name="x" className="size-5.5 text-fg-strong" />
     </IconButton>
   );
 }
@@ -186,9 +182,13 @@ export function SurveyForm(props: SurveyFormProps) {
 
   if (mine.isPending) {
     return (
-      <div role="status" className="flex min-h-dvh items-center justify-center">
-        <span className="size-8 animate-spin rounded-pill border-[3px] border-primary-soft-hover border-t-primary motion-reduce:animate-none" aria-hidden="true" />
+      <div role="status" className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col gap-3 px-5 pt-[calc(var(--safe-area-top)+96px)]">
         <span className="sr-only">불러오는 중</span>
+        <Skeleton className="h-7 w-3/5" />
+        <Skeleton className="mb-4 h-4 w-2/5" />
+        <Skeleton className="h-14 w-full rounded-control" />
+        <Skeleton className="h-14 w-full rounded-control" />
+        <Skeleton className="h-14 w-full rounded-control" />
       </div>
     );
   }
@@ -199,7 +199,8 @@ export function SurveyForm(props: SurveyFormProps) {
           <CloseButton onExit={props.onExit} />
         </div>
         <EmptyState
-          icon={<RoommateIcon name="sparkles" className="size-7" />}
+          tone="error"
+          art="clipboard"
           title={SURVEY_COPY.loadError}
           action={<Button variant="secondary" onClick={() => void mine.refetch()}>{SURVEY_COPY.retry}</Button>}
         />

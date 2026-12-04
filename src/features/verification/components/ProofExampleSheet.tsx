@@ -1,4 +1,4 @@
-import { BottomSheet, Button } from '@shared/ui';
+import { BottomSheet, Button, MetaLine } from '@shared/ui';
 
 export interface ProofExampleSheetProps {
   open: boolean;
@@ -25,7 +25,7 @@ export function ProofExampleSheet({ open, onClose }: ProofExampleSheetProps) {
         <div className="rounded-sheet bg-ink-900/5 p-3.5" role="img" aria-label="이름과 합격 결과가 보이는 캡처 예시">
           <div className="overflow-hidden rounded-md bg-glass-input shadow-xs">
             <div className="bg-ink-800 px-3.5 py-2.5 text-caption font-semibold text-fg-on-brand">
-              대학 행정 · 생활관 입사 신청 결과
+              <MetaLine items={['대학 행정', '생활관 입사 신청 결과']} accentClassName="text-fg-on-brand/60" />
             </div>
             <div className="grid grid-cols-[56px_1fr] items-center gap-y-2 px-3.5 py-3 text-[13px]">
               <span className="text-fg-muted">이름</span>
@@ -33,7 +33,7 @@ export function ProofExampleSheet({ open, onClose }: ProofExampleSheetProps) {
               <span className="text-fg-muted">학번</span>
               <span className="text-fg-strong">2024******</span>
               <span className="text-fg-muted">생활관</span>
-              <span className="text-fg-strong">2인실 · 2학기</span>
+              <MetaLine items={['2인실', '2학기']} accent="strong" className="text-fg-muted" />
               <span className="text-fg-muted">결과</span>
               <span className={`${HIGHLIGHT} font-extrabold text-primary`}>합격</span>
             </div>

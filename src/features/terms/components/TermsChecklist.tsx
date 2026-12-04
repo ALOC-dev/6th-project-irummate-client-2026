@@ -32,8 +32,8 @@ export function TermsChecklist({ items, state, allAgreed, onToggleAll, onToggle,
           className="flex w-full items-center gap-3 rounded-control text-left focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
         >
           <TermsIcon
-            name={allAgreed ? 'circle-check' : 'circle'}
-            className={['size-6.5 shrink-0', allAgreed ? 'text-primary' : 'text-ink-300'].join(' ')}
+            name="circle-check"
+            className={['size-6.5 shrink-0 transition-colors', allAgreed ? 'text-primary' : 'text-ink-300'].join(' ')}
           />
           <span className="text-title-3 font-bold tracking-irum-tight text-fg-strong">약관 전체 동의</span>
         </button>
@@ -56,7 +56,7 @@ export function TermsChecklist({ items, state, allAgreed, onToggleAll, onToggle,
               >
                 <TermsIcon
                   name="check"
-                  className={['size-5 w-6.5 shrink-0', checked ? 'text-primary' : 'text-ink-300'].join(' ')}
+                  className={['size-5 w-6.5 shrink-0 transition-colors', checked ? 'text-primary' : 'text-ink-300'].join(' ')}
                 />
                 <span className="text-body font-medium text-fg-body">
                   <span className={['font-bold', item.required ? 'text-primary-strong' : 'text-fg-subtle'].join(' ')}>

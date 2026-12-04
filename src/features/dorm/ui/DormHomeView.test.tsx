@@ -30,7 +30,7 @@ describe('DormHomeView', () => {
     expect(screen.getByRole('img', { name: '이룸매이트' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '채팅' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '알림' })).toBeInTheDocument();
-    expect(screen.getByText('생활관 · 512호')).toBeInTheDocument();
+    expect(screen.getByText('512호')).toBeInTheDocument();
     const notices = screen.getByRole('region', { name: '기숙사 공지' });
     expect(within(notices).getAllByRole('listitem')).toHaveLength(5);
     expect(screen.getByRole('heading', { name: '기숙사 일정' })).toBeInTheDocument();
@@ -40,13 +40,13 @@ describe('DormHomeView', () => {
   it('호실을 모르면 호실 없이 생활관만 보여준다', () => {
     renderHome();
     expect(screen.getByText('생활관')).toBeInTheDocument();
-    expect(screen.queryByText(/생활관 ·/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\d+호$/)).not.toBeInTheDocument();
   });
 
   it('오늘 일정이 없으면 다음 일정을 안내한다', () => {
     renderHome();
-    expect(screen.getByText('11월 17일 · 오늘')).toBeInTheDocument();
-    expect(screen.getByText('일정이 없어요 · 다음 일정: 11/20 동계 잔류 신청 시작')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '11월 17일 오늘' })).toBeInTheDocument();
+    expect(screen.getByText('다음 일정 11/20 동계 잔류 신청 시작')).toBeInTheDocument();
   });
 
   it('날짜를 고르면 그날 일정을 보여준다', async () => {
@@ -54,14 +54,15 @@ describe('DormHomeView', () => {
     await userEvent.click(screen.getByRole('button', { name: '11월 20일, 일정 1개' }));
     expect(screen.getByText('11월 20일')).toBeInTheDocument();
     expect(screen.getByText('동계 잔류 신청 시작')).toBeInTheDocument();
-    expect(screen.getByText('~12/4 · 앱에서 신청')).toBeInTheDocument();
+    expect(screen.getByText('~12/4')).toBeInTheDocument();
+    expect(screen.getByText('앱에서 신청')).toBeInTheDocument();
   });
 
   it('달을 옮겨도 고른 날짜는 그대로다', async () => {
     renderHome();
     await userEvent.click(screen.getByRole('button', { name: '이전 달' }));
     expect(screen.getByRole('heading', { name: '2026년 10월' })).toBeInTheDocument();
-    expect(screen.getByText('11월 17일 · 오늘')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '11월 17일 오늘' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: '10월 30일, 일정 1개' }));
     expect(screen.getByText('가을 야식 파티')).toBeInTheDocument();
   });

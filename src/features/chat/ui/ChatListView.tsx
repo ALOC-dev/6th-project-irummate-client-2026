@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
 import { useGoBack } from '@shared/lib';
-import { Button, EmptyState, FilterChip, GlassCard, IconButton, PageHeader, Toast } from '@shared/ui';
+import { Button, EmptyState, FilterChip, GlassCard, IconButton, InlineEmpty, PageHeader, SkeletonList, Toast } from '@shared/ui';
 
 import { useChatRooms } from '../hooks/useChat';
 import { BOT_ROOM, previewOf } from '../model/fixtures';
@@ -56,12 +56,12 @@ export function ChatListView({ now: nowProp }: { now?: Date } = {}) {
 
         {server.isError ? (
           <div role="alert" className="flex items-center gap-3 rounded-[20px] bg-surface-card px-4 py-3 shadow-xs ring-1 ring-inset ring-glass-edge">
-            <p className="m-0 flex-1 text-body-sm text-fg-muted">채팅 목록을 불러오지 못했어요.</p>
+            <InlineEmpty icon="cloud-warning" tone="error" title="채팅 목록을 불러오지 못했어요" className="flex-1" />
             <Button variant="secondary" size="sm" onClick={() => void server.refetch()}>다시 시도</Button>
           </div>
         ) : null}
         {server.isPending ? (
-          <p className="m-0 py-10 text-center text-body-sm text-fg-subtle">채팅 목록을 불러오는 중이에요</p>
+          <SkeletonList variant="card" count={4} label="채팅 목록을 불러오는 중이에요" />
         ) : rooms.length ? (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {rooms.map((room) => {
@@ -98,7 +98,7 @@ export function ChatListView({ now: nowProp }: { now?: Date } = {}) {
         ) : (
           <GlassCard padding="none">
             <EmptyState
-              icon={<ChatIcon name="chat" className="size-6" />}
+              art="chat"
               title="아직 채팅이 없어요"
               description="매칭되거나 매이트 모집에 참여하면 채팅이 시작돼요."
             />

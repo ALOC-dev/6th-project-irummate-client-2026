@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { photoPicker } from '@shared/platform';
-import { Button } from '@shared/ui';
+import { Button, Icon } from '@shared/ui';
 
 import { PROOF_ACCEPT, PROOF_LIMIT_HINT } from '../config/proofLimits';
 import { checkProofFile, PICK_FAILED_MESSAGE } from '../model/proofFile';
@@ -73,22 +73,7 @@ export function ProofUploader({ file, onChange, disabled = false, errorMessage =
           className="flex h-50 flex-col items-center justify-center gap-2.5 rounded-card border-[1.5px] border-dashed border-primary/35 bg-surface-card text-fg-muted focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)] disabled:opacity-50"
         >
           <span className="inline-flex size-13 items-center justify-center rounded-md bg-primary-soft text-primary">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="size-6"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path d="M16 5h6M19 2v6" />
-              <path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5" />
-              <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
-              <circle cx="9" cy="9" r="2" />
-            </svg>
+            <Icon name="image" className="size-6.5" />
           </span>
           <span className="text-body font-bold text-fg-strong">앨범에서 선택</span>
           <span className="text-caption">{PROOF_LIMIT_HINT}</span>

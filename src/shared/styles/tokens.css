@@ -199,6 +199,12 @@
   --animate-irum-typing: irum-typing 1.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   --animate-irum-shake: irum-shake 900ms cubic-bezier(0.37, 0, 0.63, 1) both;
   --animate-irum-wave: irum-wave 2.4s linear infinite;
+  --animate-irum-shimmer: irum-shimmer 1.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  --animate-irum-bubble-open: irum-bubble-open 760ms var(--ease-irum-bounce) both;
+  --animate-irum-sway: irum-sway 3.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  --animate-irum-zzz: irum-zzz 2.7s cubic-bezier(0.33, 0, 0.67, 1) infinite;
+  --animate-irum-search: irum-search 3.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  --animate-irum-pop: irum-pop 620ms var(--ease-irum-bounce) both;
 
   @keyframes irum-float {
     0%, 100% { transform: translate3d(0, 0, 0); }
@@ -224,6 +230,34 @@
   @keyframes irum-wave {
     from { transform: translateX(0); }
     to { transform: translateX(-50%); }
+  }
+  @keyframes irum-shimmer {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+  }
+  @keyframes irum-bubble-open {
+    0% { opacity: 0; transform: scale(0.2) rotate(-14deg); }
+    35% { opacity: 1; }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+  @keyframes irum-sway {
+    0%, 100% { transform: rotate(-7deg); }
+    50% { transform: rotate(5deg); }
+  }
+  @keyframes irum-zzz {
+    0% { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.6); }
+    25% { opacity: 1; }
+    75% { opacity: 0.9; }
+    100% { opacity: 0; transform: translate3d(10px, -18px, 0) scale(1.1); }
+  }
+  @keyframes irum-search {
+    0%, 100% { transform: translate3d(-10px, 2px, 0) rotate(-6deg); }
+    33% { transform: translate3d(10px, -4px, 0) rotate(4deg); }
+    66% { transform: translate3d(2px, 6px, 0) rotate(-2deg); }
+  }
+  @keyframes irum-pop {
+    0% { opacity: 0; transform: scale(0.4); }
+    100% { opacity: 1; transform: scale(1); }
   }
   @keyframes irum-typing {
     0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import { GlassCard } from '@shared/ui';
+import { GlassCard, InlineEmpty, MetaLine, splitMeta } from '@shared/ui';
 
 import { dateKey, emptyLabel, groupByDate, monthCells, selectedLabel, shiftMonth, toDateKey } from '../model/calendar';
 import type { DormEvent, DormEventCategory } from '../model/types';
@@ -33,6 +33,8 @@ export function ScheduleSection({ events, today }: ScheduleSectionProps) {
   const [selected, setSelected] = useState(todayKey);
   const byDate = useMemo(() => groupByDate(events), [events]);
   const selectedEvents = byDate.get(selected) ?? [];
+  const selectedDay = selectedLabel(selected, todayKey);
+  const empty = emptyLabel(events, selected, todayKey);
   const { year, month } = yearMonth;
 
   return (
@@ -92,7 +94,10 @@ export function ScheduleSection({ events, today }: ScheduleSectionProps) {
         </div>
 
         <div className="mt-2.5 flex flex-col gap-2.5 border-t border-border-subtle pt-3">
-          <h3 className="m-0 px-1 text-[13px] font-bold text-fg-muted">{selectedLabel(selected, todayKey)}</h3>
+          <h3 className="m-0 flex items-baseline gap-1.5 px-1 text-[13px] font-bold text-fg-strong">
+            {selectedDay.date}{' '}
+            {selectedDay.today ? <span className="text-fg-brand">오늘</span> : null}
+          </h3>
           {selectedEvents.length ? (
             <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
               {selectedEvents.map((event) => (
@@ -100,13 +105,13 @@ export function ScheduleSection({ events, today }: ScheduleSectionProps) {
                   <span className={['min-h-9 w-1 self-stretch rounded-pill', CATEGORY_COLOR[event.category]].join(' ')} aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <p className="m-0 text-body font-semibold text-fg-strong">{event.title}</p>
-                    {event.detail ? <p className="m-0 mt-0.5 text-caption text-fg-muted">{event.detail}</p> : null}
+                    {event.detail ? <MetaLine items={splitMeta(event.detail)} accent="strong" className="mt-0.5 text-caption text-fg-muted" /> : null}
                   </div>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="m-0 px-1 pb-1 pt-0.5 text-body-sm text-fg-subtle">{emptyLabel(events, selected, todayKey)}</p>
+            <InlineEmpty icon="calendar-blank" title={empty.text} detail={empty.next} className="px-1 pb-1 pt-0.5" />
           )}
         </div>
       </GlassCard>
