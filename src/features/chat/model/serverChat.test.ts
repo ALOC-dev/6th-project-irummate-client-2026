@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatMessageTime, formatRoomTime, seedOf, toChatMessage, toChatRoomSummary } from './serverChat';
+import { findMatchRoomId, formatMessageTime, formatRoomTime, seedOf, toChatMessage, toChatRoomSummary, type ServerChatRoom } from './serverChat';
 
 const now = new Date(2026, 10, 29, 15, 0);
 
@@ -30,12 +30,24 @@ describe('formatMessageTime', () => {
 });
 
 describe('toChatRoomSummary', () => {
-  it('매칭 방은 상대 이름과 사람 아바타를 쓴다', () => {
+  it('매칭 방은 상대 이름과 사람 아바타를 쓰고, 최종 확정에 쓸 값을 남긴다', () => {
     expect(toChatRoomSummary({
       roomId: 1, type: 'MATCH', partnerId: 'abc', partnerName: '지아', lastMessage: '안녕', lastMessageTime: '2026-11-29T14:00:00', unreadCount: 2, status: 'OPEN',
+      matchStatus: 'HEART_MATCHED', confirmedByMe: false, canConfirm: true,
     }, now)).toEqual({
       id: '1', name: '지아', category: 'match', subtitle: '매칭 성사', lastAt: '1시간 전', unread: 2, lastMessage: '안녕', closed: false, peerId: seedOf('abc'),
+      partnerId: 'abc', matchStatus: 'HEART_MATCHED', confirmedByMe: false, canConfirm: true,
     });
+  });
+
+  it('매칭 값이 없으면(null 포함) 남기지 않는다', () => {
+    const summary = toChatRoomSummary({
+      roomId: 1, type: 'MATCH', partnerName: '지아', status: 'OPEN', confirmedByMe: null, canConfirm: null,
+    } as unknown as ServerChatRoom, now);
+    expect(summary).not.toHaveProperty('partnerId');
+    expect(summary).not.toHaveProperty('matchStatus');
+    expect(summary).not.toHaveProperty('confirmedByMe');
+    expect(summary).not.toHaveProperty('canConfirm');
   });
 
   it.each([
@@ -48,6 +60,23 @@ describe('toChatRoomSummary', () => {
     }, now);
     expect(summary).toMatchObject({ name: '학식', category: 'mate', group: true, subtitle, closed: true, unread: 0, lastAt: '' });
     expect(summary.icon).toBe(icon);
+  });
+});
+
+describe('findMatchRoomId', () => {
+  const rooms: ServerChatRoom[] = [
+    { roomId: 2, type: 'RECRUITMENT', partnerId: 'abc' },
+    { roomId: 5, type: 'MATCH', partnerId: 'abc' },
+    { roomId: 6, type: 'MATCH', partnerId: 'xyz' },
+  ];
+
+  it.each([
+    ['abc', '5'],
+    ['xyz', '6'],
+    ['none', null],
+    [null, null],
+  ] as const)('상대 %s → 방 %s (매이트 방은 보지 않음)', (partnerId, expected) => {
+    expect(findMatchRoomId(rooms, partnerId)).toBe(expected);
   });
 });
 

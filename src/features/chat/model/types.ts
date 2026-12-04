@@ -1,7 +1,11 @@
+import type { components } from '@shared/api/generated/schema';
+
 export type ChatCategory = 'all' | 'bot' | 'match' | 'mate' | 'admin';
 export type ChatRoomCategory = Exclude<ChatCategory, 'all'>;
 export type ChatMessageSender = 'me' | 'other' | 'system';
 export type ChatRoomIcon = 'bot' | 'building' | 'dollar' | 'shield' | 'utensils';
+/** 매칭 방의 매칭 단계. 서버 매칭 카드 상태(MatchCardStatus)와 같은 값이다. */
+export type ChatMatchStatus = NonNullable<components['schemas']['ChatRoomResponseDto']['matchStatus']>;
 
 export interface ChatRoomSummary {
   id: string;
@@ -19,6 +23,14 @@ export interface ChatRoomSummary {
   lastMessage?: string;
   /** 끝난 방(매칭 해제·모집 종료). 메시지를 보낼 수 없다. */
   closed?: boolean;
+  /** 매칭 방 상대의 사용자 번호(서버가 준 암호화 글자 그대로). 매칭 카드의 userId와 같은 값이다. */
+  partnerId?: string;
+  /** 매칭 방의 매칭 단계 */
+  matchStatus?: ChatMatchStatus;
+  /** 매칭 방에서 내가 최종 확정을 눌렀는지 */
+  confirmedByMe?: boolean;
+  /** 매칭 방에서 지금 최종 확정을 누를 수 있는지 */
+  canConfirm?: boolean;
 }
 
 export interface ChatMessage {
