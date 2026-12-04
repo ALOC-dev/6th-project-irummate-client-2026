@@ -77,6 +77,22 @@ describe('PrivacySettingsSheet', () => {
     await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'));
   });
 
+  it('동의 상태를 읽지 못하면 안내와 다시 시도를 보이고, 다시 읽으면 스위치를 쓸 수 있다', async () => {
+    server.use(
+      http.get('*/api/privacy/consents/me', () => fail(500, 'INTERNAL_SERVER_ERROR', '서버 오류'), { once: true }),
+    );
+    const { user } = renderSheet();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('설정을 불러오지 못했어요');
+    expect(screen.getByRole('switch', { name: LABEL })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+
+    const toggle = screen.getByRole('switch', { name: LABEL });
+    await waitFor(() => expect(toggle).toBeEnabled());
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('보기를 누르면 동의서 본문을 펼친다', async () => {
     const { user } = renderSheet();
     const view = await screen.findByRole('button', { name: '보기' });

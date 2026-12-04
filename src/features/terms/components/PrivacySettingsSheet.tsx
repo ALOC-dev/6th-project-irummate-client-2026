@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 
-import { BottomSheet, Switch } from '@shared/ui';
+import { BottomSheet, Button, Switch } from '@shared/ui';
 
 import { findConsentItem } from '../config/terms';
 import { useAiConsent } from '../hooks/useAiConsent';
@@ -54,8 +54,18 @@ function AiConsentRow() {
           onCheckedChange={consent.change}
         />
       </div>
+      {consent.loadErrorMessage ? (
+        <div className="flex items-center gap-3">
+          <p role="alert" className="min-w-0 flex-1 text-caption font-medium text-danger">
+            {consent.loadErrorMessage}
+          </p>
+          <Button variant="secondary" size="sm" onClick={consent.retry}>
+            다시 시도
+          </Button>
+        </div>
+      ) : null}
       {consent.errorMessage ? (
-        <p role="alert" className="text-caption font-medium text-coral-600">
+        <p role="alert" className="text-caption font-medium text-danger">
           {consent.errorMessage}
         </p>
       ) : null}
