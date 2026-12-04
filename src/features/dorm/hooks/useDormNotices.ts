@@ -8,6 +8,7 @@ import type { DormNotice } from '../model/types';
 export const dormKeys = {
   all: ['dorm'] as const,
   notices: () => [...dormKeys.all, 'notices'] as const,
+  schedules: (from: string) => [...dormKeys.all, 'schedules', from] as const,
 };
 
 /** 홈에 보일 최신 생활관 공지 */

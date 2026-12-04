@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+
+import type { YearMonth } from '@shared/lib';
 
 import { GlassCard } from '@shared/ui';
 
@@ -25,12 +27,23 @@ function dayClass(isSelected: boolean, isToday: boolean, isSunday: boolean): str
 interface ScheduleSectionProps {
   events: DormEvent[];
   today: Date;
+  // 보고 있는 달. 그달 일정만 불러오므로 페이지(홈 화면)가 들고 있다.
+  yearMonth: YearMonth;
+  onMonthChange(next: YearMonth): void;
+  // 고른 날짜(YYYY-MM-DD). 달을 넘겨도 그대로다.
+  selected: string;
+  onSelect(dateKey: string): void;
+  // 그달 일정을 불러오는 중이거나 못 불러왔을 때
+  status?: 'ready' | 'loading' | 'error';
 }
 
-export function ScheduleSection({ events, today }: ScheduleSectionProps) {
+const STATUS_TEXT = {
+  loading: '일정을 불러오는 중이에요',
+  error: '일정을 불러오지 못했어요',
+} as const;
+
+export function ScheduleSection({ events, today, yearMonth, onMonthChange, selected, onSelect, status = 'ready' }: ScheduleSectionProps) {
   const todayKey = toDateKey(today);
-  const [yearMonth, setYearMonth] = useState({ year: today.getFullYear(), month: today.getMonth() });
-  const [selected, setSelected] = useState(todayKey);
   const byDate = useMemo(() => groupByDate(events), [events]);
   const selectedEvents = byDate.get(selected) ?? [];
   const { year, month } = yearMonth;
@@ -48,7 +61,7 @@ export function ScheduleSection({ events, today }: ScheduleSectionProps) {
                 type="button"
                 aria-label={label}
                 className="flex size-10 items-center justify-center rounded-pill bg-transparent text-ink-500 hover:bg-primary-soft focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
-                onClick={() => setYearMonth((current) => shiftMonth(current, amount))}
+                onClick={() => onMonthChange(shiftMonth(yearMonth, amount))}
               >
                 <DormIcon name={icon} className="size-5" />
               </button>
@@ -76,7 +89,7 @@ export function ScheduleSection({ events, today }: ScheduleSectionProps) {
                 aria-pressed={isSelected}
                 aria-current={key === todayKey ? 'date' : undefined}
                 className="flex h-11 flex-col items-center justify-center gap-[3px] rounded-sm bg-transparent p-0 focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
-                onClick={() => setSelected(key)}
+                onClick={() => onSelect(key)}
               >
                 <span className={['flex size-8 items-center justify-center rounded-pill text-body-sm', dayClass(isSelected, key === todayKey, index % 7 === 0)].join(' ')}>
                   {day}
@@ -106,7 +119,7 @@ export function ScheduleSection({ events, today }: ScheduleSectionProps) {
               ))}
             </ul>
           ) : (
-            <p className="m-0 px-1 pb-1 pt-0.5 text-body-sm text-fg-subtle">{emptyLabel(events, selected, todayKey)}</p>
+            <p className="m-0 px-1 pb-1 pt-0.5 text-body-sm text-fg-subtle">{status === 'ready' ? emptyLabel(events, selected, todayKey) : STATUS_TEXT[status]}</p>
           )}
         </div>
       </GlassCard>

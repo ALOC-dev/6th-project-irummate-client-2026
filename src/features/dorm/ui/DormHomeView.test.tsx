@@ -43,15 +43,16 @@ describe('DormHomeView', () => {
     expect(screen.queryByText(/생활관 ·/)).not.toBeInTheDocument();
   });
 
-  it('오늘 일정이 없으면 다음 일정을 안내한다', () => {
+  it('오늘 일정이 없으면 다음 일정을 안내한다', async () => {
     renderHome();
     expect(screen.getByText('11월 17일 · 오늘')).toBeInTheDocument();
-    expect(screen.getByText('일정이 없어요 · 다음 일정: 11/20 동계 잔류 신청 시작')).toBeInTheDocument();
+    expect(screen.getByText('일정을 불러오는 중이에요')).toBeInTheDocument();
+    expect(await screen.findByText('일정이 없어요 · 다음 일정: 11/20 동계 잔류 신청 시작')).toBeInTheDocument();
   });
 
   it('날짜를 고르면 그날 일정을 보여준다', async () => {
     renderHome();
-    await userEvent.click(screen.getByRole('button', { name: '11월 20일, 일정 1개' }));
+    await userEvent.click(await screen.findByRole('button', { name: '11월 20일, 일정 1개' }));
     expect(screen.getByText('11월 20일')).toBeInTheDocument();
     expect(screen.getByText('동계 잔류 신청 시작')).toBeInTheDocument();
     expect(screen.getByText('~12/4 · 앱에서 신청')).toBeInTheDocument();
@@ -62,8 +63,30 @@ describe('DormHomeView', () => {
     await userEvent.click(screen.getByRole('button', { name: '이전 달' }));
     expect(screen.getByRole('heading', { name: '2026년 10월' })).toBeInTheDocument();
     expect(screen.getByText('11월 17일 · 오늘')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '10월 30일, 일정 1개' }));
+    await userEvent.click(await screen.findByRole('button', { name: '10월 30일, 일정 1개' }));
     expect(screen.getByText('가을 야식 파티')).toBeInTheDocument();
+    expect(screen.getByText('19:00 · 생활관 라운지')).toBeInTheDocument();
+  });
+
+  it('달을 넘기면 그달 일정을 서버에서 받는다', async () => {
+    const ranges: string[] = [];
+    server.events.on('request:start', ({ request }) => {
+      const url = new URL(request.url);
+      if (url.pathname.endsWith('/api/dormitory-schedules')) ranges.push(`${url.searchParams.get('from')}~${url.searchParams.get('to')}`);
+    });
+    renderHome();
+    await screen.findByRole('button', { name: '11월 20일, 일정 1개' });
+    await userEvent.click(screen.getByRole('button', { name: '다음 달' }));
+    expect(await screen.findByRole('heading', { name: '2026년 12월' })).toBeInTheDocument();
+
+    await waitFor(() => expect(ranges).toEqual(['2026-11-01~2026-12-01', '2026-12-01~2027-01-01']));
+    server.events.removeAllListeners('request:start');
+  });
+
+  it('일정을 못 불러오면 안내한다', async () => {
+    server.use(http.get('*/api/dormitory-schedules', () => fail(500, 'INTERNAL_SERVER_ERROR', '서버 오류')));
+    renderHome();
+    expect(await screen.findByText('일정을 불러오지 못했어요')).toBeInTheDocument();
   });
 
   it('서버 공지는 최근 3일 안이면 새 공지로, 게시일과 함께 보여주고 [생활관] 말머리·출처는 뺀다', async () => {
