@@ -1,4 +1,5 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { paths } from '@app/router/paths';
@@ -24,5 +25,24 @@ describe('ChatRoomPage', () => {
     renderWithProviders({ route: paths.chatRoom('1') });
     const mine = await screen.findByText('저도요! 생활 패턴이 많이 비슷하더라고요');
     expect(mine.parentElement).toHaveClass('justify-end');
+  });
+
+  it('매칭 방에는 최종 확정 패널을 붙이고, 확정하면 방 정보를 다시 받아 기다림으로 바꾼다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders({ route: paths.chatRoom('1') });
+    const panel = await screen.findByRole('region', { name: '룸메이트 확정' });
+    expect(panel).toHaveTextContent('룸메이트로 확정할까요?');
+
+    await user.click(within(panel).getByRole('button', { name: '확정하기' }));
+    const sheet = await screen.findByRole('dialog', { name: '지아님을 룸메이트로 확정할까요?' });
+    await user.click(within(sheet).getByRole('button', { name: '확정하기' }));
+
+    await waitFor(() => expect(screen.getByRole('region', { name: '룸메이트 확정' })).toHaveTextContent('상대의 확정을 기다리고 있어요'));
+  });
+
+  it('매이트 방에는 확정 패널이 없다', async () => {
+    renderWithProviders({ route: paths.chatRoom('2') });
+    expect(await screen.findByRole('heading', { name: '오늘 저녁 학식 같이 드실 분' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '룸메이트 확정' })).not.toBeInTheDocument();
   });
 });

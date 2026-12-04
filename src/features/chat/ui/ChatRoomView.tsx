@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
@@ -6,7 +6,7 @@ import { Avatar, Button, EmptyState, IconButton, PageHeader, Toast } from '@shar
 
 import { useChatbot, useChatMessages, useChatRooms, useMarkRoomRead } from '../hooks/useChat';
 import { BOT_GREETING, BOT_ROOM } from '../model/fixtures';
-import type { ChatMessage } from '../model/types';
+import type { ChatMessage, ChatRoomSummary } from '../model/types';
 import { ChatAvatar } from './ChatAvatar';
 import { chatTone } from './chatCategoryStyle';
 import { ChatIcon } from './ChatIcon';
@@ -24,9 +24,14 @@ interface ChatRoomViewProps {
   today?: Date;
   /** 로그인한 사용자 번호(서버가 준 글자). 내 메시지를 가려내는 데 쓴다. 페이지가 세션에서 넘긴다. */
   myUserId?: string | null;
+  /**
+   * 머리글 아래에 붙일 배너(매칭 방의 최종 확정 패널 등). 다른 feature 컴포넌트라 페이지가 골라 넘긴다.
+   * refreshRoom은 채팅방 정보를 서버에서 다시 받는다.
+   */
+  renderBanner?: (room: ChatRoomSummary, refreshRoom: () => void) => ReactNode;
 }
 
-export function ChatRoomView({ today = new Date(), myUserId = null }: ChatRoomViewProps) {
+export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner }: ChatRoomViewProps) {
   const { roomId = '' } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -76,6 +81,7 @@ export function ChatRoomView({ today = new Date(), myUserId = null }: ChatRoomVi
     );
   }
 
+  const banner = renderBanner?.(room, () => void rooms.refetch());
   const showNames = Boolean(room.group) || room.category === 'admin' || room.category === 'bot';
 
   const goBack = () => {
@@ -119,6 +125,9 @@ export function ChatRoomView({ today = new Date(), myUserId = null }: ChatRoomVi
           </IconButton>
         )}
       />
+
+      {/* 배너 컴포넌트가 아무것도 그리지 않으면(확정과 상관없는 상태) 자리도 비운다. */}
+      {banner ? <div className="mx-auto w-full max-w-[480px] px-4 pt-3 empty:hidden">{banner}</div> : null}
 
       <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-1 px-4 pb-3 pt-4" aria-live="polite">
         {!isBot && history.hasNextPage ? (

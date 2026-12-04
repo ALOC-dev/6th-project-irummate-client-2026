@@ -2,6 +2,7 @@
 // 화면 컴포넌트는 화면 PR마다 더한다.
 export { MatchTabView, type MatchTabViewProps } from './components/MatchTabView';
 export { RoommateIcon, type RoommateIconName } from './components/RoommateIcon';
+export { FinalConfirmPanel, type FinalConfirmPanelProps } from './components/FinalConfirmPanel';
 export { SurveyForm, type SurveyFormProps, type SurveyResult } from './components/survey/SurveyForm';
 export { SURVEY_COPY } from './config/surveyCopy';
 export {
