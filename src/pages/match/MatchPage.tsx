@@ -28,7 +28,8 @@ export default function MatchPage() {
 
   return (
     <PendingReviewGate screenId="MC-01" name="매칭" feature="매칭">
-      <main className="relative isolate min-h-dvh pb-[var(--bottom-nav-clearance)]">
+      {/* 오늘의 추천 이전·다음 버튼이 좁은 화면 밖으로 나가도 가로 스크롤이 생기지 않게 자른다(clip은 스크롤 영역을 만들지 않음). */}
+      <main className="relative isolate min-h-dvh overflow-x-clip pb-[var(--bottom-nav-clearance)]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] [background:var(--gradient-page)]" />
         <h2 className="sr-only">MC-01 매칭</h2>
         <PageHeader
