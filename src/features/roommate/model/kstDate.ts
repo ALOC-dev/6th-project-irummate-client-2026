@@ -20,6 +20,13 @@ export function kstDateOf(value: string | null): string | null {
   return Number.isNaN(time) ? null : kstToday(new Date(time));
 }
 
+// 한국 날짜 'YYYY-MM-DD' → '12월 8일'. 형식이 다르면 null.
+export function monthDayLabel(date: string | null): string | null {
+  if (!date || !DATE_ONLY.test(date)) return null;
+  const [, month, day] = date.split('-');
+  return `${Number(month)}월 ${Number(day)}일`;
+}
+
 // 두 한국 날짜 사이의 날 수(to - from)
 export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / (24 * 60 * 60 * 1000));

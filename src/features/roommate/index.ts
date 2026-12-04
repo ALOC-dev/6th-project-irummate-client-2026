@@ -1,5 +1,16 @@
 // roommate 공개 API: 바깥에서 쓸 컴포넌트·훅·타입만 export
-// 화면 컴포넌트는 다음 단계에서 더한다. 지금은 API·상태 변환·목록 가공과 페이지가 쓸 훅이 있다.
+// 화면 컴포넌트는 화면 PR마다 더한다.
+export { MatchTabView, type MatchTabViewProps } from './components/MatchTabView';
+export { RoommateIcon, type RoommateIconName } from './components/RoommateIcon';
+export { SurveyForm, type SurveyFormProps, type SurveyResult } from './components/survey/SurveyForm';
+export { SURVEY_COPY } from './config/surveyCopy';
+export {
+  MateProfileView,
+  type MateProfileViewProps,
+  type RejectConfirm,
+} from './components/profile/MateProfileView';
+export { type ProfileTab } from './components/profile/ProfileTabs';
+export { PROFILE_COPY } from './config/profileCopy';
 export { useMatchingPhase, type MatchingPhaseState } from './hooks/useMatchingPhase';
 export {
   useRecommendations,

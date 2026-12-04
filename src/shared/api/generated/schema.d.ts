@@ -224,6 +224,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/matching/replenish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["replenish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/matching/match": {
         parameters: {
             query?: never;
@@ -330,6 +346,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dormitory-schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/chatbot/faqs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list"];
+        put?: never;
+        post: operations["add"];
         delete?: never;
         options?: never;
         head?: never;
@@ -591,13 +639,61 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["getMatchDate"];
+        get?: never;
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch: operations["setMatchDate"];
+        trace?: never;
+    };
+    "/api/admin/dormitory-schedules/{eventId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch: operations["update"];
+        trace?: never;
+    };
+    "/api/admin/dormitory-schedules/extractions/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["resolveReview"];
+        trace?: never;
+    };
+    "/api/admin/chatbot/faqs/{id}/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["changeActive"];
         trace?: never;
     };
     "/api/admin/certifications/{certificationId}/reject": {
@@ -727,7 +823,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list"];
+        get: operations["list_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -792,6 +888,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getConfirmedContact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/matching/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMatchDate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dormitory-schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["find"];
         put?: never;
         post?: never;
         delete?: never;
@@ -992,6 +1120,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/dormitory-schedules/extractions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/certifications": {
         parameters: {
             query?: never;
@@ -1088,6 +1232,7 @@ export interface components {
             /** Format: date */
             publishedAt: string;
             url: string;
+            bodyText?: string;
         };
         NoticeIngestRequestDto: {
             notices: components["schemas"]["Item"][];
@@ -1247,8 +1392,27 @@ export interface components {
             documentVersion?: string;
         };
         OnboardingRequest: {
+            termsOfService: components["schemas"]["Agreement"];
             profileCollection: components["schemas"]["Agreement"];
             aiCertTraining: components["schemas"]["Agreement"];
+        };
+        GlobalApiResponseMatchingReplenishResponseDto: {
+            /** Format: int32 */
+            status?: number;
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["MatchingReplenishResponseDto"];
+            errors?: components["schemas"]["ErrorResponse"][];
+            /** Format: int32 */
+            size?: number;
+        };
+        MatchingReplenishResponseDto: {
+            /** Format: int32 */
+            addedCount?: number;
+            /** Format: int32 */
+            remainingSlots?: number;
+            /** Format: int64 */
+            retryAfterSeconds?: number;
         };
         FaqChatRequest: {
             question: string;
@@ -1350,6 +1514,56 @@ export interface components {
             /** Format: int32 */
             size?: number;
         };
+        Request: {
+            title: string;
+            /** @enum {string} */
+            category: "APPLICATION" | "RESULT" | "PAYMENT" | "MOVE_IN" | "MOVE_OUT" | "MATCHING" | "OTHER";
+            audience?: string;
+            description?: string;
+            allDay: boolean;
+            /** Format: date-time */
+            startAt: string;
+            /** Format: date-time */
+            endAt?: string;
+            /** Format: int64 */
+            noticeId?: number;
+        };
+        GlobalApiResponseItem: {
+            /** Format: int32 */
+            status?: number;
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["Item"];
+            errors?: components["schemas"]["ErrorResponse"][];
+            /** Format: int32 */
+            size?: number;
+        };
+        AddRequest: {
+            faqs: components["schemas"]["NewFaq"][];
+        };
+        NewFaq: {
+            sourceKey: string;
+            /** @enum {string} */
+            category: "PAYMENT" | "FACILITY" | "ADMISSION" | "RULE" | "ROOMMATE";
+            question: string;
+            answer: string;
+        };
+        AddResponse: {
+            /** Format: int32 */
+            added?: number;
+            /** Format: int32 */
+            skipped?: number;
+        };
+        GlobalApiResponseAddResponse: {
+            /** Format: int32 */
+            status?: number;
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["AddResponse"];
+            errors?: components["schemas"]["ErrorResponse"][];
+            /** Format: int32 */
+            size?: number;
+        };
         UserProfileUpdateRequestDto: {
             nickname?: string;
             profileImageUrl?: string;
@@ -1413,8 +1627,7 @@ export interface components {
             category?: "MEAL" | "HOBBY" | "GROUP_BUY" | "OTHER";
             /** @enum {string} */
             status?: "OPEN" | "CLOSED" | "CANCELLED" | "ENDED";
-            /** Format: int64 */
-            authorId?: number;
+            authorId?: string;
             authorNickname?: string;
             authorProfileImageUrl?: string;
             place?: string;
@@ -1535,6 +1748,9 @@ export interface components {
             matchStartDate: string;
             /** Format: date */
             matchEndDate: string;
+        };
+        ActiveRequest: {
+            active: boolean;
         };
         AdminCertificationRejectRequestDto: {
             /** Format: int64 */
@@ -1676,8 +1892,7 @@ export interface components {
             visibility?: "VISIBLE" | "HIDDEN";
             /** @enum {string} */
             hiddenReason?: "AUTHOR_BANNED" | "AUTHOR_WITHDRAWN" | "REPORT_ACCEPTED" | "ADMIN_ACTION";
-            /** Format: int64 */
-            authorId?: number;
+            authorId?: string;
             authorNickname?: string;
             authorProfileImageUrl?: string;
             place?: string;
@@ -1765,7 +1980,7 @@ export interface components {
         };
         ConsentView: {
             /** @enum {string} */
-            type?: "PROFILE_COLLECTION" | "AI_CERT_TRAINING";
+            type?: "PROFILE_COLLECTION" | "AI_CERT_TRAINING" | "TERMS_OF_SERVICE";
             required?: boolean;
             status?: string;
             documentVersion?: string;
@@ -1850,6 +2065,29 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        GlobalApiResponseMatchingConfigDto: {
+            /** Format: int32 */
+            status?: number;
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["MatchingConfigDto"];
+            errors?: components["schemas"]["ErrorResponse"][];
+            /** Format: int32 */
+            size?: number;
+        };
+        GlobalApiResponseItems: {
+            /** Format: int32 */
+            status?: number;
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["Items"];
+            errors?: components["schemas"]["ErrorResponse"][];
+            /** Format: int32 */
+            size?: number;
+        };
+        Items: {
+            items?: components["schemas"]["Item"][];
+        };
         ChatUnreadCountResponseDto: {
             /** Format: int32 */
             totalUnreadCount?: number;
@@ -1906,6 +2144,7 @@ export interface components {
             category?: "MEAL" | "HOBBY" | "GROUP_BUY" | "OTHER";
             /** Format: int32 */
             participantCount?: number;
+            hasBlockedParticipant?: boolean;
         };
         ChatMessageResponseDto: {
             /** Format: int64 */
@@ -2139,15 +2378,71 @@ export interface components {
             /** Format: int64 */
             closed?: number;
         };
-        GlobalApiResponseMatchingConfigDto: {
+        GlobalApiResponseReviewItems: {
             /** Format: int32 */
             status?: number;
             code?: string;
             message?: string;
-            data?: components["schemas"]["MatchingConfigDto"];
+            data?: components["schemas"]["ReviewItems"];
             errors?: components["schemas"]["ErrorResponse"][];
             /** Format: int32 */
             size?: number;
+        };
+        JsonNode: {
+            missingNode?: boolean;
+            floatingPointNumber?: boolean;
+            integralNumber?: boolean;
+            /** @enum {string} */
+            nodeType?: "ARRAY" | "BINARY" | "BOOLEAN" | "MISSING" | "NULL" | "NUMBER" | "OBJECT" | "POJO" | "STRING";
+            string?: boolean;
+            pojo?: boolean;
+            short?: boolean;
+            int?: boolean;
+            long?: boolean;
+            double?: boolean;
+            bigDecimal?: boolean;
+            bigInteger?: boolean;
+            /** @deprecated */
+            textual?: boolean;
+            boolean?: boolean;
+            binary?: boolean;
+            valueNode?: boolean;
+            container?: boolean;
+            object?: boolean;
+            number?: boolean;
+            array?: boolean;
+            empty?: boolean;
+            null?: boolean;
+            float?: boolean;
+            embeddedValue?: boolean;
+        };
+        ReviewItem: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            noticeId?: number;
+            /** Format: int32 */
+            bodyVersion?: number;
+            noticeTitle?: string;
+            noticeUrl?: string;
+            schedules?: components["schemas"]["JsonNode"];
+            reason?: string;
+        };
+        ReviewItems: {
+            items?: components["schemas"]["ReviewItem"][];
+        };
+        GlobalApiResponseListResponse: {
+            /** Format: int32 */
+            status?: number;
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["ListResponse"];
+            errors?: components["schemas"]["ErrorResponse"][];
+            /** Format: int32 */
+            size?: number;
+        };
+        ListResponse: {
+            faqs?: components["schemas"]["Item"][];
         };
         AdminCertificationPageResponseDto: {
             certifications?: components["schemas"]["AdminCertificationResponseDto"][];
@@ -2822,7 +3117,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 자신이 작성한 모집글에는 참여할 수 없습니다. */
+            /** @description 자신이 작성한 글이거나 사용자 간 신규 참여가 제한된 경우입니다. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2977,6 +3272,53 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    replenish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 추가 추천 수와 보충 가능 자리 수를 반환합니다. 후보가 없으면 재시도까지 남은 초를 반환합니다. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseMatchingReplenishResponseDto"];
+                };
+            };
+            /** @description 인증이 필요합니다. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseMatchingReplenishResponseDto"];
+                };
+            };
+            /** @description 매칭 기간, 기숙사 인증 또는 설문 조건을 충족하지 않았습니다. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseMatchingReplenishResponseDto"];
+                };
+            };
+            /** @description 이미 최종 매칭되었거나 다른 매칭 추천 요청을 처리 중입니다. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseMatchingReplenishResponseDto"];
+                };
             };
         };
     };
@@ -3170,6 +3512,74 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["GlobalApiResponseAccepted"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Request"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseItem"];
+                };
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseListResponse"];
+                };
+            };
+        };
+    };
+    add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseAddResponse"];
                 };
             };
         };
@@ -3372,7 +3782,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 사용자 또는 모집글을 찾을 수 없거나, 작성자가 아닌 사용자가 숨김 글을 조회했습니다. */
+            /** @description 모집글을 찾을 수 없거나 현재 사용자가 조회할 수 없는 글입니다. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4081,53 +4491,6 @@ export interface operations {
             };
         };
     };
-    getMatchDate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 설문 및 매칭 일정 조회 성공 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["GlobalApiResponseMatchingConfigDto"];
-                };
-            };
-            /** @description 인증이 필요합니다. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["GlobalApiResponseMatchingConfigDto"];
-                };
-            };
-            /** @description 관리자 권한이 없거나 정지 또는 탈퇴한 계정입니다. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["GlobalApiResponseMatchingConfigDto"];
-                };
-            };
-            /** @description 사용자를 찾을 수 없거나 설문 및 매칭 일정이 설정되어 있지 않습니다. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["GlobalApiResponseMatchingConfigDto"];
-                };
-            };
-        };
-    };
     setMatchDate: {
         parameters: {
             query?: never;
@@ -4185,6 +4548,96 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["GlobalApiResponseObject"];
                 };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseItem"];
+                };
+            };
+        };
+    };
+    resolveReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changeActive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActiveRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -4422,7 +4875,7 @@ export interface operations {
             };
         };
     };
-    list: {
+    list_1: {
         parameters: {
             query?: {
                 category?: "MATCHING" | "MATE" | "DORM_NOTICE" | "CERTIFICATION" | "RECRUITMENT" | "ADMIN_NOTICE" | "CHAT";
@@ -4592,6 +5045,76 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["GlobalApiResponseObject"];
+                };
+            };
+        };
+    };
+    getMatchDate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 설문 및 매칭 일정 조회 성공 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseMatchingConfigDto"];
+                };
+            };
+            /** @description 인증이 필요합니다. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseMatchingConfigDto"];
+                };
+            };
+            /** @description 일반 회원이나 관리자 권한이 없거나 정지 또는 탈퇴한 계정입니다. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseMatchingConfigDto"];
+                };
+            };
+            /** @description 사용자를 찾을 수 없거나 설문 및 매칭 일정이 설정되어 있지 않습니다. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseMatchingConfigDto"];
+                };
+            };
+        };
+    };
+    find: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseItems"];
                 };
             };
         };
@@ -4849,6 +5372,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["GlobalApiResponseAdminMonitoringSummaryResponseDto"];
+                };
+            };
+        };
+    };
+    findReviews: {
+        parameters: {
+            query?: {
+                afterId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseReviewItems"];
                 };
             };
         };

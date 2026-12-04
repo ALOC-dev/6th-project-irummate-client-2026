@@ -92,7 +92,19 @@ export function toChatRoomSummary(room: ServerChatRoom, now: Date): ChatRoomSumm
   };
   const peerId = seedOf(room.partnerId);
   if (peerId !== undefined) summary.peerId = peerId;
+  // 최종 확정 영역(roommate)에 넘길 값. 페이지가 이 값을 골라 속성으로 넘긴다.
+  if (room.partnerId) summary.partnerId = room.partnerId;
+  if (room.matchStatus) summary.matchStatus = room.matchStatus;
+  if (typeof room.confirmedByMe === 'boolean') summary.confirmedByMe = room.confirmedByMe;
+  if (typeof room.canConfirm === 'boolean') summary.canConfirm = room.canConfirm;
   return summary;
+}
+
+/** 상대 사용자 번호로 매칭 방 번호를 찾는다. 매이트 방은 보지 않는다. 없으면 null. */
+export function findMatchRoomId(rooms: readonly ServerChatRoom[], partnerId: string | null): string | null {
+  if (!partnerId) return null;
+  const room = rooms.find((item) => item.type === 'MATCH' && item.partnerId === partnerId);
+  return room?.roomId == null ? null : String(room.roomId);
 }
 
 /** 서버 메시지 → 말풍선. 보낸 사람이 나인지는 로그인한 사용자 번호(같은 암호화 글자)와 비교한다. */

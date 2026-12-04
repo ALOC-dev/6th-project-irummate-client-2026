@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { askChatbot, getChatRooms, getMessages, getTotalUnreadChatCount, markMessagesAsRead } from '../api/chatApi';
-import { toChatMessage, toChatRoomSummary } from '../model/serverChat';
+import { findMatchRoomId, toChatMessage, toChatRoomSummary } from '../model/serverChat';
 import type { ChatMessage, ChatRoomSummary } from '../model/types';
 
 export const chatKeys = {
@@ -16,6 +16,16 @@ export function useChatRooms(now: Date) {
   const query = useQuery({ queryKey: chatKeys.rooms(), queryFn: getChatRooms });
   const rooms = useMemo<ChatRoomSummary[]>(() => (query.data ?? []).map((room) => toChatRoomSummary(room, now)), [query.data, now]);
   return { ...query, rooms };
+}
+
+/**
+ * 매칭 상대(매칭 카드의 userId)와의 매칭 방 번호. 방 목록 쿼리를 같이 써서 요청이 늘지 않는다.
+ * 목록에 아직 없거나(방금 매칭됨, 목록 갱신 전) 상대가 없으면 roomId는 null이다.
+ */
+export function useMatchChatRoomId(partnerId: string | null) {
+  const query = useQuery({ queryKey: chatKeys.rooms(), queryFn: getChatRooms, enabled: Boolean(partnerId) });
+  const roomId = useMemo(() => findMatchRoomId(query.data ?? [], partnerId), [query.data, partnerId]);
+  return { roomId, isLoading: Boolean(partnerId) && query.isPending };
 }
 
 /** 안 읽은 채팅 메시지 수(홈의 채팅 버튼 점 등). */
