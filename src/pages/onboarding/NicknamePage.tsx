@@ -3,8 +3,8 @@ import { useState } from 'react';
 
 import { paths } from '@app/router/paths';
 import { nicknameProgress, useSession } from '@features/auth';
-import { isNicknameReady, NicknameSpeechBubble, useMyProfile, useSaveNickname, validateNickname } from '@features/profile';
-import { Button, StepFormLayout } from '@shared/ui';
+import { isNicknameReady, NicknameInput, normalizeNickname, roParticle, useMyProfile, useSaveNickname } from '@features/profile';
+import { BottomSheet, Button, StepFormLayout } from '@shared/ui';
 
 import { useAdvanceStage } from './useAdvanceStage';
 
@@ -26,13 +26,27 @@ function NicknameForm({ userId, initial, editing }: { userId: string; initial: s
   const navigate = useNavigate();
   const advance = useAdvanceStage();
   const [value, setValue] = useState(initial);
+  const [confirming, setConfirming] = useState(false);
+  const [shakeCount, setShakeCount] = useState(0);
   const { save, isSaving, error, clearError } = useSaveNickname({
     onSaved: async () => {
       nicknameProgress.markCompleted(userId);
       await advance();
     },
   });
-  const message = error ?? validateNickname(value) ?? undefined;
+  const ready = isNicknameReady(value) && !error;
+  const nickname = normalizeNickname(value);
+
+  // 다음(또는 Enter): 보낼 수 있으면 한 번 더 묻고, 아니면 입력칸을 흔든다.
+  const submit = () => {
+    if (ready) setConfirming(true);
+    else setShakeCount((count) => count + 1);
+  };
+  // 서버가 거절하면(중복 등) 시트를 닫고 입력칸 아래에 문구를 보인다. 성공하면 다음 단계로 넘어간다.
+  const confirm = async () => {
+    await save(value);
+    setConfirming(false);
+  };
 
   return (
     <StepFormLayout
@@ -45,23 +59,45 @@ function NicknameForm({ userId, initial, editing }: { userId: string; initial: s
       backLabel="기본 정보 고치기"
       onSubmit={(event) => {
         event.preventDefault();
-        void save(value);
+        submit();
       }}
       footer={
-        <Button type="submit" size="lg" fullWidth disabled={!isNicknameReady(value)} loading={isSaving}>
+        <Button type="submit" size="lg" fullWidth disabled={!ready}>
           {editing ? '저장' : '다음'}
         </Button>
       }
     >
-      <NicknameSpeechBubble
+      <NicknameInput
         value={value}
-        errorMessage={message}
+        serverError={error}
         disabled={isSaving}
+        shakeCount={shakeCount}
+        onEnter={submit}
         onChange={(next) => {
           setValue(next);
           if (error) clearError();
         }}
       />
+      <BottomSheet
+        open={confirming}
+        title={`‘${nickname}’${roParticle(nickname)} 정할까요?`}
+        description="가입을 마친 뒤에는 바꿀 수 없어요"
+        onClose={() => {
+          if (!isSaving) setConfirming(false);
+        }}
+        footer={
+          <div className="grid grid-cols-[1fr_1.4fr] gap-2">
+            <Button size="lg" variant="secondary" disabled={isSaving} onClick={() => setConfirming(false)}>
+              다시 입력
+            </Button>
+            <Button size="lg" loading={isSaving} loadingLabel="저장하는 중" onClick={() => void confirm()}>
+              좋아요
+            </Button>
+          </div>
+        }
+      >
+        <img src="/brand/avatars/origin.webp" alt="" width={84} height={83} className="mx-auto block h-auto w-[84px] select-none" draggable={false} />
+      </BottomSheet>
     </StepFormLayout>
   );
 }

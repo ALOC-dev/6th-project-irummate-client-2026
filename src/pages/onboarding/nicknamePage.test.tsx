@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -35,8 +35,13 @@ describe('닉네임', () => {
     expect(next).toBeDisabled();
 
     await user.type(screen.getByRole('textbox', { name: '닉네임' }), '이룸이');
+    expect(screen.getByText('사용할 수 있는 이름이에요')).toBeInTheDocument();
     expect(next).toBeEnabled();
     await user.click(next);
+
+    // 한 번 더 묻는다. 받침 없는 이름이라 "로".
+    const sheet = await screen.findByRole('dialog', { name: '‘이룸이’로 정할까요?' });
+    await user.click(within(sheet).getByRole('button', { name: '좋아요' }));
 
     await expectScreen('ON-05');
     expect(router.state.location.pathname).toBe(paths.onboarding.certification);
@@ -53,12 +58,30 @@ describe('닉네임', () => {
     expect(screen.getByText('10자까지 입력할 수 있어요')).toBeInTheDocument();
   });
 
+  it('닉네임: 특수문자·띄어쓰기는 안내하고, 다시 입력을 누르면 시트만 닫힌다', async () => {
+    const { user } = startAt();
+    await expectScreen('ON-06');
+    const input = screen.getByRole('textbox', { name: '닉네임' });
+    await user.type(input, '이 룸');
+    expect(screen.getByText('특수문자와 띄어쓰기는 쓸 수 없어요')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: '지우기' }));
+    expect(input).toHaveValue('');
+    await user.type(input, '이룸{Enter}');
+    const sheet = await screen.findByRole('dialog', { name: '‘이룸’으로 정할까요?' });
+    await user.click(within(sheet).getByRole('button', { name: '다시 입력' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('닉네임: 이미 쓰는 닉네임이면 안내하고 그 화면에 남는다', async () => {
     const { user, router } = startAt();
     await expectScreen('ON-06');
     await user.type(screen.getByRole('textbox', { name: '닉네임' }), '이룸매이트');
     await user.click(screen.getByRole('button', { name: '다음' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '좋아요' }));
     expect(await screen.findByText('이미 쓰고 있는 닉네임이에요')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(router.state.location.pathname).toBe(paths.onboarding.nickname);
   });
 
@@ -72,6 +95,7 @@ describe('닉네임', () => {
     await user.clear(input);
     await user.type(input, '새이름');
     await user.click(screen.getByRole('button', { name: '저장' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '좋아요' }));
     await expectScreen('ON-05');
     expect(router.state.location.pathname).toBe(paths.onboarding.certification);
   });
