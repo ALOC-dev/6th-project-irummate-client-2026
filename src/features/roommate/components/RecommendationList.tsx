@@ -1,4 +1,4 @@
-import { Avatar, FilterChip, GlassCard } from '@shared/ui';
+import { Avatar, FilterChip, GlassCard, MetaLine, splitMeta } from '@shared/ui';
 
 import { MATCH_COPY } from '../config/matchCopy';
 import { displayScore } from '../model/compatibility';
@@ -69,7 +69,9 @@ export function RecommendationList({ cards, filter, onFilterChange, onOpen }: Re
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-body font-bold text-fg-strong">{card.displayName}</span>
-                      <span className="mt-0.5 block truncate text-caption text-fg-muted">{notice ?? card.department ?? ''}</span>
+                      <span className="mt-0.5 block truncate text-caption text-fg-muted">
+                        {notice ?? (card.department ? <MetaLine items={splitMeta(card.department)} accentLast /> : '')}
+                      </span>
                     </span>
                     {score === null ? null : (
                       <span className="text-body font-extrabold tracking-irum-tight text-primary-strong tabular-nums">{score}%</span>

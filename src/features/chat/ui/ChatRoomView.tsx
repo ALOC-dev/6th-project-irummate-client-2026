@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
-import { Avatar, Button, EmptyState, IconButton, PageHeader, Toast } from '@shared/ui';
+import { Avatar, Button, EmptyState, IconButton, MetaLine, PageHeader, Skeleton, splitMeta, Toast } from '@shared/ui';
 
 import { useChatbot, useChatMessages, useChatRooms, useMarkRoomRead } from '../hooks/useChat';
 import { BOT_GREETING, BOT_ROOM } from '../model/fixtures';
@@ -48,9 +48,15 @@ export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner
 
   if (!isBot && rooms.isPending) {
     return (
-      <main className="flex min-h-dvh items-center justify-center px-5 pt-[var(--safe-area-top)]">
+      <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col gap-4 px-5 pt-[calc(var(--safe-area-top)+88px)]">
         <h2 className="sr-only">CH-02 채팅방</h2>
-        <p className="m-0 text-body-sm text-fg-subtle">채팅방을 불러오는 중이에요</p>
+        <div role="status" className="flex flex-col gap-4">
+          <span className="sr-only">채팅방을 불러오는 중이에요</span>
+          <Skeleton className="h-10 w-3/5 rounded-[20px]" />
+          <Skeleton className="h-10 w-2/5 self-end rounded-[20px]" />
+          <Skeleton className="h-16 w-2/3 rounded-[20px]" />
+          <Skeleton className="h-10 w-1/2 self-end rounded-[20px]" />
+        </div>
       </main>
     );
   }
@@ -60,6 +66,8 @@ export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner
       <main className="flex min-h-dvh items-center justify-center px-5 pt-[var(--safe-area-top)]">
         <h2 className="sr-only">CH-02 채팅방</h2>
         <EmptyState
+          tone="error"
+          art="chat"
           title="채팅방을 불러오지 못했어요"
           description="잠시 후 다시 시도해 주세요."
           action={<Button onClick={() => void rooms.refetch()}>다시 시도</Button>}
@@ -73,6 +81,7 @@ export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner
       <main className="flex min-h-dvh items-center justify-center px-5 pt-[var(--safe-area-top)]">
         <h2 className="sr-only">CH-02 채팅방</h2>
         <EmptyState
+          art="chat"
           title="채팅방을 찾을 수 없어요"
           description="삭제되었거나 참여할 수 없는 채팅방이에요."
           action={<Button onClick={() => navigate(paths.chats, { replace: true })}>채팅 목록으로</Button>}
@@ -118,7 +127,7 @@ export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner
           </>
         )}
         title={room.name}
-        subtitle={room.subtitle}
+        subtitle={room.subtitle ? <MetaLine items={splitMeta(room.subtitle)} /> : undefined}
         actions={(
           <IconButton label="더보기" variant="ghost" size="sm">
             <ChatIcon name="more" className="size-6 text-fg-strong" />

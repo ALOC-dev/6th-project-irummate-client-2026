@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
 import { useGoBack } from '@shared/lib';
-import { BrandIcon, Button, EmptyState, FilterChip, IconButton, PageHeader } from '@shared/ui';
+import { BrandIcon, Button, EmptyState, FilterChip, IconButton, PageHeader, SkeletonList } from '@shared/ui';
 
 import { useMarkShownNotificationsRead, useNotificationList } from '../hooks/useNotifications';
 import {
@@ -75,15 +75,17 @@ export function NotificationListView({ icons, now: nowProp }: NotificationListVi
 
         <div aria-busy={isPending || undefined}>
           {isPending ? (
-            <p className="m-0 px-5 py-10 text-center text-body-sm text-fg-subtle">알림을 불러오는 중이에요</p>
+            <SkeletonList label="알림을 불러오는 중이에요" count={5} className="px-5 py-2" />
           ) : isError ? (
             <EmptyState
+              tone="error"
+              art="bell"
               title="알림을 불러오지 못했어요"
               description="잠시 후 다시 시도해 주세요."
               action={<Button variant="secondary" size="sm" onClick={() => void refetch()}>다시 시도</Button>}
             />
           ) : groups.length === 0 ? (
-            <EmptyState title="받은 알림이 없어요" description="새 소식이 오면 여기에 모아 둘게요." />
+            <EmptyState art="sleep" title="받은 알림이 없어요" description="새 소식이 오면 여기에 모아 둘게요." />
           ) : groups.map((group) => (
             <section key={group.label} aria-label={group.label}>
               <h2 className="m-0 px-5 pb-1 pt-4.5 text-caption font-bold text-fg-subtle">{group.label}</h2>

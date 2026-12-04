@@ -12,6 +12,8 @@ export {
 } from './components/profile/MateProfileView';
 export { type ProfileTab } from './components/profile/ProfileTabs';
 export { PROFILE_COPY } from './config/profileCopy';
+export { MatchResultView, type MatchResultViewProps } from './components/result/MatchResultView';
+export { RESULT_COPY } from './config/resultCopy';
 export { useMatchingPhase, type MatchingPhaseState } from './hooks/useMatchingPhase';
 export {
   useRecommendations,

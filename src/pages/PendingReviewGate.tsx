@@ -49,7 +49,7 @@ function ReviewStatus() {
       <div role="status" className="relative h-10 overflow-hidden">
         <p className={[fade, 'm-0', checking ? '-translate-y-4 opacity-0' : 'opacity-100'].join(' ')} aria-hidden={checking}>
           <span className="flex size-[26px] items-center justify-center rounded-pill bg-success" aria-hidden="true">
-            <MateIcon name="check" className="size-3.5 text-fg-on-brand" strokeWidth={3} />
+            <MateIcon name="check" className="size-3.5 text-fg-on-brand" />
           </span>
           <span className="text-body font-bold text-success">인증 요청을 보냈어요</span>
         </p>

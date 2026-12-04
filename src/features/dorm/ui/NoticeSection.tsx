@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import { GlassCard } from '@shared/ui';
+import { GlassCard, InlineEmpty, SkeletonList } from '@shared/ui';
 
 import type { DormNotice } from '../model/types';
 import { DormIcon } from './DormIcon';
@@ -14,6 +14,8 @@ interface NoticeSectionProps {
   onOpen: (notice: DormNotice) => void;
   /** 공지가 없을 때 카드 안에 보일 문구(불러오는 중·실패·없음) */
   emptyText?: string;
+  /** 빈 카드 모양: loading은 글자만, error는 빨간 아이콘 */
+  emptyTone?: 'loading' | 'empty' | 'error';
 }
 
 /**
@@ -40,7 +42,7 @@ function useMarqueeTurns(ids: string[]) {
   return { activeId, turn, reportOverflow, passEnded };
 }
 
-export function NoticeSection({ notices, refreshing, onRefresh, onOpen, emptyText = '새 공지가 없어요' }: NoticeSectionProps) {
+export function NoticeSection({ notices, refreshing, onRefresh, onOpen, emptyText = '새 공지가 없어요', emptyTone = 'empty' }: NoticeSectionProps) {
   const marquee = useMarqueeTurns(notices.map((notice) => notice.id));
   return (
     <section aria-labelledby="notice-heading">
@@ -66,7 +68,18 @@ export function NoticeSection({ notices, refreshing, onRefresh, onOpen, emptyTex
         </button>
       </div>
       <GlassCard padding="none" className="px-4 py-1">
-        {notices.length === 0 ? <p className="m-0 py-6 text-center text-body-sm text-fg-subtle">{emptyText}</p> : null}
+        {notices.length === 0 ? (
+          emptyTone === 'loading' ? (
+            <SkeletonList variant="text" count={4} label={emptyText} />
+          ) : (
+            <InlineEmpty
+              icon={emptyTone === 'error' ? 'cloud-warning' : 'tray'}
+              tone={emptyTone === 'error' ? 'error' : 'empty'}
+              title={emptyText}
+              className="py-4"
+            />
+          )
+        ) : null}
         <ul className="m-0 list-none divide-y divide-border-subtle p-0">
           {notices.map((notice) => (
             <li key={notice.id}>

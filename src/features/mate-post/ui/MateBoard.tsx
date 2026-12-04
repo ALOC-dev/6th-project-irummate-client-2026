@@ -4,7 +4,7 @@ import { isAppError } from '@shared/api';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
-import { Button, EmptyState, FilterChip, GlassCard, IconButton, PageHeader, Toast } from '@shared/ui';
+import { Button, EmptyState, FilterChip, GlassCard, IconButton, PageHeader, SkeletonList, Toast } from '@shared/ui';
 
 import {
   useCreateMatePost,
@@ -184,11 +184,12 @@ export function MateBoard() {
         </div>
 
         {list.isPending ? (
-          <p className="m-0 py-10 text-center text-body-sm text-fg-subtle">모집 글을 불러오는 중이에요</p>
+          <SkeletonList variant="card" count={3} label="모집 글을 불러오는 중이에요" />
         ) : list.isError ? (
           <GlassCard padding="none">
             <EmptyState
-              icon={<MateIcon name="search" className="size-[26px]" />}
+              tone="error"
+              art="hand-heart"
               title="모집 글을 불러오지 못했어요"
               description="잠시 후 다시 시도해 주세요."
               action={<Button variant="secondary" size="sm" onClick={() => void list.refetch()}>다시 시도</Button>}
@@ -208,7 +209,7 @@ export function MateBoard() {
         ) : list.hasNextPage ? null : (
           <GlassCard padding="none">
             <EmptyState
-              icon={<MateIcon name={bookmarkedOnly ? 'bookmark' : 'search'} className="size-[26px]" />}
+              art={bookmarkedOnly ? 'bookmark' : 'search'}
               title={emptyTitle}
               description={emptyDescription}
             />

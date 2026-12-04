@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { isAppError } from '@shared/api';
-import { Button, EmptyState } from '@shared/ui';
+import { Button, EmptyState, type EmptyStateTone, type IconName, SkeletonList } from '@shared/ui';
 
 import { MATCH_COPY } from '../config/matchCopy';
 import { useKstNow } from '../hooks/useKstNow';
@@ -14,7 +14,6 @@ import type { MatchingBlock } from '../model/matchingBlock';
 import { canEditSurvey, canSubmitSurvey, type MatchingPeriod, type MatchingPhase } from '../model/matchingPhase';
 import type { LikeFilter } from '../model/recommendationGroups';
 import { RecommendationList } from './RecommendationList';
-import { RoommateIcon } from './RoommateIcon';
 import { TodayRecommendations } from './TodayRecommendations';
 import { TodayRequestCard } from './TodayRequestCard';
 
@@ -29,16 +28,19 @@ export interface MatchTabViewProps {
 }
 
 function Loading() {
-  return (
-    <div role="status" className="flex min-h-56 items-center justify-center">
-      <span className="size-8 animate-spin rounded-pill border-[3px] border-primary-soft-hover border-t-primary motion-reduce:animate-none" aria-hidden="true" />
-      <span className="sr-only">불러오는 중</span>
-    </div>
-  );
+  return <SkeletonList variant="card" count={4} className="px-5 pt-4" />;
 }
 
-function Notice({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
-  return <EmptyState icon={<RoommateIcon name="sparkles" className="size-7" />} title={title} description={description} action={action} />;
+interface NoticeProps {
+  title: string;
+  description?: string;
+  action?: ReactNode;
+  icon?: IconName;
+  tone?: EmptyStateTone;
+}
+
+function Notice({ title, description, action, icon = 'sparkle', tone = 'empty' }: NoticeProps) {
+  return <EmptyState art={icon} tone={tone} title={title} description={description} action={action} />;
 }
 
 interface SurveyGuideProps {
@@ -58,22 +60,25 @@ function SurveyGuide({ phase, period, hasSurvey, loadError, onOpenSurvey }: Surv
     // 연결 끊김·서버 오류로 설문 유무를 모르면 "설문 시작"을 잘못 보이지 않도록 다시 시도만 안내한다.
     return (
       <Notice
+        tone="error"
+        icon="users"
         title={MATCH_COPY.errorTitle}
         description={loadError.network ? MATCH_COPY.networkDescription : MATCH_COPY.errorDescription}
         action={<Button variant="secondary" onClick={loadError.retry}>{MATCH_COPY.retry}</Button>}
       />
     );
   }
-  if (hasSurvey === undefined) return <Notice title={title} description={MATCH_COPY.beforeStartDescription} />;
+  if (hasSurvey === undefined) return <Notice icon="clipboard" title={title} description={MATCH_COPY.beforeStartDescription} />;
   if (hasSurvey) {
     const action = canEditSurvey(phase) ? <Button onClick={onOpenSurvey}>{MATCH_COPY.surveyEdit}</Button> : undefined;
-    return <Notice title={title} description={MATCH_COPY.beforeStartDoneDescription} action={action} />;
+    return <Notice icon="clipboard" title={title} description={MATCH_COPY.beforeStartDoneDescription} action={action} />;
   }
   if (!canSubmitSurvey(phase)) {
-    return <Notice title={title} description={MATCH_COPY.surveyNotOpenDescription(monthDayLabel(period?.surveyStartDate ?? null))} />;
+    return <Notice icon="clipboard" title={title} description={MATCH_COPY.surveyNotOpenDescription(monthDayLabel(period?.surveyStartDate ?? null))} />;
   }
   return (
     <Notice
+      icon="clipboard"
       title={title}
       description={MATCH_COPY.beforeStartDescription}
       action={<Button onClick={onOpenSurvey}>{MATCH_COPY.surveyStart}</Button>}
@@ -85,15 +90,18 @@ function BlockNotice({ block, onRetry, onOpenSurvey }: { block: MatchingBlock; o
   if (block === 'surveyRequired') {
     return (
       <Notice
+        icon="clipboard"
         title={MATCH_COPY.surveyRequiredTitle}
         description={MATCH_COPY.surveyRequiredDescription}
         action={<Button onClick={onOpenSurvey}>{MATCH_COPY.surveyStart}</Button>}
       />
     );
   }
-  if (block === 'notOpen') return <Notice title={MATCH_COPY.notOpenTitle} description={MATCH_COPY.notOpenDescription} />;
+  if (block === 'notOpen') return <Notice icon="calendar-blank" title={MATCH_COPY.notOpenTitle} description={MATCH_COPY.notOpenDescription} />;
   return (
     <Notice
+      tone="error"
+      icon="users"
       title={MATCH_COPY.errorTitle}
       description={block === 'network' ? MATCH_COPY.networkDescription : MATCH_COPY.errorDescription}
       action={<Button variant="secondary" onClick={onRetry}>{MATCH_COPY.retry}</Button>}
@@ -114,11 +122,13 @@ export function MatchTabView({ userId, filter, onFilterChange, onOpenMate, onOpe
   const recommendations = useRecommendations({ userId, filter, enabled: phase === 'matching', now: at });
 
   if (schedule.status === 'loading') return <Loading />;
-  if (schedule.status === 'unset') return <Notice title={MATCH_COPY.notOpenTitle} />;
+  if (schedule.status === 'unset') return <Notice icon="calendar-blank" title={MATCH_COPY.notOpenTitle} />;
   if (schedule.status === 'error' || phase === null) {
     const network = schedule.status === 'error' && schedule.network;
     return (
       <Notice
+        tone="error"
+        icon="users"
         title={MATCH_COPY.errorTitle}
         description={network ? MATCH_COPY.networkDescription : MATCH_COPY.errorDescription}
         action={schedule.status === 'error' ? <Button variant="secondary" onClick={schedule.retry}>{MATCH_COPY.retry}</Button> : undefined}
@@ -132,7 +142,7 @@ export function MatchTabView({ userId, filter, onFilterChange, onOpenMate, onOpe
       : undefined;
     return <SurveyGuide phase={phase} period={period} hasSurvey={hasSurvey} onOpenSurvey={onOpenSurvey} {...(loadError ? { loadError } : {})} />;
   }
-  if (phase === 'ended') return <Notice title={MATCH_COPY.endedTitle} description={MATCH_COPY.endedDescription} />;
+  if (phase === 'ended') return <Notice icon="users" title={MATCH_COPY.endedTitle} description={MATCH_COPY.endedDescription} />;
   if (recommendations.isLoading) return <Loading />;
   if (recommendations.block) {
     return <BlockNotice block={recommendations.block} onRetry={recommendations.refetch} onOpenSurvey={onOpenSurvey} />;

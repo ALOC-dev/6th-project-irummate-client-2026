@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-import { ChoiceGroup, TextField, type ChoiceOption } from '@shared/ui';
+import { ChoiceGroup, type ChoiceOption, Icon, TextField } from '@shared/ui';
 
 import { DEPARTMENTS } from '../config/departments';
 import type { BasicInfoErrors, BasicInfoField, BasicInfoForm, Gender } from '../model/basicInfoSchema';
@@ -118,19 +118,7 @@ export function BasicInfoFields({ value, onChange, errors, disabled = false }: B
               </option>
             ))}
           </select>
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            focusable="false"
-            className="pointer-events-none absolute top-1/2 right-4 size-5 -translate-y-1/2 text-fg-subtle"
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
+          <Icon name="caret-down" className="pointer-events-none absolute top-1/2 right-4 size-5 -translate-y-1/2 text-fg-subtle" />
         </div>
         {errors.department ? (
           <p role="alert" className="text-caption font-medium text-coral-600">

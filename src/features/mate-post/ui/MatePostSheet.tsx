@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { Avatar, BottomSheet, Button } from '@shared/ui';
+import { Avatar, BottomSheet, Button, MetaLine } from '@shared/ui';
 
 import { estimateFeePerPerson } from '../model/estimateFeePerPerson';
 import { formatCreatedAt, formatShortDateTime } from '../model/formatDateTime';
@@ -53,7 +53,7 @@ export function MatePostSheet({ post, joining = false, onClose, onBookmark, onJo
           <Avatar name={post.authorNickname} size={36} decorative />
           <div className="min-w-0 flex-1">
             <p className="m-0 text-body-sm font-bold text-fg-strong">{post.authorNickname}</p>
-            <p className="m-0 text-caption text-fg-muted">모집자 · {formatCreatedAt(post.createdAt)}</p>
+            <MetaLine items={['모집자', formatCreatedAt(post.createdAt)]} className="text-caption text-fg-muted" />
           </div>
           <button
             type="button"
@@ -65,7 +65,7 @@ export function MatePostSheet({ post, joining = false, onClose, onBookmark, onJo
             ].join(' ')}
             onClick={onBookmark}
           >
-            <MateIcon name="bookmark" className={['size-[18px]', post.bookmarked ? 'fill-primary text-fg-brand' : ''].join(' ')} />
+            <MateIcon name="bookmark" className={['size-[18px]', post.bookmarked ? 'text-fg-brand' : 'text-ink-300'].join(' ')} />
             {post.bookmarked ? '저장됨' : '저장'}
           </button>
         </div>
@@ -76,7 +76,7 @@ export function MatePostSheet({ post, joining = false, onClose, onBookmark, onJo
               <span className="flex flex-col gap-0.5">
                 <span>1인 {feePerPerson.toLocaleString('ko-KR')}원</span>
                 {post.priceType === 'FIXED' ? null : (
-                  <span className="text-caption font-normal text-fg-muted">총 {post.estimatedFee?.toLocaleString('ko-KR')}원 · N빵</span>
+                  <MetaLine items={['N빵', `총 ${post.estimatedFee?.toLocaleString('ko-KR') ?? ''}원`]} className="text-caption font-normal text-fg-muted" />
                 )}
               </span>
             </InfoRow>
