@@ -17,6 +17,7 @@ const RECRUITMENT_LABEL: Record<RecruitmentCategory, string> = {
 // 매이트 방 아이콘은 매이트 카드와 같은 그림을 쓴다. 그림이 없는 분류는 이름 첫 글자 아바타다.
 const RECRUITMENT_ICON: Partial<Record<RecruitmentCategory, ChatRoomIcon>> = {
   MEAL: 'utensils',
+  HOBBY: 'gamepad',
   GROUP_BUY: 'dollar',
 };
 

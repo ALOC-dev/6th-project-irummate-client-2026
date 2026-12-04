@@ -41,6 +41,7 @@ export function DormHomeView({ roomLabel, today: todayProp, hasUnreadNotificatio
   };
 
   const emptyText = notices.isPending ? '공지를 불러오는 중이에요' : notices.isError ? '공지를 불러오지 못했어요' : '새 공지가 없어요';
+  const emptyTone = notices.isPending ? 'loading' : notices.isError ? 'error' : 'empty';
 
   const openNotice = (notice: DormNotice) => {
     showToast('원문 페이지로 이동해요');
@@ -74,7 +75,8 @@ export function DormHomeView({ roomLabel, today: todayProp, hasUnreadNotificatio
         <div className="px-5 pt-5">
           <p className="m-0 mt-1 inline-flex items-center gap-2 text-[18px] font-bold tracking-irum-normal text-fg-strong">
             <DormIcon name="building" className="size-6 text-fg-brand" />
-            <span>{roomLabel ? `생활관 · ${roomLabel}` : '생활관'}</span>
+            <span>생활관</span>
+            {roomLabel ? <span className="text-fg-brand">{roomLabel}</span> : null}
           </p>
         </div>
         <div className="relative z-[1] mt-5 flex flex-col gap-7 px-5 pb-6">
@@ -85,6 +87,7 @@ export function DormHomeView({ roomLabel, today: todayProp, hasUnreadNotificatio
             onRefresh={refresh}
             onOpen={openNotice}
             emptyText={emptyText}
+            emptyTone={emptyTone}
           />
           <ScheduleSection events={events} today={today} />
         </div>

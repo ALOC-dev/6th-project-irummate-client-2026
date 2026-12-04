@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
 import { keyboard, type KeyboardState } from '@shared/platform';
 
+import { Icon } from '../Icon/Icon';
 import { IconButton } from '../IconButton/IconButton';
 
 export interface StepFormLayoutProps {
@@ -72,9 +73,7 @@ export function StepFormLayout({
         <header className="flex h-[var(--topbar-height)] shrink-0 items-center gap-3 px-4">
           {onBack ? (
             <IconButton label={backLabel} variant="glass" size="sm" onClick={onBack}>
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5.5 text-fg-strong" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="m15 18-6-6 6-6" />
-              </svg>
+              <Icon name="caret-left" className="size-5.5 text-fg-strong" />
             </IconButton>
           ) : null}
           <div className="flex flex-1 items-center gap-3">
