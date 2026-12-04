@@ -232,8 +232,8 @@
     to { transform: translateX(-50%); }
   }
   @keyframes irum-shimmer {
-    from { background-position: 100% 0; }
-    to { background-position: -100% 0; }
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
   }
   @keyframes irum-bubble-open {
     0% { opacity: 0; transform: scale(0.2) rotate(-14deg); }

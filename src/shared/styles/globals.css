@@ -60,3 +60,29 @@
     text-wrap: pretty;
   }
 }
+
+/*
+ * 불러오는 중 막대. 빛은 ::after를 transform으로만 옮겨 다시 그리기 없이 합성 단계에서 움직인다
+ * (background-position 애니메이션은 막대마다 매 프레임 다시 그린다).
+ */
+@utility irum-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-ink-200);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--color-ink-50), transparent);
+    transform: translateX(-100%);
+    animation: var(--animate-irum-shimmer);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      animation: none;
+      opacity: 0;
+    }
+  }
+}

@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 
 import { Icon, type IconName } from '../Icon/Icon';
-import { ICON_PATHS } from '../Icon/iconPaths';
 
 export type EmptyStateTone = 'empty' | 'error';
 /** 움직이는 그림. chat: 말풍선이 열리며 입력 중 점, sleep: 잠든 종과 Zzz, search: 빈 목록 위를 훑는 돋보기 */
@@ -18,26 +17,30 @@ export interface EmptyStateProps {
 
 const ARTS: ReadonlySet<string> = new Set<EmptyStateArt>(['chat', 'sleep', 'search']);
 
+function isArt(value: EmptyStateArt | IconName): value is EmptyStateArt {
+  return ARTS.has(value);
+}
+
 function Shadow() {
   return <span className="absolute bottom-0 left-1/2 h-2 w-14 -translate-x-1/2 rounded-pill bg-ink-900/8 blur-[3px]" />;
 }
 
 function ChatArt() {
+  // 점은 SVG 안이 아니라 HTML로 둔다: SVG 자식의 transform 애니메이션은 합성되지 않아 매 프레임 다시 그린다.
   return (
     <>
-      <svg viewBox="0 0 256 256" className="absolute top-2 left-1/2 size-[76px] -translate-x-1/2 origin-bottom-left animate-irum-bubble-open text-primary motion-reduce:animate-none">
-        {ICON_PATHS.chat.map((d) => <path key={d} fill="currentColor" d={d} />)}
-        {[88, 128, 168].map((cx, index) => (
-          <circle
-            key={cx}
-            cx={cx}
-            cy="128"
-            r="14"
-            className="fill-fg-on-brand animate-irum-typing motion-reduce:animate-none"
-            style={{ animationDelay: `${760 + index * 160}ms` }}
-          />
-        ))}
-      </svg>
+      <span className="absolute top-2 left-1/2 size-[76px] -translate-x-1/2 origin-bottom-left animate-irum-bubble-open text-primary motion-reduce:animate-none">
+        <Icon name="chat" className="size-full" />
+        <span className="absolute inset-0 flex items-center justify-center gap-[7px]">
+          {[0, 1, 2].map((index) => (
+            <span
+              key={index}
+              className="size-[8px] rounded-pill bg-fg-on-brand animate-irum-typing motion-reduce:animate-none"
+              style={{ animationDelay: `${760 + index * 160}ms` }}
+            />
+          ))}
+        </span>
+      </span>
       <Shadow />
     </>
   );
@@ -75,7 +78,7 @@ function SearchArt() {
         <span className="h-2.5 w-3/4 rounded-pill bg-ink-100" />
         <span className="h-2.5 w-1/2 rounded-pill bg-ink-100" />
       </span>
-      <span className="absolute top-3 left-1/2 -ml-7 animate-irum-search text-primary drop-shadow-[var(--shadow-sm)] motion-reduce:animate-none">
+      <span className="absolute top-3 left-1/2 -ml-7 animate-irum-search text-primary motion-reduce:animate-none">
         <Icon name="search" className="size-14" />
       </span>
     </>
@@ -110,11 +113,10 @@ function AlertArt() {
 }
 
 function Art({ art, tone }: { art: EmptyStateArt | IconName | undefined; tone: EmptyStateTone }) {
+  if (!art) return tone === 'error' ? <AlertArt /> : <IconArt icon="tray" tone={tone} />;
+  if (!isArt(art)) return <IconArt icon={art} tone={tone} />;
   if (art === 'chat') return tone === 'error' ? <IconArt icon="chat" tone={tone} /> : <ChatArt />;
-  if (art === 'sleep') return <SleepArt />;
-  if (art === 'search') return <SearchArt />;
-  if (art && !ARTS.has(art)) return <IconArt icon={art as IconName} tone={tone} />;
-  return tone === 'error' ? <AlertArt /> : <IconArt icon="tray" tone={tone} />;
+  return art === 'sleep' ? <SleepArt /> : <SearchArt />;
 }
 
 /** 비어 있거나 불러오지 못한 화면. 배경 없는 채운 아이콘 그림, 제목, 설명, 행동 버튼 순서다. */
