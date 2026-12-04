@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import { Icon } from '../Icon/Icon';
+
 export type ListItemIconTone = 'brand' | 'sky' | 'mint' | 'sun' | 'peach';
 
 export interface ListItemProps {
@@ -61,9 +63,7 @@ export function ListItem({
   );
 
   const arrow = chevron ? (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4.5 shrink-0 text-ink-300" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="m9 18 6-6-6-6" />
-    </svg>
+    <Icon name="caret-right" className="size-4 shrink-0 text-ink-300" />
   ) : null;
 
   const row = ['flex min-h-15 w-full items-center gap-3.5 py-3 text-left', className].filter(Boolean).join(' ');

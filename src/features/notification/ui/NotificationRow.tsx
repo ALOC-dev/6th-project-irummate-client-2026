@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
+import { MetaLine } from '@shared/ui';
+
 import { formatNotificationTime, NOTIFICATION_CATEGORY_LABEL } from '../model/notifications';
 import type { NotificationItem } from '../model/types';
 
@@ -32,9 +34,10 @@ export function NotificationRow({ item, icon, now }: NotificationRowProps) {
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <h3 className="m-0 text-body font-bold text-fg-strong">{item.title}</h3>
         <p className="m-0 text-body-sm leading-[1.45] text-fg-body">{item.body}</p>
-        <p className="m-0 mt-0.5 text-caption text-fg-subtle">
-          {NOTIFICATION_CATEGORY_LABEL[item.category]} · {formatNotificationTime(item.createdAt, now)}
-        </p>
+        <MetaLine
+          items={[NOTIFICATION_CATEGORY_LABEL[item.category], formatNotificationTime(item.createdAt, now)]}
+          className="mt-0.5 text-caption text-fg-subtle"
+        />
         {action ? (
           <button
             type="button"

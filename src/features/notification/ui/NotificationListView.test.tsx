@@ -31,10 +31,11 @@ describe('NotificationListView', () => {
     expect(screen.getByRole('heading', { level: 1, name: '알림' })).toBeInTheDocument();
     const today = await screen.findByRole('region', { name: '오늘' });
     expect(within(today).getAllByRole('article')).toHaveLength(2);
-    expect(within(today).getByText('매칭 · 1시간 전')).toBeInTheDocument();
+    expect(within(today).getByText('1시간 전')).toBeInTheDocument();
     expect(within(today).getAllByText('읽지 않음')).toHaveLength(2);
     const earlier = screen.getByRole('region', { name: '이전' });
-    expect(within(earlier).getByText('생활관 공지 · 어제')).toBeInTheDocument();
+    expect(within(earlier).getByText('생활관 공지')).toBeInTheDocument();
+    expect(within(earlier).getByText('어제')).toBeInTheDocument();
     expect(within(earlier).queryByText('읽지 않음')).not.toBeInTheDocument();
   });
 

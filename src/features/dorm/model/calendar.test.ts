@@ -50,17 +50,17 @@ describe('calendar', () => {
   });
 
   it.each([
-    ['2026-11-17', '2026-11-17', '11월 17일 · 오늘'],
-    ['2026-11-03', '2026-11-17', '11월 3일'],
-  ])('selectedLabel(%s, 오늘 %s) → %s', (key, today, expected) => {
-    expect(selectedLabel(key, today)).toBe(expected);
+    ['2026-11-17', '2026-11-17', { date: '11월 17일', today: true }],
+    ['2026-11-03', '2026-11-17', { date: '11월 3일', today: false }],
+  ])('selectedLabel(%s, 오늘 %s) → %o', (key, today, expected) => {
+    expect(selectedLabel(key, today)).toEqual(expected);
   });
 
   it.each([
-    ['2026-11-17', '2026-11-17', '일정이 없어요 · 다음 일정: 11/20 동계 잔류 신청 시작'],
-    ['2026-11-18', '2026-11-17', '일정이 없어요'],
-    ['2026-11-30', '2026-11-30', '일정이 없어요'],
-  ])('emptyLabel(선택 %s, 오늘 %s) → %s', (selected, today, expected) => {
-    expect(emptyLabel(events, selected, today)).toBe(expected);
+    ['2026-11-17', '2026-11-17', { text: '일정이 없어요', next: '다음 일정 11/20 동계 잔류 신청 시작' }],
+    ['2026-11-18', '2026-11-17', { text: '일정이 없어요' }],
+    ['2026-11-30', '2026-11-30', { text: '일정이 없어요' }],
+  ])('emptyLabel(선택 %s, 오늘 %s) → %o', (selected, today, expected) => {
+    expect(emptyLabel(events, selected, today)).toEqual(expected);
   });
 });

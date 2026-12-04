@@ -12,14 +12,16 @@ export function nextEventAfter(events: DormEvent[], key: string): DormEvent | un
   return [...events].sort((a, b) => a.date.localeCompare(b.date)).find((event) => event.date > key);
 }
 
-export function selectedLabel(key: string, todayKey: string): string {
+/** 고른 날짜 머리글. 오늘이면 today를 따로 돌려주어 화면이 색으로 구분한다. */
+export function selectedLabel(key: string, todayKey: string): { date: string; today: boolean } {
   const [, month, date] = key.split('-').map(Number);
-  return `${month}월 ${date}일${key === todayKey ? ' · 오늘' : ''}`;
+  return { date: `${month}월 ${date}일`, today: key === todayKey };
 }
 
-export function emptyLabel(events: DormEvent[], selectedKey: string, todayKey: string): string {
+/** 일정이 없을 때 문구와, 오늘이면 다음 일정 안내. */
+export function emptyLabel(events: DormEvent[], selectedKey: string, todayKey: string): { text: string; next?: string } {
   const next = selectedKey === todayKey ? nextEventAfter(events, todayKey) : undefined;
-  if (!next) return '일정이 없어요';
+  if (!next) return { text: '일정이 없어요' };
   const [, month, date] = next.date.split('-').map(Number);
-  return `일정이 없어요 · 다음 일정: ${month}/${date} ${next.title}`;
+  return { text: '일정이 없어요', next: `다음 일정 ${month}/${date} ${next.title}` };
 }

@@ -1,9 +1,10 @@
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
 import { MateProfileView, type ProfileTab, type RejectConfirm } from '@features/roommate';
 
 import { PendingReviewGate } from '../PendingReviewGate';
+import { readHasOrigin, type OriginState } from './originState';
 
 function readTab(value: string | null): ProfileTab {
   return value === 'intro' ? 'intro' : 'life';
@@ -17,6 +18,7 @@ function readConfirm(value: string | null): RejectConfirm | null {
 export default function MateProfilePage() {
   const { mateId = '' } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const [params, setParams] = useSearchParams();
   const tab = readTab(params.get('tab'));
   const confirm = readConfirm(params.get('confirm'));
@@ -28,10 +30,10 @@ export default function MateProfilePage() {
     return query;
   };
 
+  const hasOrigin = readHasOrigin(location.state, location.key);
   // 앱 안에서 들어왔으면 이전 화면, 주소로 바로 열었으면 매칭 탭.
   const back = () => {
-    const routerIndex = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-    if (routerIndex > 0) void navigate(-1);
+    if (hasOrigin) void navigate(-1);
     else void navigate(paths.match, { replace: true });
   };
 
@@ -49,7 +51,7 @@ export default function MateProfilePage() {
           onBack={back}
           onGoMatch={() => void navigate(paths.match, { replace: true })}
           // v1.6: 좋아요하면 프로필을 결과 화면으로 바꾼다(뒤로가면 매칭 탭).
-          onLiked={() => void navigate(paths.matchResult(mateId), { replace: true })}
+          onLiked={() => void navigate(paths.matchResult(mateId), { replace: true, state: { hasOrigin } satisfies OriginState })}
           onRejected={(toast) => void navigate(paths.match, { replace: true, state: { toast } })}
         />
       </main>

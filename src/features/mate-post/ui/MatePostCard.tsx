@@ -49,7 +49,7 @@ export function MatePostCard({ post, onOpen, onBookmark }: MatePostCardProps) {
           >
             <MateIcon
               name="bookmark"
-              className={['size-[22px] transition-[fill,color] duration-[var(--duration-base)]', post.bookmarked ? 'fill-primary text-fg-brand' : 'text-ink-500'].join(' ')}
+              className={['size-[22px] transition-colors duration-[var(--duration-base)]', post.bookmarked ? 'text-primary' : 'text-ink-300'].join(' ')}
             />
           </button>
         </div>
