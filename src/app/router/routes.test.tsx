@@ -53,7 +53,7 @@ describe('라우트 골격 (앱)', () => {
     setSessionScenario(scenario);
     renderWithProviders({ route });
     // 화면은 지연 로딩이라 큰 화면(매칭 탭 등)은 처음 불러오는 데 1초를 넘길 수 있다.
-    expect(await screen.findByRole('heading', { name: new RegExp(`^${screenId} `) }, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: screenHeading(screenId) }, { timeout: 3000 })).toBeInTheDocument();
   });
 
   it('코드 없이 카카오 콜백에 오면 로그인으로 간다', async () => {
