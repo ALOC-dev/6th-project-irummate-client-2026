@@ -20,6 +20,7 @@ function open(mateId: string) {
       { path: routePatterns.mateProfile, element: <p>프로필 화면</p> },
       { path: paths.match, element: <p>매칭 탭</p> },
       { path: paths.chats, element: <p>채팅 목록</p> },
+      { path: routePatterns.chatRoom, element: <p>채팅방 화면</p> },
     ],
   });
   return { ...view, user: userEvent.setup() };
@@ -30,7 +31,7 @@ beforeEach(() => {
 });
 
 describe('매칭 성사', () => {
-  it('문구·중요 항목 일치·생활 궁합, 채팅 시작은 채팅 목록으로', async () => {
+  it('문구·중요 항목 일치·생활 궁합, 채팅 시작은 그 상대의 채팅방으로', async () => {
     const { user } = open('mate-prev-1');
     expect(await screen.findByRole('heading', { name: RESULT_COPY.matchedLine(NAME) })).toBeInTheDocument();
     expect(screen.getByText(RESULT_COPY.matchedSub)).toBeInTheDocument();
@@ -38,6 +39,12 @@ describe('매칭 성사', () => {
     expect(screen.getByText('2/3')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: RESULT_COPY.avatarsLabel(NAME) })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: RESULT_COPY.startChat }));
+    expect(await screen.findByText('채팅방 화면')).toBeInTheDocument();
+  });
+
+  it('채팅방이 목록에 아직 없으면 채팅 목록으로', async () => {
+    const { user } = open('mate-prev-3');
+    await user.click(await screen.findByRole('button', { name: RESULT_COPY.startChat }));
     expect(await screen.findByText('채팅 목록')).toBeInTheDocument();
   });
 

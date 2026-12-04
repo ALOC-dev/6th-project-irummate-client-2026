@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
+import { useMatchChatRoomId } from '@features/chat';
 import { MatchResultView } from '@features/roommate';
 
 import { PendingReviewGate } from '../PendingReviewGate';
@@ -17,6 +18,9 @@ export default function MatchResultPage() {
     if (routerIndex > 0) void navigate(-1);
     else void navigate(paths.match, { replace: true });
   };
+  // 채팅 시작: 상대 번호로 매칭 방을 찾아 그 방으로. 목록에 아직 없으면(방금 매칭됨) 채팅 목록으로.
+  const { roomId } = useMatchChatRoomId(mateId);
+  const startChat = () => void navigate(roomId ? paths.chatRoom(roomId) : paths.chats);
   const toProfile = useCallback(() => void navigate(paths.mateProfile(mateId), { replace: true }), [navigate, mateId]);
 
   return (
@@ -24,7 +28,7 @@ export default function MatchResultPage() {
       <main className="relative isolate min-h-dvh">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] [background:var(--gradient-page)]" />
         <h2 className="sr-only">MC-03 매칭 결과</h2>
-        <MatchResultView mateId={mateId} onBack={back} onStartChat={() => void navigate(paths.chats)} onNotResult={toProfile} />
+        <MatchResultView mateId={mateId} onBack={back} onStartChat={startChat} onNotResult={toProfile} />
       </main>
     </PendingReviewGate>
   );
