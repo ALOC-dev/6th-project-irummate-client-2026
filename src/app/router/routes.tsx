@@ -56,6 +56,7 @@ const userRoute: RouteObject = {
           { path: paths.onboarding.terms, lazy: page(() => import('@pages/onboarding/TermsPage')) },
           { path: paths.onboarding.intro, lazy: page(() => import('@pages/onboarding/IntroPage')) },
           { path: paths.onboarding.profile, lazy: page(() => import('@pages/onboarding/ProfileSetupPage')) },
+          { path: paths.onboarding.nickname, lazy: page(() => import('@pages/onboarding/NicknamePage')) },
           { path: paths.onboarding.certification, lazy: page(() => import('@pages/onboarding/CertificationPage')) },
         ],
       }],

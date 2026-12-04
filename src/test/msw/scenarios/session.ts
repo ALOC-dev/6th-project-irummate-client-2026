@@ -1,13 +1,13 @@
 // 세션 시나리오 4종. 개발 서버 주소의 ?session=anonymous|onboarding|pending|certified로 고른다.
-// onboarding은 &stage=terms|intro|profile|certification으로 세부 단계를 고른다(기본 terms).
+// onboarding은 &stage=terms|intro|profile|nickname|certification으로 세부 단계를 고른다(기본 terms).
 // pending은 인증 심사 중이다(매칭·채팅의 심사 중 안내 확인용).
 // 아무것도 붙이지 않으면 certified라 uukdo는 평소 그대로 개발하면 된다. 관리자(admin)는 나중에 더한다.
 // 서버 값은 handlers/auth.ts가 만들고, 서버가 모르는 소개 완료 표시는 여기서 채운다.
-import { introProgress } from '@features/auth';
+import { introProgress, nicknameProgress } from '@features/auth';
 
 import { mswUserId } from '../fixtures/session';
 
-export type OnboardingStep = 'terms' | 'intro' | 'profile' | 'certification';
+export type OnboardingStep = 'terms' | 'intro' | 'profile' | 'nickname' | 'certification';
 
 export type SessionScenario =
   | { session: 'anonymous' }
@@ -17,7 +17,7 @@ export type SessionScenario =
 
 const STORAGE_KEY = 'msw.session';
 const DEFAULT_SCENARIO: SessionScenario = { session: 'certified' };
-const STEPS: readonly OnboardingStep[] = ['terms', 'intro', 'profile', 'certification'];
+const STEPS: readonly OnboardingStep[] = ['terms', 'intro', 'profile', 'nickname', 'certification'];
 
 let current: SessionScenario | null = null;
 
@@ -50,13 +50,18 @@ export function getSessionScenario(): SessionScenario {
   return current ?? readStored() ?? DEFAULT_SCENARIO;
 }
 
-// 소개 다음 단계(profile·certification)와 심사 중은 소개를 본 사용자다.
+// 소개 다음 단계(profile·nickname·certification)와 심사 중은 소개를 본 사용자다.
 function applyIntroProgress(scenario: SessionScenario | null): void {
   const introDone =
     scenario?.session === 'pending' ||
-    (scenario?.session === 'onboarding' && (scenario.stage === 'profile' || scenario.stage === 'certification'));
+    (scenario?.session === 'onboarding' && (scenario.stage === 'profile' || scenario.stage === 'nickname' || scenario.stage === 'certification'));
   if (introDone) introProgress.markCompleted(mswUserId);
   else introProgress.clear(mswUserId);
+  // 닉네임 다음 단계(certification)와 심사 중은 이 기기에서 닉네임 화면을 끝낸 사용자다.
+  const nicknameDone =
+    scenario?.session === 'pending' || (scenario?.session === 'onboarding' && scenario.stage === 'certification');
+  if (nicknameDone) nicknameProgress.markCompleted(mswUserId);
+  else nicknameProgress.clear(mswUserId);
 }
 
 export function setSessionScenario(scenario: SessionScenario): void {

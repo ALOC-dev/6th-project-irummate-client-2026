@@ -2,7 +2,7 @@
 
 - 날짜: 2026-11-22
 - 단계: 2단계 (기반)
-- 상태: 결정됨 (결정 2의 약관 동의 임시 규칙은 0009로 대체)
+- 상태: 결정됨 (결정 2의 약관 동의 임시 규칙은 0009로 대체, 결정 4로 닉네임 단계 추가)
 - 결정한 사람: iaruok (`pending` 단계 추가는 uukdo 검토 필요)
 
 ## 배경
@@ -34,7 +34,8 @@
    | 5 | 이 기기에 소개 완료 표시가 없음 | `intro` |
    | 6 | `detailsCompleted`가 거짓 | `profile` |
    | 7 | `certificationStatus`가 `PENDING` | `pending` |
-   | 8 | 그 밖(`NONE`, `REJECTED`, `EXPIRED`) | `certification` |
+   | 8 | 이 기기에 닉네임 완료 표시가 없음 (결정 4) | `nickname` |
+   | 9 | 그 밖(`NONE`, `REJECTED`, `EXPIRED`) | `certification` |
 
    - 정지 계정(`BANNED`)은 로그인 단계로 보낸다. 안내 문구는 서버 오류 문구를 쓴다.
    - 새 학기에 인증이 만료되면(`EXPIRED`) 기숙사 인증 화면으로 다시 보낸다.
@@ -47,9 +48,15 @@
 
 3. **인증 심사 중을 위한 `pending` 단계를 추가한다.** v1.6 디자인대로 심사 중에도 홈과 앱 전체를 연다(`CertifiedGate`가 `certified`와 `pending`을 통과시킴). 매칭·채팅 화면은 단계가 `pending`이면 심사 중 안내를 띄운다. 이 변경으로 계약 타입 `OnboardingStage`에 값이 하나 늘어난다.
 
+4. **닉네임 설정 단계(`nickname`)를 기본 정보와 기숙사 인증 사이에 둔다 (2026-12-04).** 순서는 `profile → nickname → certification`이다.
+   - 서버가 가입 때 카카오 닉네임을 넣어 두는 동안은 닉네임이 비어 있는지로 이 단계를 판정할 수 없다. 그래서 소개 완료 표시처럼 이 기기의 닉네임 완료 표시(`nicknameProgress`, 사용자별, 민감 정보 아님)로 판정한다.
+   - 가입 단계에 있는 동안에는 다른 기기에서 이어 해도 이 단계가 다시 나오고 닉네임을 고칠 수 있다. 기숙사 인증을 요청한 뒤에는 서버가 수정을 막는다(`409 NICKNAME_ALREADY_SET`).
+   - 저장은 `PATCH /api/users/me`의 `nickname`만 보낸다. 중복이면 `409 DUPLICATE_NICKNAME`(내 현재 닉네임은 중복으로 보지 않음). 글자는 한글·영문·숫자만(특수문자·띄어쓰기 불가), 길이는 2~10자(임시). 저장 전에 "‘닉네임’(으)로 정할까요?" 확인 시트로 한 번 더 묻는다.
+   - 인증 승인(3)은 이 단계보다 먼저 보므로, 이 단계가 없던 기존 계정(관리자)은 영향이 없다.
+
 ## 영향
 
-- `OnboardingStage`에 `pending`이 늘어난다. 단계별로 나누는 코드(`switch`, `Record<OnboardingStage, ...>`)는 `pending`을 처리해야 한다. 지금 이 처리가 필요한 곳은 `app/router/stageEntry.ts` 하나이고, 이번에 홈으로 연결했다.
+- `OnboardingStage`에 `pending`과 `nickname`이 늘어난다. 단계별로 나누는 코드(`switch`, `Record<OnboardingStage, ...>`)는 `pending`을 처리해야 한다. 지금 이 처리가 필요한 곳은 `app/router/stageEntry.ts` 하나이고, 이번에 홈으로 연결했다.
 - MSW 시나리오에 `?session=pending`을 더했다. 매칭·채팅의 심사 중 안내를 개발 서버에서 확인할 수 있다.
 - 세션 사용자(`SessionUser`)를 서버 모양에 맞추는 일은 다음 작업(`AuthContext`)에서 한다. 이 문서의 판정 함수는 서버 응답을 좁힌 `AuthStatusUser`를 입력으로 받는다.
 

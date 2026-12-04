@@ -13,6 +13,7 @@ export const paths = {
     terms: '/onboarding/terms',
     intro: '/onboarding/intro',
     profile: '/onboarding/profile',
+    nickname: '/onboarding/nickname',
     certification: '/onboarding/certification',
   },
   home: '/home',

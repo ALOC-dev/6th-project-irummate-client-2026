@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll } from 'vitest';
 
 import { authClientBindings } from '@features/auth';
 
+import { resetMswNickname } from './msw/handlers/profile';
 import { resetMswRoommate } from './msw/handlers/roommate';
 import { resetMswAiConsent, resetMswRequiredConsents } from './msw/handlers/terms';
 import { resetSessionScenario } from './msw/scenarios/session';
@@ -61,6 +62,8 @@ afterEach(() => {
   resetMswAiConsent();
   // 매칭 카드 상태(좋아요·제외로 바뀐 가짜 서버 기록)도 테스트마다 되돌린다.
   resetMswRoommate();
+  // 가입 중 바꾼 닉네임(가짜 서버 기록)도 되돌린다.
+  resetMswNickname();
   // 접근 토큰은 모듈 메모리에 있어 테스트 사이에 남는다. 앱을 새로 연 것처럼 비운다.
   authClientBindings.clearAccessToken();
   // 로그인 state·가려던 경로 같은 탭 단위 값도 테스트마다 비운다.

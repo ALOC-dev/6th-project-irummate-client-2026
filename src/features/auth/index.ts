@@ -11,7 +11,7 @@ export { authClientBindings } from './model/clientBindings';
 export { useRevalidateSession } from './hooks/useRevalidateSession';
 
 // A 페이지용: 소개 완료 표시(소개 화면이 남기고, 개발용 MSW 시나리오도 쓴다)
-export { introProgress } from './model/onboardingProgress';
+export { introProgress, nicknameProgress } from './model/onboardingProgress';
 
 // A 페이지용: 로그인·콜백·로그아웃·탈퇴
 export { useKakaoLogin } from './hooks/useKakaoLogin';

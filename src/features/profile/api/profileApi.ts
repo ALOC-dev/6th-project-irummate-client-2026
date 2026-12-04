@@ -36,3 +36,14 @@ export async function createDetails(request: DetailsCreateRequest): Promise<void
 export async function updateDetails(request: DetailsUpdateRequest): Promise<void> {
   await apiClient.patch('/api/users/details', request);
 }
+
+// PATCH /api/users/me (operationId: updateProfile). 닉네임만 보낸다(프로필 이미지는 그대로).
+// 백엔드에 요청할 규칙: 다른 사람이 쓰는 닉네임이면 409 DUPLICATE_NICKNAME, 가입을 마친 뒤(심사 중·승인)에는 409 NICKNAME_ALREADY_SET.
+export async function updateProfile(request: { nickname: string }): Promise<void> {
+  await apiClient.patch('/api/users/me', request);
+}
+
+export const NICKNAME_ERROR_CODES = {
+  duplicate: 'DUPLICATE_NICKNAME',
+  alreadySet: 'NICKNAME_ALREADY_SET',
+} as const;

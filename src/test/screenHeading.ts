@@ -9,6 +9,7 @@ const BUILT_SCREENS: Record<string, RegExp> = {
   'MY-01': /^MY$/,
   // 라우트 테스트는 이용약관(tos)으로 연다.
   'MY-03': /^서비스 이용약관$/,
+  'ON-06': /이룸매이트에서 쓸 이름을 정해 주세요/,
 };
 
 export function screenHeading(screenId: string): RegExp {
