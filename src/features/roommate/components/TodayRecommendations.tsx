@@ -35,8 +35,9 @@ export function TodayRecommendations({ cards, revealedIds, onReveal, onOpen }: T
         aria-label={direction === 'prev' ? '이전 추천' : '다음 추천'}
         onClick={() => go(target)}
         className={[
-          'absolute top-1/2 z-[2] flex h-11 w-5 -translate-y-1/2 items-center justify-center text-ink-500',
-          direction === 'prev' ? '-left-5' : '-right-5',
+          // 누르는 영역은 44px. 아이콘 가운데는 이전처럼 카드 바깥 10px에 둔다.
+          'absolute top-1/2 z-[2] flex h-11 w-11 -translate-y-1/2 items-center justify-center text-ink-500',
+          direction === 'prev' ? '-left-8' : '-right-8',
         ].join(' ')}
       >
         <RoommateIcon name={direction === 'prev' ? 'chevron-left' : 'chevron-right'} className="size-[22px]" />

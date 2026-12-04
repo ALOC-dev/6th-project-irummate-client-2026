@@ -96,6 +96,39 @@ describe('매칭 중', () => {
     await waitFor(() => expect(requested).toBe(1));
   });
 
+  it('이미 받았다는 409가 오면 목록을 다시 받아 카드로 바뀐다', async () => {
+    let statusCalls = 0;
+    server.use(
+      // 처음에는 오늘 카드가 없는 캐시, 다른 기기에서 받은 뒤에는 카드 3장
+      http.get('*/api/matching/status', () => {
+        statusCalls += 1;
+        return statusCalls === 1
+          ? HttpResponse.json({ status: 200, code: 'OK', message: 'OK', data: [], errors: null })
+          : undefined;
+      }),
+      http.post('*/api/matching/match', () =>
+        HttpResponse.json({ status: 409, code: 'MATCH_ALREADY_REROLLED_TODAY', message: '이미 추천을 받았습니다.' }, { status: 409 }),
+      ),
+    );
+    const { user } = renderView();
+    await user.click(await screen.findByRole('button', { name: MATCH_COPY.requestButton }));
+    expect(await screen.findByRole('button', { name: '1번째 추천 카드 확인하기' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: MATCH_COPY.requestButton })).not.toBeInTheDocument();
+  });
+
+  it('카드를 공개하면 포커스가 카드 안 프로필 버튼으로 옮겨진다', async () => {
+    const { user } = renderView();
+    await user.click(await screen.findByRole('button', { name: '1번째 추천 카드 확인하기' }));
+    const card = screen.getAllByRole('button', { name: /닉네임/ })[0]!;
+    await waitFor(() => expect(card).toHaveFocus());
+  });
+
+  it('이전·다음 버튼은 누르는 영역이 44px 이상이다', async () => {
+    renderView();
+    const next = await screen.findByRole('button', { name: '다음 추천' });
+    expect(next).toHaveClass('h-11', 'w-11');
+  });
+
   it('설문을 내지 않았으면 설문 필요 안내와 설문 시작', async () => {
     setMswHasSurvey(false);
     const { user, onOpenSurvey } = renderView();
@@ -148,6 +181,18 @@ describe('매칭 시작 전', () => {
     await user.click(await screen.findByRole('button', { name: MATCH_COPY.surveyStart }));
     expect(onOpenSurvey).toHaveBeenCalled();
     expect(screen.queryByRole('region', { name: /모든 추천/ })).not.toBeInTheDocument();
+  });
+
+  it('설문 조회가 실패하면 설문 시작 대신 오류 안내와 다시 시도', async () => {
+    setMswMatchingPhase('survey');
+    server.use(
+      http.get('*/api/surveys/me', () => HttpResponse.json({ status: 500, code: 'INTERNAL_ERROR' }, { status: 500 }), { once: true }),
+    );
+    const { user } = renderView();
+    await user.click(await screen.findByRole('button', { name: MATCH_COPY.retry }));
+    expect(screen.queryByRole('button', { name: MATCH_COPY.surveyStart })).not.toBeInTheDocument();
+    // 다시 받으면 이미 낸 설문이라 "설문 수정"
+    expect(await screen.findByRole('button', { name: MATCH_COPY.surveyEdit })).toBeInTheDocument();
   });
 
   it('설문을 냈으면 설문 수정', async () => {

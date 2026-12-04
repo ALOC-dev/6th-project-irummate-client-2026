@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { isAppError } from '@shared/api';
 import { Button, EmptyState } from '@shared/ui';
 
 import { MATCH_COPY } from '../config/matchCopy';
@@ -45,12 +46,24 @@ interface SurveyGuideProps {
   period: MatchingPeriod | null;
   // undefined: 내 설문을 불러오는 중
   hasSurvey: boolean | undefined;
+  // 내 설문 조회가 실패함(설문이 없는 것은 실패가 아니라 hasSurvey false). 있으면 설문 유무를 모르므로 오류 안내만 보인다.
+  loadError?: { network: boolean; retry(): void };
   onOpenSurvey(): void;
 }
 
 // 매칭 시작 전: v1.6 매칭 화면 대신 설문 안내와 설문 버튼만 보인다. 설문을 낸 뒤에는 "설문 수정".
-function SurveyGuide({ phase, period, hasSurvey, onOpenSurvey }: SurveyGuideProps) {
+function SurveyGuide({ phase, period, hasSurvey, loadError, onOpenSurvey }: SurveyGuideProps) {
   const title = MATCH_COPY.beforeStartTitle(monthDayLabel(period?.matchStartDate ?? null));
+  if (loadError) {
+    // 연결 끊김·서버 오류로 설문 유무를 모르면 "설문 시작"을 잘못 보이지 않도록 다시 시도만 안내한다.
+    return (
+      <Notice
+        title={MATCH_COPY.errorTitle}
+        description={loadError.network ? MATCH_COPY.networkDescription : MATCH_COPY.errorDescription}
+        action={<Button variant="secondary" onClick={loadError.retry}>{MATCH_COPY.retry}</Button>}
+      />
+    );
+  }
   if (hasSurvey === undefined) return <Notice title={title} description={MATCH_COPY.beforeStartDescription} />;
   if (hasSurvey) {
     const action = canEditSurvey(phase) ? <Button onClick={onOpenSurvey}>{MATCH_COPY.surveyEdit}</Button> : undefined;
@@ -113,8 +126,11 @@ export function MatchTabView({ userId, filter, onFilterChange, onOpenMate, onOpe
     );
   }
   if (phase === 'beforeSurvey' || phase === 'survey') {
-    const hasSurvey = survey.isSuccess ? survey.data !== null : survey.isError ? false : undefined;
-    return <SurveyGuide phase={phase} period={period} hasSurvey={hasSurvey} onOpenSurvey={onOpenSurvey} />;
+    const hasSurvey = survey.isSuccess ? survey.data !== null : undefined;
+    const loadError = survey.isError
+      ? { network: isAppError(survey.error) && survey.error.kind === 'network', retry: () => void survey.refetch() }
+      : undefined;
+    return <SurveyGuide phase={phase} period={period} hasSurvey={hasSurvey} onOpenSurvey={onOpenSurvey} {...(loadError ? { loadError } : {})} />;
   }
   if (phase === 'ended') return <Notice title={MATCH_COPY.endedTitle} description={MATCH_COPY.endedDescription} />;
   if (recommendations.isLoading) return <Loading />;

@@ -9,7 +9,7 @@ import { useRequestTodayMatch } from '../hooks/useMatchActions';
 import { RoommateIcon } from './RoommateIcon';
 
 // 오늘의 추천을 아직 받지 않았을 때 카드 자리에 보인다. 사용자가 직접 눌러야 추천한다(하루 한 번).
-// 이미 받았으면(409) 목록을 다시 받아 카드로 바뀐다. 추천할 사람이 없으면(404) 안내를 보인다.
+// 이미 받았으면(409) 훅이 목록을 다시 받아 카드로 바뀐다(여기서는 메시지만 지운다). 추천할 사람이 없으면(404) 안내를 보인다.
 export function TodayRequestCard() {
   const request = useRequestTodayMatch();
   const [message, setMessage] = useState<string | null>(null);

@@ -2,8 +2,6 @@
 // 화면 컴포넌트는 화면 PR마다 더한다.
 export { MatchTabView, type MatchTabViewProps } from './components/MatchTabView';
 export { RoommateIcon, type RoommateIconName } from './components/RoommateIcon';
-export { MATCH_COPY } from './config/matchCopy';
-export { cardTags } from './model/cardTags';
 export { useMatchingPhase, type MatchingPhaseState } from './hooks/useMatchingPhase';
 export {
   useRecommendations,
