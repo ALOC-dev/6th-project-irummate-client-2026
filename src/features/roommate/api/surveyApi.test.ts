@@ -55,11 +55,10 @@ function body() {
 }
 
 describe('getUserPreferences', () => {
-  it('내 설문을 초안과 마지막 수정 시각으로 읽는다', async () => {
+  it('내 설문을 초안으로 읽는다', async () => {
     const survey = await getUserPreferences();
     expect(survey.draft.answers.BEDTIME).toBe(3);
     expect(survey.draft.visibleProfileFields).toEqual(['BEDTIME', 'SNORING']);
-    expect(survey.updatedAt).toBe('2026-11-29T21:30:00');
   });
 
   it('아직 내지 않았으면 403 설문 필요', async () => {

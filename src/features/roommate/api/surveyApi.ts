@@ -20,14 +20,10 @@ export const SURVEY_ERROR_CODES = {
 
 export interface MySurvey {
   draft: SurveyDraft;
-  // 마지막 수정 시각(서버 LocalDateTime 문자열). MY 메뉴의 "N일 전 수정"에 쓴다.
-  updatedAt: string | null;
 }
 
 function toMySurvey(raw: unknown): MySurvey {
-  const data = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
-  const updatedAt = data.updatedAt ?? data.createdAt;
-  return { draft: toSurveyDraft(raw), updatedAt: typeof updatedAt === 'string' ? updatedAt : null };
+  return { draft: toSurveyDraft(raw) };
 }
 
 // POST /api/surveys: 첫 설문 제출. 설문 기간(설문 시작일 ~ 매칭 종료일)에만 된다(403), 두 번째는 409.
