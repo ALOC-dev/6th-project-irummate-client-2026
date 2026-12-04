@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
@@ -6,6 +7,7 @@ import { useUnreadNotificationCount } from '@features/notification';
 import { MatchTabView, RoommateIcon, type LikeFilter } from '@features/roommate';
 import { IconButton, PageHeader, Toast } from '@shared/ui';
 
+import { oneTimeToast } from '../oneTimeToast';
 import { PendingReviewGate } from '../PendingReviewGate';
 
 const FILTERS: readonly LikeFilter[] = ['all', 'likedMe', 'likedByMe'];
@@ -21,15 +23,25 @@ export default function MatchPage() {
   const unread = useUnreadNotificationCount();
   const [params, setParams] = useSearchParams();
   const filter = readFilter(params.get('filter'));
-  // 설문을 마치고 돌아오면 설문 화면이 넘긴 안내를 한 번 띄운다.
+  // 설문을 마치고 돌아오면 설문 화면이 넘긴 안내를 한 번 띄운다. 주소 기록에 실어 보낸 것(state)과,
+  // 쌓은 기록을 건너뛰어 돌아올 때(기록 뒤로 가기)는 state를 실을 수 없어 한 번 읽고 지워지는 값으로 받는다.
   const location = useLocation();
   const passed = (location.state as { toast?: unknown } | null)?.toast;
-  const toast = typeof passed === 'string' ? passed : '';
+  const stateToast = typeof passed === 'string' ? passed : '';
+  const [storedToast, setStoredToast] = useState('');
+  useEffect(() => {
+    const message = oneTimeToast.take();
+    if (message) setStoredToast(message);
+  }, []);
+  const toast = stateToast || storedToast;
 
   const changeFilter = (next: LikeFilter) => {
     setParams(next === 'all' ? {} : { filter: next }, { replace: true });
   };
-  const dismissToast = () => void navigate({ search: location.search }, { replace: true, state: null });
+  const dismissToast = () => {
+    setStoredToast('');
+    if (stateToast) void navigate({ search: location.search }, { replace: true, state: null });
+  };
 
   return (
     <PendingReviewGate screenId="MC-01" name="매칭" feature="매칭">
@@ -60,7 +72,7 @@ export default function MatchPage() {
             filter={filter}
             onFilterChange={changeFilter}
             onOpenMate={(mateId) => navigate(paths.mateProfile(mateId))}
-            onOpenSurvey={() => navigate(paths.survey)}
+            onOpenSurvey={() => navigate(paths.survey, { state: { from: 'match' } })}
           />
         </div>
         <Toast open={toast !== ''} position="above-nav" onDismiss={dismissToast}>

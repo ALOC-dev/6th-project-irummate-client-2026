@@ -13,6 +13,25 @@ import { renderWithProviders } from '@test/renderWithProviders';
 import SurveyEditPage from './SurveyEditPage';
 
 const DRAFT_KEY = `irummate.surveyDraft.${mswUserId}`;
+// 12쪽을 모두 채운 첫 제출 임시 저장(서버 설문 모양)
+const FULL_DRAFT = JSON.stringify({
+  survey: {
+    smokingStatus: 0,
+    introduce: '안녕하세요',
+    answers: {
+      bedtime: 1,
+      snoring: 1,
+      sleepTalking: 1,
+      organizingStyle: 1,
+      showerFrequency: 1,
+      eatingInRoom: 1,
+      temperaturePreference: 1,
+      speakerStyle: 1,
+      callInRoom: 1,
+    },
+    visibleProfileFields: ['BEDTIME'],
+  },
+});
 
 function MatchStub() {
   const state = useLocation().state as { toast?: string } | null;
@@ -53,14 +72,12 @@ describe('임시 저장', () => {
     expect(await screen.findByRole('radio', { name: '12시~1시' })).toHaveAttribute('aria-checked', 'true');
   });
 
-  it('수정 중에 남긴 기록은 수정할 때만 쓴다', async () => {
-    const first = open();
-    await first.user.click(await screen.findByRole('radio', { name: '새벽 1시 이후' }));
-    first.unmount();
-
-    setMswHasSurvey(false);
-    open();
-    expect(await screen.findByRole('radio', { name: '새벽 1시 이후' })).toHaveAttribute('aria-checked', 'false');
+  it('수정 중에는 임시 저장하지 않고, 이 기기에 남은 첫 제출 기록은 지운다', async () => {
+    window.localStorage.setItem(DRAFT_KEY, FULL_DRAFT);
+    const { user } = open();
+    await user.click(await screen.findByRole('radio', { name: '새벽 1시 이후' }));
+    // 낸 설문이 있으면 서버 답으로 시작하고(11시~12시), 바꾼 답은 임시 저장하지 않는다.
+    expect(window.localStorage.getItem(DRAFT_KEY)).toBeNull();
   });
 
   it('읽을 수 없는 기록은 버리고 처음부터', async () => {
@@ -71,12 +88,12 @@ describe('임시 저장', () => {
     expect(next()).toBeDisabled();
   });
 
-  it('저장에 성공하면 지운다', async () => {
+  it('첫 제출에 성공하면 지운다', async () => {
+    setMswHasSurvey(false);
+    window.localStorage.setItem(DRAFT_KEY, FULL_DRAFT);
     const { user } = open('?q=12');
-    await user.click(await screen.findByRole('button', { name: '방 안 통화' }));
-    expect(window.localStorage.getItem(DRAFT_KEY)).not.toBeNull();
-    await user.click(screen.getByRole('button', { name: SURVEY_COPY.editDone }));
-    await screen.findByText(`매칭 탭: ${SURVEY_COPY.editedToast}`);
+    await user.click(await screen.findByRole('button', { name: SURVEY_COPY.submit }));
+    await screen.findByText(`매칭 탭: ${SURVEY_COPY.submittedToast}`);
     expect(window.localStorage.getItem(DRAFT_KEY)).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { isAppError } from '@shared/api';
 import { Button, ChoiceGroup, EmptyState, IconButton, StepFormLayout } from '@shared/ui';
@@ -29,6 +29,8 @@ export interface SurveyFormProps {
   stepIndex: number;
   // 다음 쪽으로(기록을 쌓아 뒤로가기가 이전 쪽으로 가게 한다)
   onNext(index: number): void;
+  // 주소의 쪽이 아직 채우지 않은 쪽보다 뒤라 앞 쪽으로 당겼을 때, 주소도 그 쪽으로 바꾼다(기록은 쌓지 않는다).
+  onReplace(index: number): void;
   // 이전 쪽으로(기록 뒤로가기)
   onBack(): void;
   // 설문을 닫는다(첫 쪽의 뒤로, 닫기 버튼)
@@ -90,17 +92,29 @@ function CloseButton({ onExit }: { onExit(): void }) {
   );
 }
 
-function LoadedSurveyForm({ userId, initial, stepIndex, onNext, onBack, onExit, onDone }: SurveyFormProps & { initial: MySurvey | null }) {
+function LoadedSurveyForm({
+  userId,
+  initial,
+  stepIndex,
+  onNext,
+  onReplace,
+  onBack,
+  onExit,
+  onDone,
+}: SurveyFormProps & { initial: MySurvey | null }) {
   const isEdit = initial !== null;
-  const mode = isEdit ? 'edit' : 'submit';
-  // 임시 저장이 있으면 이어서 한다. 없으면 낸 설문(수정) 또는 빈 초안(첫 제출).
+  // 첫 제출에는 임시 저장이 있으면 이어서 한다. 수정은 서버에 저장된 답으로 시작한다(임시 저장은 첫 제출에만 쓴다).
   const [draft, setDraftState] = useState<SurveyDraft>(
-    () => surveyDraftStorage.read(userId, mode) ?? initial?.draft ?? EMPTY_SURVEY_DRAFT,
+    () => (isEdit ? null : surveyDraftStorage.read(userId)) ?? initial?.draft ?? EMPTY_SURVEY_DRAFT,
   );
   const setDraft = (next: SurveyDraft) => {
     setDraftState(next);
-    surveyDraftStorage.write(userId, mode, next);
+    if (!isEdit) surveyDraftStorage.write(userId, next);
   };
+  // 다른 기기에서 이미 낸 설문이면 이 기기에 남은 첫 제출 임시 저장은 쓸 데가 없다.
+  useEffect(() => {
+    if (isEdit) surveyDraftStorage.clear(userId);
+  }, [isEdit, userId]);
   const save = useSaveSurvey();
 
   const total = SURVEY_STEPS.length;
@@ -110,6 +124,11 @@ function LoadedSurveyForm({ userId, initial, stepIndex, onNext, onBack, onExit, 
   const step = SURVEY_STEPS[index]!;
   const last = index === total - 1;
   const complete = isStepComplete(step, draft);
+
+  // 주소(?q=)가 채우지 않은 쪽보다 뒤면 화면은 앞 쪽을 보이므로, 주소도 맞춰 뒤로가기·닫기가 어긋나지 않게 한다.
+  useEffect(() => {
+    if (index !== stepIndex) onReplace(index);
+  }, [index, stepIndex, onReplace]);
 
   const submit = () => {
     save.mutate(
@@ -123,7 +142,7 @@ function LoadedSurveyForm({ userId, initial, stepIndex, onNext, onBack, onExit, 
     );
   };
 
-  const errorMessage = save.error ? (isAppError(save.error) ? save.error.message : SURVEY_COPY.loadError) : null;
+  const errorMessage = save.error ? (isAppError(save.error) ? save.error.message : SURVEY_COPY.saveError) : null;
 
   return (
     <StepFormLayout
