@@ -20,6 +20,7 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, State> 
     return (
       <main className="flex min-h-dvh items-center justify-center px-5 pt-[var(--safe-area-top)]">
         <EmptyState
+          tone="error"
           title="문제가 생겼어요"
           description="앱을 다시 불러와 주세요."
           action={<Button onClick={() => window.location.reload()}>다시 불러오기</Button>}

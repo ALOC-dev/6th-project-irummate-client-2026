@@ -14,12 +14,13 @@ const basicInfo: BasicInfoForm = {
 };
 
 describe('StudentIdCard', () => {
-  it('실명과 "학과 · OO학번"을 보이고, 전화번호·나이는 보이지 않는다', () => {
+  it('실명과 학과·OO학번을 보이고, 전화번호·나이는 보이지 않는다', () => {
     render(<StudentIdCard basicInfo={basicInfo} nickname="이룸" profileImageUrl={null} />);
     const card = screen.getByRole('region', { name: '학생증 프로필' });
 
     expect(within(card).getByText('김이룸')).toBeInTheDocument();
-    expect(within(card).getByText('컴퓨터과학부 · 26학번')).toBeInTheDocument();
+    expect(within(card).getByText('컴퓨터과학부')).toBeInTheDocument();
+    expect(within(card).getByText('26학번')).toBeInTheDocument();
     expect(within(card).queryByText('010-1234-5678')).not.toBeInTheDocument();
     expect(within(card).queryByText('21')).not.toBeInTheDocument();
   });

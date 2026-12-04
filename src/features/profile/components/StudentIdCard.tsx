@@ -13,7 +13,7 @@ export interface StudentIdCardProps {
 // MY 학생증 카드(v1.6 MY-01 앞면). 조회만 한다: 수정 버튼과 뒷면은 두지 않는다(ADR 0011 결정 7).
 export function StudentIdCard({ basicInfo, nickname, profileImageUrl }: StudentIdCardProps) {
   const name = basicInfo?.realName || nickname;
-  const meta = basicInfo ? studentMetaLabel(basicInfo.department, basicInfo.studentId) : '';
+  const meta = basicInfo ? studentMetaLabel(basicInfo.department, basicInfo.studentId) : [];
 
   return (
     <section
@@ -28,7 +28,13 @@ export function StudentIdCard({ basicInfo, nickname, profileImageUrl }: StudentI
         </div>
         <div>
           <p className="text-title-1 font-extrabold tracking-irum-tight">{name}</p>
-          {meta ? <p className="mt-0.5 text-body font-semibold text-fg-on-brand/90">{meta}</p> : null}
+          {meta.length ? (
+            <p className="mt-0.5 flex flex-wrap justify-end gap-x-1.5 text-body font-semibold">
+              {meta.map((part, index) => (
+                <span key={part} className={index === 0 ? 'text-fg-on-brand' : 'text-fg-on-brand/65'}>{part}</span>
+              ))}
+            </p>
+          ) : null}
         </div>
       </div>
     </section>

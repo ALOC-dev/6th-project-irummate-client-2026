@@ -1,4 +1,4 @@
-import { GlassCard } from '@shared/ui';
+import { GlassCard, Icon } from '@shared/ui';
 
 import { PROFILE_COPY } from '../../config/profileCopy';
 import { answerLabel, SURVEY_FIELD_LABELS } from '../../config/surveyQuestions';
@@ -35,9 +35,7 @@ export function TraitComparison({ comparison, mateName }: { comparison: Importan
                   {item.same ? (
                     <RoommateIcon name="check" className="size-4 text-success" />
                   ) : (
-                    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 text-fg-subtle" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="3 3">
-                      <circle cx="12" cy="12" r="9" />
-                    </svg>
+                    <Icon name="circle" className="size-4 text-fg-subtle" />
                   )}
                   {SURVEY_FIELD_LABELS[item.field]}
                   <span className="sr-only">{item.same ? '같음' : '다름'}</span>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { isAppError } from '@shared/api';
-import { Avatar, BottomSheet, Button, EmptyState, GlassCard, IconButton } from '@shared/ui';
+import { Avatar, BottomSheet, Button, EmptyState, GlassCard, Icon, IconButton, MetaLine, Skeleton, splitMeta } from '@shared/ui';
 
 import { PROFILE_COPY } from '../../config/profileCopy';
 import { useMatchReaction } from '../../hooks/useMatchActions';
@@ -110,9 +110,17 @@ export function MateProfileView(props: MateProfileViewProps) {
     return (
       <>
         {header}
-        <div role="status" className="flex min-h-56 items-center justify-center">
-          <span className="size-8 animate-spin rounded-pill border-[3px] border-primary-soft-hover border-t-primary motion-reduce:animate-none" aria-hidden="true" />
+        <div role="status" className="flex flex-col items-center gap-3 px-5 pt-8">
           <span className="sr-only">불러오는 중</span>
+          <Skeleton className="size-[88px] rounded-pill" />
+          <Skeleton className="mt-1 h-6 w-28" />
+          <Skeleton className="h-4 w-40" />
+          <div className="flex gap-1.5">
+            <Skeleton className="h-6 w-14" />
+            <Skeleton className="h-6 w-16" />
+            <Skeleton className="h-6 w-12" />
+          </div>
+          <Skeleton className="mt-4 h-32 w-full rounded-card" />
         </div>
       </>
     );
@@ -122,7 +130,7 @@ export function MateProfileView(props: MateProfileViewProps) {
       <>
         {header}
         <EmptyState
-          icon={<RoommateIcon name="sparkles" className="size-7" />}
+          art="user"
           title={PROFILE_COPY.notFoundTitle}
           description={PROFILE_COPY.notFoundDescription}
           action={<Button onClick={onGoMatch}>{PROFILE_COPY.goMatch}</Button>}
@@ -160,7 +168,7 @@ export function MateProfileView(props: MateProfileViewProps) {
           <Avatar name={name} src={card.imageUrl ?? undefined} size={88} decorative />
           <div>
             <h1 className="m-0 text-title-1 leading-8 font-bold tracking-irum-tight text-fg-strong">{name}</h1>
-            {card.department ? <p className="m-0 text-body-sm text-fg-muted">{card.department}</p> : null}
+            {card.department ? <MetaLine items={splitMeta(card.department)} accentLast className="text-body-sm text-fg-muted" /> : null}
           </div>
           <div className="flex flex-wrap justify-center gap-1.5">
             {reaction.likedMe ? <Pill kind="received" /> : null}
@@ -229,11 +237,7 @@ export function MateProfileView(props: MateProfileViewProps) {
         )}
       >
         <div className="flex items-start gap-2.5 rounded-control bg-danger-soft px-3.5 py-3 ring-1 ring-inset ring-danger-soft-hover">
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-px size-5 shrink-0 text-coral-600" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
-            <path d="M12 9v4" />
-            <path d="M12 17h.01" />
-          </svg>
+          <Icon name="warning" className="mt-px size-5 shrink-0 text-coral-600" />
           <p className="m-0 text-body-sm leading-[21px] text-fg-body">
             {confirm === 'decline' ? PROFILE_COPY.declineBody : PROFILE_COPY.excludeBody(name)}
           </p>

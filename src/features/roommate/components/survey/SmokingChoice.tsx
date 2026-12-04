@@ -1,16 +1,14 @@
+import { Icon } from '@shared/ui';
+
 import type { SurveyOption } from '../../config/surveyQuestions';
 import type { SmokingStatus } from '../../model/surveyAnswers';
 
-// 임시 그림: 담배(흡연)와 금지 표시가 있는 담배(비흡연) 선 아이콘. 그림이 정해지면 이 파일만 바꾼다.
 function SmokingIcon({ smoking }: { smoking: boolean }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 13h13v4H3z" />
-      <path d="M19 13v4" />
-      <path d="M21.5 13v4" />
-      <path d="M17 9c0-1.7 1.3-2 1.3-3.5S17 3.5 17 3.5" />
-      {smoking ? null : <path d="m3 3 18 18" />}
-    </svg>
+    <span className="relative inline-flex size-14 items-center justify-center">
+      <Icon name="cigarette" className="size-14" />
+      {smoking ? null : <span aria-hidden="true" className="absolute h-[5px] w-16 -rotate-45 rounded-pill bg-current ring-3 ring-glass-input" />}
+    </span>
   );
 }
 

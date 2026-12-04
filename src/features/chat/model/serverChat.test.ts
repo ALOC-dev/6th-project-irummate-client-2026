@@ -53,7 +53,7 @@ describe('toChatRoomSummary', () => {
   it.each([
     ['MEAL', 'utensils', '밥 매이트 · 3명 참여'],
     ['GROUP_BUY', 'dollar', '공동구매 매이트 · 3명 참여'],
-    ['HOBBY', undefined, '취미 매이트 · 3명 참여'],
+    ['HOBBY', 'gamepad', '취미 매이트 · 3명 참여'],
   ] as const)('매이트 방(%s)은 모집 글 제목·아이콘·참여 인원을 쓴다', (category, icon, subtitle) => {
     const summary = toChatRoomSummary({
       roomId: 2, type: 'RECRUITMENT', status: 'CLOSED', recruitment: { recruitmentId: 9, title: '학식', category, participantCount: 3 },
