@@ -1,5 +1,6 @@
 import { http, type HttpHandler } from 'msw';
 
+import { mswUserId } from '../fixtures/session';
 import { DAY, HOUR, MINUTE, serverTimeFromNow, toServerDateTime } from '../fixtures/serverTime';
 import { fail, ok } from './envelope';
 
@@ -17,7 +18,8 @@ export interface ServerRecruitment {
   category: Category;
   status: 'OPEN' | 'CLOSED' | 'CANCELLED' | 'ENDED';
   visibility: 'VISIBLE' | 'HIDDEN';
-  authorId: number;
+  /** 서버처럼 암호화된 사용자 번호(글자) */
+  authorId: string;
   authorNickname: string;
   place: string | null;
   activityAt: string;
@@ -38,7 +40,8 @@ interface Stored extends ServerRecruitment {
   bookmarkedAt: string | null;
 }
 
-const ME = 1;
+// 내 사용자 번호. 세션 가짜 응답의 로그인 사용자와 같다.
+const ME = mswUserId;
 
 // 다음 정시 기준으로 hours시간 뒤(활동 일시). 마감은 서버처럼 30분 전이다.
 function activityIn(hours: number, now: Date): Date {
@@ -59,7 +62,7 @@ function post(
     recruitmentId: id,
     status: 'OPEN',
     visibility: 'VISIBLE',
-    authorId: 100 + id,
+    authorId: `u-author-${id}`,
     place: null,
     priceType: null,
     amount: null,
