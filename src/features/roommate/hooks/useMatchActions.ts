@@ -1,8 +1,11 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
+import { isAppError } from '@shared/api';
+
 import {
   getConfirmedContact,
   match,
+  MATCHING_ERROR_CODES,
   sendConfirm,
   sendHeartOrRejectToReceiver,
   type MatchReaction,
@@ -76,10 +79,14 @@ export function useConfirmedContact(mateId: string, enabled: boolean) {
 }
 
 // 오늘의 추천 받기(하루 한 번). 성공하면 목록을 다시 받는다.
+// 이미 받았다는 409(다른 기기에서 먼저 받음·목록 캐시가 오래됨)도 목록을 다시 받아 카드로 바꾼다.
 export function useRequestTodayMatch() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: match,
-    onSuccess: () => refreshRecommendations(client),
+    onSettled: (_data, error) =>
+      error === null || (isAppError(error) && error.code === MATCHING_ERROR_CODES.alreadyRecommendedToday)
+        ? refreshRecommendations(client)
+        : undefined,
   });
 }
