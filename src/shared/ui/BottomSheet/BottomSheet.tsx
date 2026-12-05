@@ -1,4 +1,5 @@
 import { useEffect, useId, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 export interface BottomSheetProps {
   open: boolean;
@@ -36,7 +37,10 @@ export function BottomSheet({
 
   if (!open) return null;
 
-  return (
+  // document.body에 바로 그린다. 레이아웃 안(예: StepFormLayout 본문의 mask-image 스크롤 영역)에 그리면
+  // 그 영역이 새 쌓임 맥락이 되어 fixed z-50이 갇히고, 뒤에 오는 하단 버튼이 시트 위에 그려져 클릭을 가로챈다.
+  // 폼 밖으로 빠지므로 시트 버튼이 폼을 제출하지도 않는다.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center" role="presentation">
       <button
         type="button"
@@ -79,6 +83,7 @@ export function BottomSheet({
           </footer>
         ) : null}
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }
