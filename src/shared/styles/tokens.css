@@ -192,6 +192,9 @@
   --ease-irum-glide: linear(0, 0.0267, 0.0907, 0.1743, 0.2655, 0.3569, 0.4439, 0.5239, 0.5958, 0.6592, 0.7144, 0.7619, 0.8024, 0.8366, 0.8654, 0.8894, 0.9094, 0.926, 0.9397, 0.9509, 0.9601, 0.9677, 0.9738, 0.9789, 0.9829, 0.9863, 0.9889, 0.9911, 0.9929, 0.9943, 0.9954, 0.9963, 0.9971, 0.9976, 0.9981, 1);
   --ease-irum-bounce: linear(0, 0.0364, 0.1282, 0.2527, 0.3914, 0.5307, 0.6608, 0.7754, 0.8714, 0.9476, 1.0047, 1.0445, 1.0694, 1.0821, 1.0853, 1.0818, 1.0736, 1.0629, 1.051, 1.0391, 1.0281, 1.0184, 1.0104, 1.004, 0.9993, 0.996, 0.994, 0.9929, 0.9927, 0.9931, 0.9938, 0.9947, 0.9957, 0.9967, 0.9977, 1);
   --duration-spring: 740ms;
+  /* 닫힐 때: 짧고 점점 빨라지게. 열릴 때(spring 740ms)보다 빨리 사라져야 다음 동작을 막지 않는다. */
+  --duration-exit: 200ms;
+  --ease-irum-exit: cubic-bezier(0.4, 0, 1, 1);
 
   --animate-irum-float: irum-float 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   --animate-irum-neon: irum-neon 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
@@ -206,6 +209,17 @@
   --animate-irum-search: irum-search 3.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   --animate-irum-pop: irum-pop 620ms var(--ease-irum-bounce) both;
   /* 입력할 때마다 한 번 통통 튀기. 같은 모양의 두 이름을 번갈아 써서, 튀는 도중에 또 입력해도 처음부터 다시 재생한다. */
+  /*
+   * 창·화면 전환. 열림은 화면 전환(PageTransition)과 같은 740ms glide, 닫힘은 200ms exit 곡선으로 통일한다.
+   * 모두 transform·opacity만 움직여 합성 단계에서 끝난다. 닫힘은 usePresence가 끝날 때까지 남겨 둔다.
+   */
+  --animate-irum-fade-in: irum-fade-in var(--duration-slow) ease-out both;
+  --animate-irum-fade-out: irum-fade-out var(--duration-exit) var(--ease-irum-exit) both;
+  --animate-irum-sheet-in: irum-sheet-in var(--duration-spring) var(--ease-irum-glide) both;
+  --animate-irum-sheet-out: irum-sheet-out var(--duration-exit) var(--ease-irum-exit) both;
+  --animate-irum-rise-in: irum-rise-in var(--duration-spring) var(--ease-irum-glide) both;
+  --animate-irum-rise-out: irum-rise-out var(--duration-exit) var(--ease-irum-exit) both;
+  --animate-irum-page-in: irum-page-in var(--duration-spring) var(--ease-irum-glide) both;
   --animate-irum-hop: irum-hop 450ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
   --animate-irum-hop-again: irum-hop-again 450ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
 
@@ -257,6 +271,27 @@
     0%, 100% { transform: translate3d(-10px, 2px, 0) rotate(-6deg); }
     33% { transform: translate3d(10px, -4px, 0) rotate(4deg); }
     66% { transform: translate3d(2px, 6px, 0) rotate(-2deg); }
+  }
+  @keyframes irum-fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes irum-fade-out {
+    to { opacity: 0; }
+  }
+  @keyframes irum-sheet-in {
+    from { transform: translate3d(0, 100%, 0); }
+  }
+  @keyframes irum-sheet-out {
+    to { transform: translate3d(0, 100%, 0); }
+  }
+  @keyframes irum-rise-in {
+    from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.98); }
+  }
+  @keyframes irum-rise-out {
+    to { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.98); }
+  }
+  @keyframes irum-page-in {
+    from { opacity: 0; transform: translate3d(0, 10px, 0); }
   }
   @keyframes irum-hop {
     0%, 100% { transform: translate3d(0, 0, 0); }

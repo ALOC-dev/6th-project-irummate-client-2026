@@ -46,6 +46,8 @@ export function StepFormLayout({
   const body = (
     <>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-2 [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,transparent,black_12px,black_calc(100%-24px),transparent)]">
+        {/* 단계 화면이 열릴 때 제목·본문만 살짝 떠오른다(상단 진행 막대와 하단 버튼은 제자리). */}
+        <div className="animate-irum-page-in motion-reduce:animate-none">
         <div className="mb-7 pt-2">
           {eyebrow ? (
             <p className="text-[13px] font-medium tracking-irum-normal text-fg-brand">{eyebrow}</p>
@@ -57,6 +59,7 @@ export function StepFormLayout({
           {description ? <p className="mt-2 text-body-sm leading-5.5 break-keep text-fg-muted">{description}</p> : null}
         </div>
         <div className="flex flex-col gap-6">{children}</div>
+        </div>
       </div>
       <div
         className="shrink-0 px-5 pt-2"
