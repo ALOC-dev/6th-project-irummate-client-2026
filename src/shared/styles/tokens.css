@@ -219,7 +219,6 @@
   --animate-irum-sheet-out: irum-sheet-out var(--duration-exit) var(--ease-irum-exit) both;
   --animate-irum-rise-in: irum-rise-in var(--duration-spring) var(--ease-irum-glide) both;
   --animate-irum-rise-out: irum-rise-out var(--duration-exit) var(--ease-irum-exit) both;
-  --animate-irum-page-in: irum-page-in var(--duration-spring) var(--ease-irum-glide) both;
   --animate-irum-hop: irum-hop 450ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
   --animate-irum-hop-again: irum-hop-again 450ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
 
@@ -289,9 +288,6 @@
   }
   @keyframes irum-rise-out {
     to { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.98); }
-  }
-  @keyframes irum-page-in {
-    from { opacity: 0; transform: translate3d(0, 10px, 0); }
   }
   @keyframes irum-hop {
     0%, 100% { transform: translate3d(0, 0, 0); }
