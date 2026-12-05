@@ -3,6 +3,7 @@ import { http, type HttpHandler } from 'msw';
 import { mswUserId } from '../fixtures/session';
 import { MINUTE, serverTimeFromNow } from '../fixtures/serverTime';
 import { fail, ok } from './envelope';
+import { getMswCardStatus } from './roommate';
 
 // chat 핸들러 (uukdo 담당). 이 feature 담당자만 이 파일을 고친다.
 // 서버 ChatController·FaqChatController 흉내: 방 목록·메시지(최신순, cursor보다 오래된 것)·읽음·안 읽은 수·챗봇.
@@ -124,11 +125,23 @@ function faqAnswer(question: string): string {
   return '아직 그 질문은 잘 모르겠어요. 생활관 행정실로 문의해 주세요.';
 }
 
+// 매칭 방의 확정 값은 가짜 매칭 서버(roommate) 카드 상태를 따른다. 패널에서 확정하면 방 정보도 바뀐다.
+function withMatchState(item: ServerChatRoom): ServerChatRoom {
+  if (item.type !== 'MATCH' || !item.partnerId) return item;
+  const status = getMswCardStatus(item.partnerId);
+  if (!status || status === item.matchStatus) return item;
+  if (status === 'CONFIRM_PENDING' || status === 'FINAL_CONFIRMED') {
+    return { ...item, matchStatus: status, confirmedByMe: true, canConfirm: false };
+  }
+  return item;
+}
+
 export const chatHandlers: HttpHandler[] = [
   http.get('*/api/chat/rooms', () => {
     const { rooms, messages } = store();
     return ok({
       rooms: rooms
+        .map(withMatchState)
         .map((item) => {
           const last = (messages.get(item.roomId) ?? []).at(-1);
           return { ...item, lastMessage: last?.message ?? null, lastMessageTime: last?.createdAt ?? null, unreadCount: unreadOf(item.roomId) };
