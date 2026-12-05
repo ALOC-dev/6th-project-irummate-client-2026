@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { paths } from '@app/router/paths';
-import { resetChatMock } from '@test/msw/handlers/chat';
+import { createServerChatFixtures, resetChatMock } from '@test/msw/handlers/chat';
 import { renderWithProviders } from '@test/renderWithProviders';
 
 describe('ChatRoomPage', () => {
@@ -43,6 +43,24 @@ describe('ChatRoomPage', () => {
   it('매이트 방에는 확정 패널이 없다', async () => {
     renderWithProviders({ route: paths.chatRoom('2') });
     expect(await screen.findByRole('heading', { name: '오늘 저녁 학식 같이 드실 분' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '룸메이트 확정' })).not.toBeInTheDocument();
+  });
+
+  // 서버는 정지 등으로 매칭을 정리할 때 확정된 매칭은 두고 채팅방만 닫는다. 그래도 연락처는 볼 수 있어야 한다.
+  it('닫힌 방이라도 둘 다 확정했으면 연락처 보기 패널을 남기고, 확정 전이면 패널을 숨긴다', async () => {
+    const seed = createServerChatFixtures();
+    seed.rooms = seed.rooms.map((room) => {
+      if (room.roomId === 4) return { ...room, partnerId: 'mate-prev-3', status: 'CLOSED', matchStatus: 'FINAL_CONFIRMED', confirmedByMe: true, canConfirm: false };
+      if (room.roomId === 1) return { ...room, status: 'CLOSED' };
+      return room;
+    });
+    resetChatMock(seed);
+    const { router } = renderWithProviders({ route: paths.chatRoom('4') });
+    const panel = await screen.findByRole('region', { name: '룸메이트 확정' });
+    expect(within(panel).getByRole('button', { name: '연락처 보기' })).toBeInTheDocument();
+
+    await act(() => router.navigate(paths.chatRoom('1')));
+    expect(await screen.findByRole('heading', { name: '지아' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: '룸메이트 확정' })).not.toBeInTheDocument();
   });
 });
