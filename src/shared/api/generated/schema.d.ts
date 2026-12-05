@@ -336,6 +336,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/apple/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["appleLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/notifications": {
         parameters: {
             query?: never;
@@ -1024,6 +1040,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/apple/nonce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["appleNonce"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users": {
         parameters: {
             query?: never;
@@ -1491,6 +1523,12 @@ export interface components {
             /** Format: int64 */
             accessTokenExpiresIn?: number;
         };
+        AppleLoginRequestDto: {
+            identityToken: string;
+            authorizationCode: string;
+            nonce: string;
+            nickname?: string;
+        };
         AdminNotificationRequest: {
             /** Format: uuid */
             requestId: string;
@@ -1528,12 +1566,31 @@ export interface components {
             /** Format: int64 */
             noticeId?: number;
         };
-        GlobalApiResponseItem: {
+        CalendarEvent: {
+            /** Format: int64 */
+            id?: number;
+            title?: string;
+            /** @enum {string} */
+            category?: "APPLICATION" | "RESULT" | "PAYMENT" | "MOVE_IN" | "MOVE_OUT" | "MATCHING" | "OTHER";
+            audience?: string;
+            description?: string;
+            allDay?: boolean;
+            /** Format: date-time */
+            startAt?: string;
+            /** Format: date-time */
+            endAt?: string;
+            /** @enum {string} */
+            sourceType?: "MANUAL" | "AI";
+            /** Format: int64 */
+            noticeId?: number;
+            noticeUrl?: string;
+        };
+        GlobalApiResponseCalendarEvent: {
             /** Format: int32 */
             status?: number;
             code?: string;
             message?: string;
-            data?: components["schemas"]["Item"];
+            data?: components["schemas"]["CalendarEvent"];
             errors?: components["schemas"]["ErrorResponse"][];
             /** Format: int32 */
             size?: number;
@@ -1980,7 +2037,7 @@ export interface components {
         };
         ConsentView: {
             /** @enum {string} */
-            type?: "PROFILE_COLLECTION" | "AI_CERT_TRAINING" | "TERMS_OF_SERVICE";
+            type?: "PROFILE_COLLECTION" | "AI_CERT_TRAINING" | "TERMS_OF_SERVICE" | "FAQ_OPENAI_TRANSFER";
             required?: boolean;
             status?: string;
             documentVersion?: string;
@@ -2075,18 +2132,18 @@ export interface components {
             /** Format: int32 */
             size?: number;
         };
-        GlobalApiResponseItems: {
+        CalendarEventList: {
+            items?: components["schemas"]["CalendarEvent"][];
+        };
+        GlobalApiResponseCalendarEventList: {
             /** Format: int32 */
             status?: number;
             code?: string;
             message?: string;
-            data?: components["schemas"]["Items"];
+            data?: components["schemas"]["CalendarEventList"];
             errors?: components["schemas"]["ErrorResponse"][];
             /** Format: int32 */
             size?: number;
-        };
-        Items: {
-            items?: components["schemas"]["Item"][];
         };
         ChatUnreadCountResponseDto: {
             /** Format: int32 */
@@ -2214,6 +2271,16 @@ export interface components {
             certificationStatus?: string;
             detailsCompleted?: boolean;
             surveyCompleted?: boolean;
+        };
+        GlobalApiResponseString: {
+            /** Format: int32 */
+            status?: number;
+            code?: string;
+            message?: string;
+            data?: string;
+            errors?: components["schemas"]["ErrorResponse"][];
+            /** Format: int32 */
+            size?: number;
         };
         AdminUsersResponseDto: {
             users?: components["schemas"]["AdminUserResponseDto"][];
@@ -2389,12 +2456,15 @@ export interface components {
             size?: number;
         };
         JsonNode: {
+            integralNumber?: boolean;
             missingNode?: boolean;
             floatingPointNumber?: boolean;
-            integralNumber?: boolean;
             /** @enum {string} */
             nodeType?: "ARRAY" | "BINARY" | "BOOLEAN" | "MISSING" | "NULL" | "NUMBER" | "OBJECT" | "POJO" | "STRING";
             string?: boolean;
+            valueNode?: boolean;
+            container?: boolean;
+            object?: boolean;
             pojo?: boolean;
             short?: boolean;
             int?: boolean;
@@ -2406,9 +2476,6 @@ export interface components {
             textual?: boolean;
             boolean?: boolean;
             binary?: boolean;
-            valueNode?: boolean;
-            container?: boolean;
-            object?: boolean;
             number?: boolean;
             array?: boolean;
             empty?: boolean;
@@ -3490,6 +3557,30 @@ export interface operations {
             };
         };
     };
+    appleLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppleLoginRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseObject"];
+                };
+            };
+        };
+    };
     publish: {
         parameters: {
             query?: never;
@@ -3535,7 +3626,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["GlobalApiResponseItem"];
+                    "*/*": components["schemas"]["GlobalApiResponseCalendarEvent"];
                 };
             };
         };
@@ -4592,7 +4683,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["GlobalApiResponseItem"];
+                    "*/*": components["schemas"]["GlobalApiResponseCalendarEvent"];
                 };
             };
         };
@@ -5114,7 +5205,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["GlobalApiResponseItems"];
+                    "*/*": components["schemas"]["GlobalApiResponseCalendarEventList"];
                 };
             };
         };
@@ -5242,6 +5333,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["GlobalApiResponseObject"];
+                };
+            };
+        };
+    };
+    appleNonce: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseString"];
                 };
             };
         };

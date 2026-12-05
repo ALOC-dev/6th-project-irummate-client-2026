@@ -2,9 +2,25 @@ import type { DormEvent } from './types';
 
 export { dateKey, monthCells, shiftMonth, toDateKey, type YearMonth } from '@shared/lib';
 
+// 한 일정이 칸을 채우는 최대 날수. 서버 조회 기간 상한(366일)과 같다.
+const MAX_SPAN_DAYS = 366;
+
+function nextDay(key: string): string {
+  const [year, month, day] = key.split('-').map(Number);
+  return new Date(Date.UTC(year!, month! - 1, day! + 1)).toISOString().slice(0, 10);
+}
+
+/** 날짜별 일정. 여러 날 일정은 시작한 날부터 마지막 날까지 매일 넣는다. */
 export function groupByDate(events: DormEvent[]): Map<string, DormEvent[]> {
   const grouped = new Map<string, DormEvent[]>();
-  for (const event of events) grouped.set(event.date, [...(grouped.get(event.date) ?? []), event]);
+  for (const event of events) {
+    let key = event.date;
+    for (let day = 0; day < MAX_SPAN_DAYS; day += 1) {
+      grouped.set(key, [...(grouped.get(key) ?? []), event]);
+      if (!event.endDate || key >= event.endDate) break;
+      key = nextDay(key);
+    }
+  }
   return grouped;
 }
 

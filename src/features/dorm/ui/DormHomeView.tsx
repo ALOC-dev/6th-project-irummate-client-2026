@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
+import { toDateKey } from '@shared/lib';
 import { externalBrowser } from '@shared/platform';
 import { IconButton, PageHeader, Toast } from '@shared/ui';
 
 import { useDormNotices } from '../hooks/useDormNotices';
-import { dormEventFixtures } from '../model/fixtures';
+import { useDormSchedules } from '../hooks/useDormSchedules';
 import type { DormNotice } from '../model/types';
 import { DormIcon } from './DormIcon';
 import { LatestNoticeCard } from './LatestNoticeCard';
@@ -34,8 +35,11 @@ export function DormHomeView({ roomLabel, today: todayProp, hasUnreadNotificatio
   const [today] = useState(() => todayProp ?? new Date());
   const notices = useDormNotices(today);
   const [latest] = notices.notices;
-  // 일정은 서버에 아직 없어(서버 feature/calendar 작업 중) 시안 일정을 그대로 보인다.
-  const events = dormEventFixtures;
+  const [yearMonth, setYearMonth] = useState(() => ({ year: today.getFullYear(), month: today.getMonth() }));
+  const [selectedDate, setSelectedDate] = useState(() => toDateKey(today));
+  const [selectedYear, selectedMonth] = selectedDate.split('-').map(Number);
+  const schedules = useDormSchedules(yearMonth, { year: selectedYear!, month: selectedMonth! - 1 });
+  const scheduleStatus = schedules.isPending ? 'loading' : schedules.isError ? 'error' : 'ready';
 
   const refresh = () => {
     if (notices.isFetching) return;
@@ -94,7 +98,15 @@ export function DormHomeView({ roomLabel, today: todayProp, hasUnreadNotificatio
             emptyText={NOTICE_EMPTY_TEXT[emptyTone]}
             emptyTone={emptyTone}
           />
-          <ScheduleSection events={events} today={today} />
+          <ScheduleSection
+            events={schedules.events}
+            today={today}
+            yearMonth={yearMonth}
+            onMonthChange={setYearMonth}
+            selected={selectedDate}
+            onSelect={setSelectedDate}
+            status={scheduleStatus}
+          />
         </div>
       </div>
       <Toast open={toast !== null} position="above-nav" tone={toast?.tone} onDismiss={() => setToast(null)}>
