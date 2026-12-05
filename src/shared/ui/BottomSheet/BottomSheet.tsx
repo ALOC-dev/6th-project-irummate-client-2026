@@ -1,6 +1,8 @@
 import { useEffect, useId, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
+import { usePresence } from '@shared/lib';
+
 export interface BottomSheetProps {
   open: boolean;
   title: string;
@@ -20,6 +22,7 @@ export function BottomSheet({
 }: BottomSheetProps) {
   const titleId = useId();
   const descriptionId = useId();
+  const { present, closing, onAnimationEnd } = usePresence(open);
 
   useEffect(() => {
     if (!open) return;
@@ -35,16 +38,20 @@ export function BottomSheet({
     };
   }, [onClose, open]);
 
-  if (!open) return null;
+  if (!present) return null;
 
   // document.body에 바로 그린다. 레이아웃 안(예: StepFormLayout 본문의 mask-image 스크롤 영역)에 그리면
   // 그 영역이 새 쌓임 맥락이 되어 fixed z-50이 갇히고, 뒤에 오는 하단 버튼이 시트 위에 그려져 클릭을 가로챈다.
   // 폼 밖으로 빠지므로 시트 버튼이 폼을 제출하지도 않는다.
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center" role="presentation">
+    // 닫히는 중에는 아래 화면을 바로 누를 수 있게 누르기를 통과시킨다.
+    <div className={['fixed inset-0 z-50 flex items-end justify-center', closing ? 'pointer-events-none' : ''].join(' ')} role="presentation">
       <button
         type="button"
-        className="absolute inset-0 cursor-default bg-surface-overlay"
+        className={[
+          'absolute inset-0 cursor-default bg-surface-overlay motion-reduce:animate-none',
+          closing ? 'animate-irum-fade-out' : 'animate-irum-fade-in',
+        ].join(' ')}
         aria-label="시트 닫기"
         onClick={onClose}
       />
@@ -53,7 +60,11 @@ export function BottomSheet({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
-        className="relative z-10 max-h-[88dvh] w-full max-w-[480px] overflow-hidden rounded-t-sheet bg-glass-sheet shadow-lg [backdrop-filter:var(--glass-filter)]"
+        className={[
+          'relative z-10 max-h-[88dvh] w-full max-w-[480px] overflow-hidden rounded-t-sheet bg-glass-sheet shadow-lg [backdrop-filter:var(--glass-filter)] motion-reduce:animate-none',
+          closing ? 'animate-irum-sheet-out' : 'animate-irum-sheet-in',
+        ].join(' ')}
+        onAnimationEnd={onAnimationEnd}
       >
         <div className="mx-auto mt-2.5 h-1 w-10 rounded-pill bg-ink-200" aria-hidden="true" />
         <header className="flex items-start justify-between gap-4 px-5 pb-3 pt-4">

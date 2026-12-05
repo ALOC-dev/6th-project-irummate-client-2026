@@ -9,9 +9,8 @@ export interface FilterChipProps extends ButtonHTMLAttributes<HTMLButtonElement>
 }
 
 // 온보딩 선택지(ChoiceGroup)와 같은 움직임: 고르면 740ms 동안 살짝 튕기며 차오르고, 풀면 220ms 만에 빠르게 사라진다.
-// 움직임 값(--duration-spring, --ease-irum-bounce)은 공통 UI PR(#59)에서 들어온다. 그 전에는 비슷한 기존 값으로 대신한다.
-const FILL_IN = 'duration-[var(--duration-spring,740ms)] ease-[var(--ease-irum-bounce,var(--ease-irum-spring))]';
-const FILL_OUT = 'duration-[220ms] ease-out';
+const FILL_IN = 'duration-[var(--duration-spring)] ease-irum-bounce';
+const FILL_OUT = 'duration-[var(--duration-base)] ease-out';
 
 export function FilterChip({
   selected = false,
