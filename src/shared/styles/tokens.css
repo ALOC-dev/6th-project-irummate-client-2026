@@ -205,6 +205,9 @@
   --animate-irum-zzz: irum-zzz 2.7s cubic-bezier(0.33, 0, 0.67, 1) infinite;
   --animate-irum-search: irum-search 3.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   --animate-irum-pop: irum-pop 620ms var(--ease-irum-bounce) both;
+  /* 입력할 때마다 한 번 통통 튀기. 같은 모양의 두 이름을 번갈아 써서, 튀는 도중에 또 입력해도 처음부터 다시 재생한다. */
+  --animate-irum-hop: irum-hop 450ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  --animate-irum-hop-again: irum-hop-again 450ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
 
   @keyframes irum-float {
     0%, 100% { transform: translate3d(0, 0, 0); }
@@ -254,6 +257,14 @@
     0%, 100% { transform: translate3d(-10px, 2px, 0) rotate(-6deg); }
     33% { transform: translate3d(10px, -4px, 0) rotate(4deg); }
     66% { transform: translate3d(2px, 6px, 0) rotate(-2deg); }
+  }
+  @keyframes irum-hop {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    40% { transform: translate3d(0, -14px, 0); }
+  }
+  @keyframes irum-hop-again {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    40% { transform: translate3d(0, -14px, 0); }
   }
   @keyframes irum-pop {
     0% { opacity: 0; transform: scale(0.4); }

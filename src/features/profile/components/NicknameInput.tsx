@@ -42,6 +42,11 @@ export function NicknameInput({ value, onChange, serverError = null, disabled = 
   const length = [...value.trim()].length;
   const [shakenAt, setShakenAt] = useState(0);
   const shaking = shakeCount > shakenAt;
+  // 값이 바뀔 때마다 캐릭터를 한 번 튀긴다. 이전 값을 상태로 들고 있다가 렌더 중에 바뀐 걸 알아챈다.
+  // 감싸는 div만 다시 그리지 않고 애니메이션 이름을 번갈아 바꿔 재생한다(다시 마운트하면 img의 float가 처음으로 튄다).
+  const [hop, setHop] = useState({ value, count: 0, playing: false });
+  if (hop.value !== value) setHop({ value, count: hop.count + 1, playing: true });
+  const hopClass = hop.playing ? (hop.count % 2 ? 'animate-irum-hop' : 'animate-irum-hop-again') : '';
   const bubble = state === 'ok' ? CHEERS[length % CHEERS.length] : state === 'error' ? '음… 다시 볼까요?' : null;
 
   return (
@@ -117,14 +122,22 @@ export function NicknameInput({ value, onChange, serverError = null, disabled = 
         >
           {bubble}
         </span>
-        <img
-          src={CHARACTER_SRC}
-          alt=""
-          width={168}
-          height={165}
-          draggable={false}
-          className="relative z-[1] block h-auto w-full select-none animate-irum-float motion-reduce:animate-none"
-        />
+        {/* float(img)와 hop(감싸는 div)을 다른 요소에 두어 transform이 겹치지 않게 한다. */}
+        <div
+          className={['relative z-[1]', hopClass, 'motion-reduce:animate-none'].join(' ')}
+          onAnimationEnd={(event) => {
+            if (event.target === event.currentTarget) setHop((current) => ({ ...current, playing: false }));
+          }}
+        >
+          <img
+            src={CHARACTER_SRC}
+            alt=""
+            width={168}
+            height={165}
+            draggable={false}
+            className="block h-auto w-full select-none animate-irum-float motion-reduce:animate-none"
+          />
+        </div>
         <span aria-hidden="true" className="mx-auto -mt-3 block h-5 w-[86%] rounded-[50%] bg-ink-900/10 blur-[4px]" />
       </div>
     </div>
