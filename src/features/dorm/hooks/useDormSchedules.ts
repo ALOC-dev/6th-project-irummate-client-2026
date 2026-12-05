@@ -17,7 +17,13 @@ type ScheduleResult = { data?: ServerSchedule[] | undefined; isPending: boolean;
 // 여러 달에 걸친 일정은 두 달 응답에 모두 들어 있어 번호로 한 번만 둔다. 상태는 보고 있는 달(첫 번째) 기준이다.
 function combineSchedules(results: ScheduleResult[]) {
   const byId = new Map<number, DormEvent>();
-  for (const result of results) for (const item of result.data ?? []) if (!byId.has(item.id)) byId.set(item.id, toDormEvent(item));
+  for (const result of results) {
+    for (const item of result.data ?? []) {
+      if (item.id == null || byId.has(item.id)) continue;
+      const event = toDormEvent(item);
+      if (event) byId.set(item.id, event);
+    }
+  }
   const current = results[0];
   return { events: [...byId.values()], isPending: current?.isPending ?? true, isError: current?.isError ?? false };
 }

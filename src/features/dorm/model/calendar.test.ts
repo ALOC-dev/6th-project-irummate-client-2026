@@ -41,6 +41,11 @@ describe('calendar', () => {
     expect(groupByDate(events).get('2026-11-20')?.map((event) => event.id)).toEqual(['a', 'c']);
   });
 
+  it('여러 날 일정은 마지막 날까지 매일 넣는다(달과 해를 넘겨도)', () => {
+    const grouped = groupByDate([{ id: 'w', date: '2026-12-30', endDate: '2027-01-02', title: '동계 잔류', category: '신청' }]);
+    expect([...grouped.keys()]).toEqual(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
+  });
+
   it.each([
     ['2026-11-17', 'a'],
     ['2026-11-20', 'b'],

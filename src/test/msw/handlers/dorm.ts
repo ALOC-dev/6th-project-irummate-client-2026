@@ -4,7 +4,7 @@ import { fail, ok } from './envelope';
 
 // dorm 핸들러 (uukdo 담당). 이 feature 담당자만 이 파일을 고친다.
 // 서버 NoticeController 흉내: GET /api/notices(게시일 최신순, page는 0부터). 응답 모양은 서버 NoticesResponseDto 그대로다.
-// 서버 CalendarController 흉내: GET /api/dormitory-schedules?from=&to=(기간과 겹치는 일정). 응답 모양은 서버 CalendarEventDto.Item 그대로다.
+// 서버 CalendarController 흉내: GET /api/dormitory-schedules?from=&to=(기간과 겹치는 일정). 응답 모양은 서버 CalendarEvent(OpenAPI 이름) 그대로다.
 
 export interface ServerNotice {
   id: number;
