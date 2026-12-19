@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
@@ -9,6 +9,7 @@ import { env } from '@shared/config/env';
 import { externalBrowser } from '@shared/platform';
 import { GlassCard, ListItem, PageHeader, Toast } from '@shared/ui';
 
+import { oneTimeToast } from '../oneTimeToast';
 import { useQueryOverlay } from '../useQueryOverlay';
 import { MyMenuIcon } from './MyMenuIcon';
 import { WithdrawConfirmSheet } from './WithdrawConfirmSheet';
@@ -37,6 +38,11 @@ export default function MyPage() {
   const settings = useQueryOverlay('settings');
   const confirm = useQueryOverlay('confirm');
   const [toast, setToast] = useState<string | null>(null);
+  // 설문을 마치고 돌아오면 설문 화면이 남긴 안내를 한 번 띄운다.
+  useEffect(() => {
+    const message = oneTimeToast.take();
+    if (message) setToast(message);
+  }, []);
 
   const openInquiry = async () => {
     if (!env.inquiryOpenChatUrl) {
@@ -71,7 +77,7 @@ export default function MyPage() {
         />
 
         <MenuCard>
-          <ListItem icon={<MyMenuIcon name="survey" />} title="생활 패턴 설문 수정" onClick={() => void navigate(paths.survey)} />
+          <ListItem icon={<MyMenuIcon name="survey" />} title="생활 패턴 설문 수정" onClick={() => void navigate(paths.survey, { state: { from: 'my' } })} />
           <ListItem
             icon={<MyMenuIcon name="inquiry" />}
             iconTone="sky"

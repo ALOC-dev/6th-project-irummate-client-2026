@@ -5,6 +5,8 @@ import { screenHeading } from '../src/test/screenHeading';
 // 가입 완료 → 홈 (웹 빌드 + MSW). 카카오 로그인은 login.spec.ts에서 보고, 여기는 약관 단계부터 시작한다.
 // 가짜 서버의 기록은 새로 고침하면 처음으로 돌아가므로, 처음 한 번만 주소로 열고 끝까지 화면 안에서 옮겨 간다.
 test('약관 → 소개 → 기본 정보 → 닉네임 → 기숙사 인증 → 홈, 뒤로가기로 가입 화면에 돌아가지 않음', async ({ page }) => {
+  // 화면 6개를 차례로 거치는 긴 흐름이라 전체를 함께 돌리면 기본 30초를 넘길 수 있다.
+  test.slow();
   const heading = (screenId: string) => page.getByRole('heading', { name: screenHeading(screenId) });
 
   await page.goto('/?session=onboarding&stage=terms');

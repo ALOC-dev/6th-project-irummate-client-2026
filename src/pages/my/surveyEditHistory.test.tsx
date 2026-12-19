@@ -36,6 +36,7 @@ const FULL_DRAFT = JSON.stringify({
 const routes = [
   { path: paths.survey, element: <SurveyEditPage /> },
   { path: paths.match, element: <p>매칭 탭</p> },
+  { path: paths.my, element: <p>MY 화면</p> },
 ];
 function open(search: string) {
   const view = renderWithProviders({ route: `${paths.survey}${search}`, routes });
@@ -102,6 +103,22 @@ describe('주소 기록(뒤로가기·닫기)', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe(paths.match));
     // 기록 뒤로 가기라 설문 쪽 기록이 앞에 남지 않는다.
     expect(router.state.historyAction).toBe('POP');
+    expect(window.sessionStorage.getItem('irummate.oneTimeToast')).toBe(SURVEY_COPY.submittedToast);
+  });
+
+  it('MY에서 열고 제출하면 MY로 돌아가고, 안내는 한 번 읽는 값으로 넘어간다', async () => {
+    window.localStorage.setItem(DRAFT_KEY, FULL_DRAFT);
+    const view = renderWithProviders({ route: paths.my, routes });
+    const user = userEvent.setup();
+    await act(async () => {
+      await view.router.navigate(paths.survey, { state: { from: 'my' } });
+    });
+    for (let page = 1; page < 12; page += 1) {
+      await user.click(await screen.findByRole('button', { name: SURVEY_COPY.next }));
+    }
+    await user.click(await screen.findByRole('button', { name: SURVEY_COPY.submit }));
+    await waitFor(() => expect(view.router.state.location.pathname).toBe(paths.my));
+    expect(view.router.state.historyAction).toBe('POP');
     expect(window.sessionStorage.getItem('irummate.oneTimeToast')).toBe(SURVEY_COPY.submittedToast);
   });
 });

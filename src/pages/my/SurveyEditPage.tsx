@@ -13,9 +13,9 @@ function readStep(value: string | null): number {
 }
 
 // 설문 화면이 주소 기록에 직접 들고 다니는 값. React Router 내부 값(history.state.idx)에 기대지 않는다.
-// from: 연 화면(매칭 탭이 알려 준다), hasOrigin: 설문 앞에 앱 안 화면이 있는지, pushed: 설문이 쌓은 쪽 기록 수
+// from: 연 화면(매칭 탭·MY가 알려 준다), hasOrigin: 설문 앞에 앱 안 화면이 있는지, pushed: 설문이 쌓은 쪽 기록 수
 interface SurveyNavState {
-  from?: 'match';
+  from?: 'match' | 'my';
   hasOrigin: boolean;
   pushed: number;
 }
@@ -23,7 +23,7 @@ interface SurveyNavState {
 function readNavState(state: unknown, isFirstEntry: boolean): SurveyNavState {
   const value = (state ?? {}) as Partial<SurveyNavState>;
   return {
-    ...(value.from === 'match' ? { from: 'match' as const } : {}),
+    ...(value.from === 'match' || value.from === 'my' ? { from: value.from } : {}),
     // 처음 들어온 기록이면 React Router가 key를 'default'로 둔다(앱 안에서 옮겨 온 기록이 아님).
     hasOrigin: typeof value.hasOrigin === 'boolean' ? value.hasOrigin : !isFirstEntry,
     pushed: typeof value.pushed === 'number' && value.pushed >= 0 ? value.pushed : 0,
@@ -50,8 +50,8 @@ export default function SurveyEditPage() {
 
   const done = (result: SurveyResult) => {
     const toast = result === 'edited' ? SURVEY_COPY.editedToast : SURVEY_COPY.submittedToast;
-    if (nav.from === 'match' && nav.hasOrigin) {
-      // 매칭 탭에서 열었으면 쌓은 쪽 기록을 모두 건너뛰어 매칭 탭으로 돌아간다(뒤로가기로 설문이 다시 열리지 않는다).
+    if (nav.from && nav.hasOrigin) {
+      // 매칭 탭·MY에서 열었으면 쌓은 쪽 기록을 모두 건너뛰어 연 화면으로 돌아간다(뒤로가기로 설문이 다시 열리지 않는다).
       // 기록 뒤로 가기는 state를 실을 수 없어 안내는 한 번 읽고 지워지는 값으로 넘긴다.
       oneTimeToast.put(toast);
       leave();
