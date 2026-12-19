@@ -52,7 +52,16 @@ describe('MY', () => {
     await expectMy();
     // 보조 문구가 있는 줄은 이름 뒤에 보조 문구가 붙는다.
     await user.click(screen.getByRole('button', { name: new RegExp(`^${title}`) }));
-    await waitFor(() => expect(router.state.location.pathname).toBe(path));
+    // 화면이 지연 로딩이라 처음 여는 화면은 기본 대기 1초를 넘길 수 있다.
+    await waitFor(() => expect(router.state.location.pathname).toBe(path), slow);
+  });
+
+  it('설문 화면이 남긴 안내를 한 번 띄운다', async () => {
+    window.sessionStorage.setItem('irummate.oneTimeToast', '설문을 수정했어요');
+    openMy();
+    await expectMy();
+    expect(await screen.findByText('설문을 수정했어요')).toBeInTheDocument();
+    expect(window.sessionStorage.getItem('irummate.oneTimeToast')).toBeNull();
   });
 
   it('문의 및 신고는 오픈채팅 주소를 외부 브라우저로 연다', async () => {
