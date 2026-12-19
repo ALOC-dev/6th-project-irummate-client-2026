@@ -1,0 +1,50 @@
+import { expect, test } from '@playwright/test';
+
+import { screenHeading } from '../src/test/screenHeading';
+
+// 가입 완료 → 홈 (웹 빌드 + MSW). 카카오 로그인은 login.spec.ts에서 보고, 여기는 약관 단계부터 시작한다.
+// 가짜 서버의 기록은 새로 고침하면 처음으로 돌아가므로, 처음 한 번만 주소로 열고 끝까지 화면 안에서 옮겨 간다.
+test('약관 → 소개 → 기본 정보 → 닉네임 → 기숙사 인증 → 홈, 뒤로가기로 가입 화면에 돌아가지 않음', async ({ page }) => {
+  const heading = (screenId: string) => page.getByRole('heading', { name: screenHeading(screenId) });
+
+  await page.goto('/?session=onboarding&stage=terms');
+
+  await expect(heading('ON-02')).toBeVisible();
+  await page.getByRole('checkbox', { name: /약관 전체 동의/ }).check();
+  await page.getByRole('button', { name: '동의하고 계속하기' }).click();
+
+  // 소개 화면은 아직 임시 "건너뛰기"만 있다.
+  await expect(heading('ON-03')).toBeVisible();
+  await page.getByRole('button', { name: '건너뛰기' }).click();
+
+  await expect(heading('ON-04')).toBeVisible();
+  await page.getByLabel('실명').fill('김이룸');
+  await page.getByLabel('나이').fill('21');
+  // 선택지는 라디오 입력이 가려진 모양이라 글자를 누른다.
+  await page.getByText('여', { exact: true }).click();
+  await page.getByLabel('전화번호').fill('01012345678');
+  await page.getByLabel('학번').fill('2026920000');
+  await page.getByLabel('학과').selectOption('컴퓨터과학부');
+  await page.getByRole('button', { name: '다음' }).click();
+
+  await expect(heading('ON-06')).toBeVisible();
+  await page.getByRole('textbox', { name: '닉네임' }).fill('새이름');
+  await page.getByRole('button', { name: '다음' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '좋아요' }).click();
+
+  await expect(heading('ON-05')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: '확인했어요' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: /앨범에서 선택/ }).click();
+  // 저장소에 있는 작은 그림을 인증 사진 대신 올린다(WEBP는 허용 형식).
+  await (await chooser).setFiles('public/brand/avatars/blue.webp');
+  await expect(page.getByRole('img', { name: '업로드한 합격 화면' })).toBeVisible();
+  await page.getByRole('button', { name: '인증 요청 보내기' }).click();
+
+  await expect(page.getByText('인증 요청을 보냈어요. 끝나면 알려드릴게요')).toBeVisible();
+  await expect(page).toHaveURL(/\/home$/);
+
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/onboarding\//);
+});

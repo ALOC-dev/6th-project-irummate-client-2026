@@ -82,7 +82,8 @@ export const profileHandlers: HttpHandler[] = [
     const body = (await request.json()) as DetailsBody;
     if (underAge(body.age)) return fail(400, 'AGE_REQUIREMENT_NOT_MET', '만 14세 이상만 가입할 수 있습니다.');
     const scenario = getSessionScenario();
-    if (scenario.session === 'onboarding' && scenario.stage === 'profile') {
+    // 소개를 건너뛴 것은 기기에만 남아 가짜 서버의 단계는 intro일 수 있다.
+    if (scenario.session === 'onboarding' && (scenario.stage === 'intro' || scenario.stage === 'profile')) {
       setSessionScenario({ session: 'onboarding', stage: 'nickname' });
     }
     return ok({ ...mswUserDetail, ...body }, 201);
