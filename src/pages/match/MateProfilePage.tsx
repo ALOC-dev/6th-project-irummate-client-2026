@@ -1,8 +1,10 @@
+import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
 import { MateProfileView, type ProfileTab, type RejectConfirm } from '@features/roommate';
 
+import { oneTimeToast } from '../oneTimeToast';
 import { PendingReviewGate } from '../PendingReviewGate';
 import { readHasOrigin, type OriginState } from './originState';
 
@@ -31,6 +33,26 @@ export default function MateProfilePage() {
   };
 
   const hasOrigin = readHasOrigin(location.state, location.key);
+  // 탭·시트로 주소를 바꿔도 앞 화면 유무가 남도록 state에 계속 싣는다.
+  const originState: OriginState = { hasOrigin };
+
+  // 거절 요청 중에 시트를 뒤로가기로 닫을 수 있어, 성공한 때의 시트 상태를 따로 둔다.
+  const sheetOpen = useRef(false);
+  useEffect(() => {
+    sheetOpen.current = confirm !== null;
+  }, [confirm]);
+
+  // 매칭 탭에서 왔으면 시트·프로필 기록을 건너뛰어 돌아간다(뒤로가기로 프로필이 다시 열리지 않고, 필터도 남는다).
+  // 기록 뒤로 가기는 state를 실을 수 없어 안내는 한 번 읽고 지워지는 값으로 넘긴다.
+  const rejected = (toast: string) => {
+    if (!hasOrigin) {
+      void navigate(paths.match, { replace: true, state: { toast } });
+      return;
+    }
+    oneTimeToast.put(toast);
+    void navigate(sheetOpen.current ? -2 : -1);
+  };
+
   // 앱 안에서 들어왔으면 이전 화면, 주소로 바로 열었으면 매칭 탭.
   const back = () => {
     if (hasOrigin) void navigate(-1);
@@ -44,15 +66,15 @@ export default function MateProfilePage() {
         <MateProfileView
           mateId={mateId}
           tab={tab}
-          onTabChange={(next) => setParams(search({ tab: next }), { replace: true })}
+          onTabChange={(next) => setParams(search({ tab: next }), { replace: true, state: originState })}
           confirm={confirm}
-          onOpenConfirm={(kind) => setParams(search({ tab, confirm: kind }))}
+          onOpenConfirm={(kind) => setParams(search({ tab, confirm: kind }), { state: originState })}
           onCloseConfirm={() => void navigate(-1)}
           onBack={back}
           onGoMatch={() => void navigate(paths.match, { replace: true })}
           // v1.6: 좋아요하면 프로필을 결과 화면으로 바꾼다(뒤로가면 매칭 탭).
-          onLiked={() => void navigate(paths.matchResult(mateId), { replace: true, state: { hasOrigin } satisfies OriginState })}
-          onRejected={(toast) => void navigate(paths.match, { replace: true, state: { toast } })}
+          onLiked={() => void navigate(paths.matchResult(mateId), { replace: true, state: originState })}
+          onRejected={rejected}
         />
       </main>
     </PendingReviewGate>
