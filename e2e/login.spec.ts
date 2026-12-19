@@ -24,11 +24,11 @@ test('로그인 → 새로 고침해도 로그인 유지 → 로그아웃 → �
 
   // 새로 고침하면 메모리의 접근 토큰이 사라지고, 시작 시 재발급으로 다시 로그인 상태가 된다.
   await page.goto('/my');
-  await expect(page.getByRole('heading', { name: /^MY-01 / })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^MY$/ })).toBeVisible();
 
   await page.getByRole('button', { name: '로그아웃' }).click();
 
-  await expect(page.getByRole('heading', { name: /^ON-01 / })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /나와 결이 맞는/ })).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);
 
   // 로그아웃 뒤에는 새로 고침해도 재발급되지 않는다.
