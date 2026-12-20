@@ -61,6 +61,8 @@ MSW 시나리오는 주소의 쿼리로 고른다.
 - 인증 완료: `?session=certified`
 - 비로그인: `?session=anonymous`
 - 가입 중: `?session=onboarding&stage=terms`
+- 인증 건너뜀: `?session=uncertified`
+- 인증 심사 중: `?session=pending`
 
 운영용 관리자 웹 Vercel 프로젝트(출시 때 만듦)는 `npm run build:admin-web`과 `dist-admin-web/`을 사용한다.
 

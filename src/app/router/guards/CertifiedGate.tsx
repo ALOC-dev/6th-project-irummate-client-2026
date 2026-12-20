@@ -5,9 +5,9 @@ import { useSession, type OnboardingStage } from '@features/auth';
 import { paths } from '../paths';
 import { entryPathFor } from '../stageEntry';
 
-// 앱 본 화면은 certified와 pending(인증 심사 중) 단계가 연다(ADR 0004).
-// pending의 매칭·채팅 심사 중 안내는 각 화면이 단계를 보고 띄운다.
-const OPEN_STAGES: readonly OnboardingStage[] = ['certified', 'pending'];
+// 앱 본 화면은 certified, pending(인증 심사 중), uncertified(인증 건너뜀·반려·만료) 단계가 연다(ADR 0004).
+// 인증이 필요한 기능의 안내는 각 화면이 features/auth의 getServiceAccess를 보고 띄운다.
+const OPEN_STAGES: readonly OnboardingStage[] = ['certified', 'pending', 'uncertified'];
 
 export function CertifiedGate() {
   const { user } = useSession();

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
+import { certificationSkipProgress, useSession } from '@features/auth';
 import {
   ProofExampleSheet,
   ProofPrivacyNote,
@@ -13,17 +14,26 @@ import {
 import { Button, StepFormLayout, Toast } from '@shared/ui';
 
 import { proofExampleSeen } from './proofExampleSeen';
+import { SkipCertificationSheet } from './SkipCertificationSheet';
 import { useAdvanceStage } from './useAdvanceStage';
 import { useQueryOverlay } from '../useQueryOverlay';
 
 const SUBMITTED_MESSAGE = '인증 요청을 보냈어요. 끝나면 알려드릴게요';
 
-// ON-05 기숙사 인증(2/2). 예시 시트는 ?example=1이고, 이 기기에서 처음 들어오면 자동으로 연다.
+// ON-05 기숙사 인증(3/3). 예시 시트는 ?example=1이고, 이 기기에서 처음 들어오면 자동으로 연다.
 // 요청이 끝나면 토스트를 보인 뒤 단계를 다시 판정한다(심사 중 → 홈).
+// 가입 중에는 건너뛸 수 있다(안내 시트는 ?skip=1). 가입을 마친 뒤 매칭에서 다시 열면 단계 표시·건너뛰기 없이 인증만 한다.
 export default function CertificationPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useSession();
   const advance = useAdvanceStage();
+  // 건너뛰거나 요청하면 이 화면이 떠 있는 동안 단계가 바뀐다. 모양이 중간에 바뀌지 않게 처음 값을 쓴다.
+  const [signingUp] = useState(user?.stage === 'certification');
+  const [hasOrigin] = useState(location.key !== 'default');
   const example = useQueryOverlay('example');
+  const skipSheet = useQueryOverlay('skip');
+  const [skipping, setSkipping] = useState(false);
   const verification = useVerificationStatus();
   const view = toVerificationView(verification.status ?? 'NONE');
   const [file, setFile] = useState<File | null>(null);
@@ -39,12 +49,31 @@ export default function CertificationPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // 시트의 주소 기록을 먼저 닫고 나서 이동한다. 그대로 이동하면 홈에서 뒤로 갔을 때 이 화면이 다시 열린다.
+  const skip = () => {
+    setSkipping(true);
+    skipSheet.close();
+  };
+  const skipSheetOpen = signingUp && skipSheet.value === '1';
+  const userId = user?.id;
+  useEffect(() => {
+    if (!skipping || skipSheetOpen) return;
+    if (userId) certificationSkipProgress.markCompleted(userId);
+    void advance();
+  }, [skipping, skipSheetOpen, userId, advance]);
+
+  // 매칭에서 왔으면 보던 화면으로, 주소로 바로 열었으면 매칭 탭으로.
+  const backToMatch = () => {
+    if (hasOrigin) void navigate(-1);
+    else void navigate(paths.match, { replace: true });
+  };
+
   const busy = proof.isSubmitting || submitted;
 
   return (
     <>
       <StepFormLayout
-        step={{ current: 3, total: 3 }}
+        {...(signingUp ? { step: { current: 3, total: 3 } } : {})}
         eyebrow="기숙사 인증"
         title="합격 화면을 올려주세요"
         description={
@@ -54,18 +83,25 @@ export default function CertificationPage() {
             기숙사 합격 화면을 캡처해 주세요
           </>
         }
-        onBack={() => void navigate(paths.onboarding.nickname)}
-        backLabel="닉네임 고치기"
+        onBack={signingUp ? () => void navigate(paths.onboarding.nickname) : backToMatch}
+        backLabel={signingUp ? '닉네임 고치기' : '뒤로'}
         footer={
-          <Button
-            size="lg"
-            fullWidth
-            disabled={!file || busy}
-            loading={proof.isSubmitting}
-            onClick={() => file && void proof.submit(file)}
-          >
-            {view.buttonLabel}
-          </Button>
+          <div className="flex gap-2">
+            {signingUp ? (
+              <Button size="lg" variant="secondary" className="shrink-0" disabled={busy} onClick={() => skipSheet.open('1')}>
+                건너뛰기
+              </Button>
+            ) : null}
+            <Button
+              size="lg"
+              fullWidth
+              disabled={!file || busy}
+              loading={proof.isSubmitting}
+              onClick={() => file && void proof.submit(file)}
+            >
+              {view.buttonLabel}
+            </Button>
+          </div>
         }
       >
         {view.showRejection ? (
@@ -84,6 +120,7 @@ export default function CertificationPage() {
         <ProofPrivacyNote />
       </StepFormLayout>
       <ProofExampleSheet open={example.value === '1'} onClose={example.close} />
+      <SkipCertificationSheet open={skipSheetOpen} onClose={skipSheet.close} onSkip={skip} />
       <Toast open={submitted} onDismiss={() => void advance()}>
         {SUBMITTED_MESSAGE}
       </Toast>

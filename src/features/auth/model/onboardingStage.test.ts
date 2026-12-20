@@ -15,11 +15,13 @@ const base: AuthStatusUser = {
   termsAgreed: null,
 };
 
-const fresh: OnboardingProgress = { introCompleted: false, nicknameCompleted: false };
+const fresh: OnboardingProgress = { introCompleted: false, nicknameCompleted: false, certificationSkipped: false };
 // 이 기기에서 소개·닉네임 화면을 모두 끝냄
-const introDone: OnboardingProgress = { introCompleted: true, nicknameCompleted: true };
+const introDone: OnboardingProgress = { introCompleted: true, nicknameCompleted: true, certificationSkipped: false };
 // 소개는 끝냈고 닉네임은 아직(또는 다른 기기에서 이어 함)
-const nicknameLeft: OnboardingProgress = { introCompleted: true, nicknameCompleted: false };
+const nicknameLeft: OnboardingProgress = { introCompleted: true, nicknameCompleted: false, certificationSkipped: false };
+// 인증까지 건너뜀
+const skipped: OnboardingProgress = { ...introDone, certificationSkipped: true };
 
 describe('getOnboardingStage', () => {
   it.each<[string, Partial<AuthStatusUser> | null, OnboardingProgress, OnboardingStage]>([
@@ -49,15 +51,20 @@ describe('getOnboardingStage', () => {
     // 7. 심사 중
     ['인증 심사 중 → pending', { detailsCompleted: true, certificationStatus: 'PENDING' }, introDone, 'pending'],
     ['심사 중이면 이 기기에 닉네임 표시가 없어도 pending(가입을 마침)', { detailsCompleted: true, certificationStatus: 'PENDING' }, nicknameLeft, 'pending'],
-    // 8. 닉네임
+    // 8. 인증 반려·만료
+    ['인증 반려 → uncertified', { detailsCompleted: true, certificationStatus: 'REJECTED' }, introDone, 'uncertified'],
+    ['인증 만료 → uncertified', { detailsCompleted: true, certificationStatus: 'EXPIRED' }, introDone, 'uncertified'],
+    ['인증 반려면 닉네임 표시가 없어도 uncertified(가입을 마침)', { detailsCompleted: true, certificationStatus: 'REJECTED' }, nicknameLeft, 'uncertified'],
+    // 9. 닉네임
     ['기본 정보 완료, 이 기기에서 닉네임 미완료 → nickname', { detailsCompleted: true }, nicknameLeft, 'nickname'],
-    ['인증 반려여도 닉네임 미완료면 nickname', { detailsCompleted: true, certificationStatus: 'REJECTED' }, nicknameLeft, 'nickname'],
+    ['건너뜀 표시가 있어도 닉네임 미완료면 nickname', { detailsCompleted: true }, { ...nicknameLeft, certificationSkipped: true }, 'nickname'],
     ['닉네임 표시가 있어도 기본 정보가 먼저 → profile', { termsAgreed: true }, introDone, 'profile'],
     ['인증 승인이면 닉네임 표시가 없어도 certified', { detailsCompleted: true, certificationStatus: 'APPROVED' }, nicknameLeft, 'certified'],
-    // 9. 기숙사 인증
+    // 10. 기숙사 인증
     ['기본 정보 완료, 인증 요청 없음 → certification', { detailsCompleted: true }, introDone, 'certification'],
-    ['인증 반려 → certification', { detailsCompleted: true, certificationStatus: 'REJECTED' }, introDone, 'certification'],
-    ['인증 만료(새 학기) → certification', { detailsCompleted: true, certificationStatus: 'EXPIRED' }, introDone, 'certification'],
+    ['인증을 건너뜀 → uncertified', { detailsCompleted: true }, skipped, 'uncertified'],
+    ['건너뛴 뒤 인증을 요청하면 → pending', { detailsCompleted: true, certificationStatus: 'PENDING' }, skipped, 'pending'],
+    ['건너뛴 뒤 승인되면 → certified', { detailsCompleted: true, certificationStatus: 'APPROVED' }, skipped, 'certified'],
   ])('%s', (_name, override, progress, expected) => {
     const user = override === null ? null : { ...base, ...override };
     expect(getOnboardingStage(user, progress)).toBe(expected);

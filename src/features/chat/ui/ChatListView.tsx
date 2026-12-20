@@ -7,14 +7,20 @@ import { Button, EmptyState, FilterChip, GlassCard, IconButton, InlineEmpty, Pag
 
 import { useChatRooms } from '../hooks/useChat';
 import { BOT_ROOM, previewOf } from '../model/fixtures';
-import type { ChatCategory } from '../model/types';
+import type { ChatCategory, ChatRoomSummary } from '../model/types';
 import { ChatAvatar } from './ChatAvatar';
 import { chatCategoryLabel } from './chatCategoryStyle';
 import { ChatIcon } from './ChatIcon';
 
 const FILTERS: Array<[ChatCategory, string]> = [['all', '전체'], ['match', '매칭'], ['mate', '매이트'], ['admin', '운영']];
 
-export function ChatListView({ now: nowProp }: { now?: Date } = {}) {
+interface ChatListViewProps {
+  now?: Date;
+  /** 지금 이용할 수 없는 방이면 미리보기 대신 보일 문구. 안 읽은 수도 숨긴다. 이용할 수 있으면 null. */
+  lockedPreview?: (room: ChatRoomSummary) => string | null;
+}
+
+export function ChatListView({ now: nowProp, lockedPreview }: ChatListViewProps = {}) {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<ChatCategory>('all');
   const [toast, setToast] = useState('');
@@ -65,11 +71,13 @@ export function ChatListView({ now: nowProp }: { now?: Date } = {}) {
         ) : rooms.length ? (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {rooms.map((room) => {
+              const locked = lockedPreview?.(room) ?? null;
+              const unread = locked === null ? room.unread : 0;
               return (
                 <li key={room.id}>
                   <button
                     type="button"
-                    aria-label={`${chatCategoryLabel[room.category]} 채팅 ${room.name}${room.unread ? `, 안 읽은 메시지 ${room.unread}개` : ''}`}
+                    aria-label={`${chatCategoryLabel[room.category]} 채팅 ${room.name}${unread ? `, 안 읽은 메시지 ${unread}개` : ''}`}
                     className={[
                       'flex w-full items-center gap-3 rounded-[24px] bg-surface-card px-3.5 py-3 text-left shadow-xs ring-1 ring-inset ring-glass-edge [backdrop-filter:var(--glass-filter)]',
                       'transition-transform duration-[var(--duration-fast)] active:scale-[0.985] focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]',
@@ -84,9 +92,9 @@ export function ChatListView({ now: nowProp }: { now?: Date } = {}) {
                         {room.lastAt ? <span className="shrink-0 text-micro text-fg-muted">{room.lastAt}</span> : null}
                       </span>
                       <span className="flex items-center gap-2">
-                        <span className="min-w-0 flex-1 truncate text-[13px] text-fg-body">{previewOf(room)}</span>
-                        {room.unread ? (
-                          <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-pill bg-primary px-1.5 text-micro font-bold text-fg-on-brand">{room.unread}</span>
+                        <span className="min-w-0 flex-1 truncate text-[13px] text-fg-body">{locked ?? previewOf(room)}</span>
+                        {unread ? (
+                          <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-pill bg-primary px-1.5 text-micro font-bold text-fg-on-brand">{unread}</span>
                         ) : null}
                       </span>
                     </span>

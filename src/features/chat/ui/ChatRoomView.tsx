@@ -29,9 +29,11 @@ interface ChatRoomViewProps {
    * refreshRoom은 채팅방 정보를 서버에서 다시 받는다.
    */
   renderBanner?: (room: ChatRoomSummary, refreshRoom: () => void) => ReactNode;
+  /** 지금 이용할 수 없는 방이면 방 대신 그릴 화면. 이때는 대화를 불러오거나 읽음 처리하지 않는다. 이용할 수 있으면 null. */
+  renderLocked?: (room: ChatRoomSummary) => ReactNode;
 }
 
-export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner }: ChatRoomViewProps) {
+export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner, renderLocked }: ChatRoomViewProps) {
   const { roomId = '' } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -39,8 +41,10 @@ export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner
   const [now] = useState(today);
   const rooms = useChatRooms(now);
   const room = isBot ? BOT_ROOM : rooms.rooms.find((item) => item.id === roomId);
-  const history = useChatMessages(roomId, myUserId, Boolean(room) && !isBot);
-  useMarkRoomRead(roomId, isBot ? null : history.newestId);
+  const locked = room ? renderLocked?.(room) ?? null : null;
+  const readable = Boolean(room) && !isBot && locked === null;
+  const history = useChatMessages(roomId, myUserId, readable);
+  useMarkRoomRead(roomId, !readable ? null : history.newestId);
   const bot = useChatbot(BOT_ROOM.id, [BOT_GREETING]);
   const messages: ChatMessage[] = isBot ? bot.messages : history.messages;
   const [draft, setDraft] = useState('');
@@ -89,6 +93,8 @@ export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner
       </main>
     );
   }
+
+  if (locked !== null) return locked;
 
   const banner = renderBanner?.(room, () => void rooms.refetch());
   const showNames = Boolean(room.group) || room.category === 'admin' || room.category === 'bot';

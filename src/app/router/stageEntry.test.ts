@@ -31,6 +31,9 @@ describe('canOpenOnboardingPath', () => {
     ['certification', terms, false],
     ['pending', certification, false],
     ['pending', profile, false],
+    ['uncertified', certification, true], // 매칭에서 인증하러 가기
+    ['uncertified', nickname, false],
+    ['uncertified', profile, false],
     ['certified', terms, false],
     ['admin', terms, false],
     ['login', terms, false],
@@ -44,6 +47,8 @@ describe('canReturnTo', () => {
     ['certified', paths.match, true],
     ['certified', paths.chatRoom('3'), true],
     ['pending', paths.mate, true],
+    ['uncertified', paths.match, true],
+    ['uncertified', paths.admin.home, false],
     ['certified', paths.admin.home, false],
     ['admin', paths.admin.home, true],
     ['admin', '/admin/users', true],

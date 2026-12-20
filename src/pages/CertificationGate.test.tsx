@@ -1,6 +1,6 @@
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { paths } from '@app/router/paths';
 import { setSessionScenario } from '@test/msw/scenarios/session';
@@ -8,26 +8,39 @@ import { renderWithProviders } from '@test/renderWithProviders';
 
 const TITLE = '기숙사 인증을 확인하고 있어요';
 
-// [경로, 화면 ID, 기능, 뒤로 버튼]
-const screens: Array<[string, string, string, boolean]> = [
-  [paths.match, 'MC-01', '매칭', false],
-  [paths.mateProfile('7'), 'MC-02', '매칭', true],
-  [paths.matchResult('7'), 'MC-03', '매칭', true],
-  [paths.chats, 'CH-01', '채팅', true],
-  [paths.chatRoom('room-jia'), 'CH-02', '채팅', true],
+// [경로, 화면 ID, 뒤로 버튼]
+const screens: Array<[string, string, boolean]> = [
+  [paths.match, 'MC-01', false],
+  [paths.mateProfile('7'), 'MC-02', true],
+  [paths.matchResult('7'), 'MC-03', true],
 ];
 
-describe('인증 심사 중 안내', () => {
+// 화면은 지연 로딩이라 처음 불러오는 시간이 첫 테스트의 대기 시간에 들어가지 않게 먼저 불러 둔다.
+beforeAll(async () => {
+  await import('./match/MatchPage');
+});
+
+describe('매칭 화면의 기숙사 인증 안내', () => {
   afterEach(() => vi.useRealTimers());
 
-  it.each(screens)('심사 중이면 %s(%s)에 안내를 띄운다', async (route, screenId, feature, back) => {
+  it.each(screens)('심사 중이면 %s(%s)에 안내를 띄운다', async (route, screenId, back) => {
     setSessionScenario({ session: 'pending' });
     renderWithProviders({ route });
     // 화면은 지연 로딩이라 파일의 첫 경우(매칭 탭)는 처음 불러오는 데 1초를 넘길 수 있다.
     expect(await screen.findByRole('heading', { name: new RegExp(`^${screenId} `) }, { timeout: 3000 })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: feature, level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '매칭', level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: TITLE })).toBeInTheDocument();
-    expect(screen.getByText(`인증이 끝나면 바로 ${feature}을 시작할 수 있어요.`)).toBeInTheDocument();
+    expect(screen.getByText('인증이 끝나면 바로 매칭을 시작할 수 있어요.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '뒤로' }) !== null).toBe(back);
+  });
+
+  it.each(screens)('인증을 건너뛰었으면 %s(%s)에 인증하기 안내를 띄운다', async (route, screenId, back) => {
+    setSessionScenario({ session: 'uncertified' });
+    renderWithProviders({ route });
+    expect(await screen.findByRole('heading', { name: new RegExp(`^${screenId} `) }, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '기숙사 인증이 필요해요' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '기숙사 인증하기' })).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '뒤로' }) !== null).toBe(back);
   });
 
@@ -48,8 +61,8 @@ describe('인증 심사 중 안내', () => {
 
   it('인증을 마쳤으면 안내 없이 원래 화면을 보여준다', async () => {
     setSessionScenario({ session: 'certified' });
-    renderWithProviders({ route: paths.chats });
-    expect(await screen.findByRole('heading', { name: /^CH-01 / })).toBeInTheDocument();
+    renderWithProviders({ route: paths.match });
+    expect(await screen.findByRole('heading', { name: /^MC-01 / })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: TITLE })).not.toBeInTheDocument();
   });
 
@@ -59,19 +72,5 @@ describe('인증 심사 중 안내', () => {
     await userEvent.click(await screen.findByRole('button', { name: '홈으로' }));
     expect(await screen.findByRole('heading', { name: /^HM-01 / })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(paths.home);
-  });
-
-  it('매이트 둘러보기 버튼은 매이트 게시판으로 이동한다', async () => {
-    setSessionScenario({ session: 'pending' });
-    const { router } = renderWithProviders({ route: paths.match });
-    await userEvent.click(await screen.findByRole('button', { name: '매이트 둘러보기' }));
-    await vi.waitFor(() => expect(router.state.location.pathname).toBe(paths.mate));
-  });
-
-  it('주소로 바로 연 채팅에서 뒤로 가면 홈으로 간다', async () => {
-    setSessionScenario({ session: 'pending' });
-    const { router } = renderWithProviders({ route: paths.chats });
-    await userEvent.click(await screen.findByRole('button', { name: '뒤로' }));
-    await vi.waitFor(() => expect(router.state.location.pathname).toBe(paths.home));
   });
 });

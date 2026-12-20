@@ -5,7 +5,7 @@ import { paths } from '@app/router/paths';
 import { useMatchChatRoomId } from '@features/chat';
 import { MatchResultView } from '@features/roommate';
 
-import { PendingReviewGate } from '../PendingReviewGate';
+import { CertificationGate } from '../CertificationGate';
 import { readHasOrigin, type OriginState } from './originState';
 
 // MC-03 매칭 결과. 프로필에서 좋아요하면 프로필 기록을 이 화면으로 바꿔 온다(뒤로가면 매칭 탭).
@@ -29,12 +29,12 @@ export default function MatchResultPage() {
   );
 
   return (
-    <PendingReviewGate screenId="MC-03" name="매칭 결과" feature="매칭" back>
+    <CertificationGate screenId="MC-03" name="매칭 결과" back>
       <main className="relative isolate min-h-dvh">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] [background:var(--gradient-page)]" />
         <h2 className="sr-only">MC-03 매칭 결과</h2>
         <MatchResultView mateId={mateId} onBack={back} onStartChat={startChat} chatLoading={findingRoom} onNotResult={toProfile} />
       </main>
-    </PendingReviewGate>
+    </CertificationGate>
   );
 }

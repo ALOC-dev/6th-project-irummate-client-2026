@@ -1,5 +1,6 @@
 // 가입 단계. 판정은 model/onboardingStage.ts가 한다.
-// pending: 인증 심사 중. 앱 전체를 열고 매칭·채팅에서만 심사 중 안내를 띄운다(ADR 0004).
+// pending: 인증 심사 중. uncertified: 인증을 건너뛰었거나 반려·만료됨.
+// 둘 다 앱 전체를 열고, 막을 기능은 model/serviceAccess.ts의 표가 정한다(ADR 0004).
 export type OnboardingStage =
   | 'login'
   | 'terms'
@@ -8,6 +9,7 @@ export type OnboardingStage =
   | 'nickname'
   | 'certification'
   | 'pending'
+  | 'uncertified'
   | 'certified'
   | 'admin';
 
