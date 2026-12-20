@@ -15,9 +15,10 @@ test('약관 → 소개 → 기본 정보 → 닉네임 → 기숙사 인증 →
   await page.getByRole('checkbox', { name: /약관 전체 동의/ }).check();
   await page.getByRole('button', { name: '동의하고 계속하기' }).click();
 
-  // 소개 화면은 아직 임시 "건너뛰기"만 있다.
+  // 소개: 건너뛰기로 마지막 장에 가서 시작하기(문을 잠그는 움직임 뒤 이동).
   await expect(heading('ON-03')).toBeVisible();
   await page.getByRole('button', { name: '건너뛰기' }).click();
+  await page.getByRole('button', { name: '시작하기' }).click();
 
   await expect(heading('ON-04')).toBeVisible();
   await page.getByLabel('실명').fill('김이룸');
