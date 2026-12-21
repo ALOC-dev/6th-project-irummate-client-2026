@@ -20,8 +20,8 @@ export interface SaveNickname {
   clearError(): void;
 }
 
-// 닉네임 저장. 가입을 마치기 전까지는 몇 번이든 고칠 수 있다.
-// 바꿀 수 없다는 응답(409 NICKNAME_ALREADY_SET)은 다른 기기에서 가입을 이미 마친 경우라 단계를 다시 판정하게 넘긴다.
+// 닉네임 저장. 한 번 정하면 바꿀 수 없다.
+// 이미 정했다는 응답(409 NICKNAME_ALREADY_SET)은 다른 기기에서 먼저 정한 경우라 단계를 다시 판정하게 넘긴다.
 export function useSaveNickname({ onSaved }: UseSaveNicknameOptions): SaveNickname {
   const queryClient = useQueryClient();
   const [isSaving, setIsSaving] = useState(false);

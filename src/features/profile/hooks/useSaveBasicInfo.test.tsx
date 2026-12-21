@@ -69,8 +69,8 @@ describe('useSaveBasicInfo', () => {
     expect(sent).toEqual([{ method: 'POST', body: { ...form, age: 21 } }]);
     expect(onSaved).toHaveBeenCalledTimes(1);
     expect(result.current.error).toBeNull();
-    // 기본 정보 다음은 닉네임 단계다.
-    expect(getSessionScenario()).toEqual({ session: 'onboarding', stage: 'nickname' });
+    // 기본 정보 다음은 기숙사 인증 단계다.
+    expect(getSessionScenario()).toEqual({ session: 'onboarding', stage: 'certification' });
   });
 
   it('덜 채운 값은 요청을 보내지 않는다', async () => {

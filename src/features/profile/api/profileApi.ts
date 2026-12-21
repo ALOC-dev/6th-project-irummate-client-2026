@@ -38,7 +38,8 @@ export async function updateDetails(request: DetailsUpdateRequest): Promise<void
 }
 
 // PATCH /api/users/me (operationId: updateProfile). 닉네임만 보낸다(프로필 이미지는 그대로).
-// 백엔드에 요청할 규칙: 다른 사람이 쓰는 닉네임이면 409 DUPLICATE_NICKNAME, 가입을 마친 뒤(심사 중·승인)에는 409 NICKNAME_ALREADY_SET.
+// 서버 규칙: 한글·영문·숫자 2~10자(위반 400), 다른 사람이 쓰는 닉네임(대소문자 무시) 409 DUPLICATE_NICKNAME,
+// 이미 정했으면 409 NICKNAME_ALREADY_SET. 닉네임은 한 번만 정할 수 있다.
 export async function updateProfile(request: { nickname: string }): Promise<void> {
   await apiClient.patch('/api/users/me', request);
 }
