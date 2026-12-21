@@ -14,6 +14,8 @@ function serverUser(scenario: Exclude<SessionScenario, { session: 'anonymous' }>
   if (scenario.session === 'pending') {
     return { ...serverUserBase, detailsCompleted: true, certificationStatus: 'PENDING' };
   }
+  // 건너뛴 사용자는 서버에서 인증 요청이 없는 사용자와 같다. 건너뜀 표시는 기기에 있다(scenarios/session.ts).
+  if (scenario.session === 'uncertified') return { ...serverUserBase, detailsCompleted: true };
   switch (scenario.stage) {
     case 'terms':
     case 'intro':

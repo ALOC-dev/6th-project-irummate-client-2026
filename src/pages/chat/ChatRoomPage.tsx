@@ -1,10 +1,11 @@
 import { useParams } from 'react-router';
 
-import { useSession } from '@features/auth';
+import { paths } from '@app/router/paths';
+import { getServiceAccess, useSession } from '@features/auth';
 import { ChatRoomView, type ChatRoomSummary } from '@features/chat';
 import { FinalConfirmPanel } from '@features/roommate';
 
-import { PendingReviewGate } from '../PendingReviewGate';
+import { CertificationNotice } from '../CertificationNotice';
 
 // 매칭 방에만 최종 확정 패널을 붙인다. 끝난 방(매칭 해제)에는 띄우지 않는다(#66).
 // 단, 둘 다 확정한 방은 닫혀 있어도 연락처를 계속 볼 수 있게 남긴다.
@@ -26,10 +27,21 @@ function renderConfirmBanner(room: ChatRoomSummary, refreshRoom: () => void) {
 
 export default function ChatRoomPage() {
   const { roomId = '' } = useParams();
-  const session = useSession();
+  const { user } = useSession();
+  const access = getServiceAccess(user?.stage, 'matchChat');
+
+  // 매칭 채팅방만 기숙사 인증을 마친 사용자가 쓴다. 매이트 방과 이룸봇은 그대로 연다(ADR 0004 결정 5).
+  const renderLocked = (room: ChatRoomSummary) =>
+    room.category === 'match' && access !== 'open' ? (
+      <CertificationNotice screenId="CH-02" name="채팅방" feature="매칭 채팅" access={access} back backFallback={paths.chats} />
+    ) : null;
+
   return (
-    <PendingReviewGate screenId="CH-02" name="채팅방" feature="채팅" back>
-      <ChatRoomView key={roomId} myUserId={session.user?.id ?? null} renderBanner={renderConfirmBanner} />
-    </PendingReviewGate>
+    <ChatRoomView
+      key={roomId}
+      myUserId={user?.id ?? null}
+      renderBanner={renderConfirmBanner}
+      renderLocked={renderLocked}
+    />
   );
 }

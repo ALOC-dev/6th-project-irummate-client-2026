@@ -10,8 +10,12 @@ export { AuthProvider } from './model/AuthContext';
 export { authClientBindings } from './model/clientBindings';
 export { useRevalidateSession } from './hooks/useRevalidateSession';
 
-// A 페이지용: 소개 완료 표시(소개 화면이 남기고, 개발용 MSW 시나리오도 쓴다)
-export { introProgress, nicknameProgress } from './model/onboardingProgress';
+// 페이지용: 기숙사 인증 상태별로 쓸 수 있는 기능
+export { getServiceAccess } from './model/serviceAccess';
+export type { RestrictedService, ServiceAccess } from './model/serviceAccess';
+
+// A 페이지용: 소개·닉네임 완료와 인증 건너뜀 표시(각 화면이 남기고, 개발용 MSW 시나리오도 쓴다)
+export { certificationSkipProgress, introProgress, nicknameProgress } from './model/onboardingProgress';
 
 // A 페이지용: 로그인·콜백·로그아웃·탈퇴
 export { useKakaoLogin } from './hooks/useKakaoLogin';

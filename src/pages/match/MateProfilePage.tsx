@@ -5,7 +5,7 @@ import { paths } from '@app/router/paths';
 import { MateProfileView, type ProfileTab, type RejectConfirm } from '@features/roommate';
 
 import { oneTimeToast } from '../oneTimeToast';
-import { PendingReviewGate } from '../PendingReviewGate';
+import { CertificationGate } from '../CertificationGate';
 import { readHasOrigin, type OriginState } from './originState';
 
 function readTab(value: string | null): ProfileTab {
@@ -60,7 +60,7 @@ export default function MateProfilePage() {
   };
 
   return (
-    <PendingReviewGate screenId="MC-02" name="메이트 프로필" feature="매칭" back>
+    <CertificationGate screenId="MC-02" name="메이트 프로필" back>
       <main className="relative isolate min-h-dvh bg-surface-page">
         <h2 className="sr-only">MC-02 메이트 프로필</h2>
         <MateProfileView
@@ -77,6 +77,6 @@ export default function MateProfilePage() {
           onRejected={rejected}
         />
       </main>
-    </PendingReviewGate>
+    </CertificationGate>
   );
 }

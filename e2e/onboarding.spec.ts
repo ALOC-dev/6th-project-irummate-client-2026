@@ -50,3 +50,27 @@ test('약관 → 소개 → 기본 정보 → 닉네임 → 기숙사 인증 →
   await page.goBack();
   await expect(page).not.toHaveURL(/\/onboarding\//);
 });
+
+test('기숙사 인증을 건너뛰면 안내 → 홈, 매칭은 인증 안내, 뒤로가기로 가입 화면에 돌아가지 않음', async ({ page }) => {
+  await page.goto('/?session=onboarding&stage=certification');
+  await page.getByRole('dialog').getByRole('button', { name: '확인했어요' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  await page.getByRole('button', { name: '건너뛰기' }).click();
+  await expect(page.getByRole('dialog')).toContainText('매칭 탭에서 원할 때 인증할 수 있어요');
+  await page.getByRole('dialog').getByRole('button', { name: '나중에 인증하기' }).click();
+  await expect(page).toHaveURL(/\/home$/);
+
+  await page.getByRole('navigation').getByText('매칭', { exact: true }).click();
+  await expect(page.getByRole('heading', { name: '기숙사 인증이 필요해요' })).toBeVisible();
+  await page.getByRole('button', { name: '기숙사 인증하기' }).click();
+  await expect(page.getByRole('heading', { name: screenHeading('ON-05') })).toBeVisible();
+  await expect(page.getByRole('button', { name: '건너뛰기' })).toHaveCount(0);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/match$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/home$/);
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/onboarding\//);
+});
