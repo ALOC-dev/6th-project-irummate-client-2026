@@ -8,10 +8,10 @@ import { prefersReducedMotion } from './intro/useTimeline';
 import { useAdvanceStage } from './useAdvanceStage';
 
 const SLIDES: ReadonlyArray<{ scene: IntroSceneName; title: string; body: string }> = [
-  { scene: 'logo', title: '서울시립대 생활관 사람들의 앱', body: '이룸매이트에서 룸메이트와 매이트를 찾아요' },
+  { scene: 'logo', title: '생활관 생활, 같이하면 더 편하니까', body: '룸메이트도, 밥 친구도 여기서 찾아요' },
   { scene: 'match', title: '나와 잘 맞는 룸메이트', body: '생활 패턴 설문으로 잘 맞는 사람을 추천해요' },
   { scene: 'chat', title: '바로 이어지는 채팅', body: '매칭되면 1:1 채팅으로 이야기를 나눠요' },
-  { scene: 'lock', title: '인증된 생활관 사람들', body: '생활관 인증을 마친 사람만 만날 수 있어요' },
+  { scene: 'lock', title: '믿을 수 있는 룸메이트 매칭', body: '생활관 인증을 마치면 인증된 사람끼리 매칭돼요' },
 ];
 
 // 마지막 장의 열쇠로 잠그는 움직임(LockScene KEY_DELAYS + 스프링)이 끝나는 시간.
