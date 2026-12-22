@@ -20,7 +20,9 @@ export interface ServerRecruitment {
   visibility: 'VISIBLE' | 'HIDDEN';
   /** 서버처럼 암호화된 사용자 번호(글자) */
   authorId: string;
-  authorNickname: string;
+  /** 작성자가 탈퇴하면 서버가 null로 비운다(서버 #40). */
+  authorNickname: string | null;
+  authorWithdrawn: boolean;
   place: string | null;
   activityAt: string;
   deadlineAt: string;
@@ -63,6 +65,7 @@ function post(
     status: 'OPEN',
     visibility: 'VISIBLE',
     authorId: `u-author-${id}`,
+    authorWithdrawn: false,
     place: null,
     priceType: null,
     amount: null,
@@ -79,14 +82,14 @@ function post(
   };
 }
 
-/** 시안의 모집 글 6건(서버 모양). 마지막 글은 인원이 다 찬 글이다. */
+/** 시안의 모집 글 6건(서버 모양). 다섯째 글은 작성자가 탈퇴한 글, 마지막 글은 인원이 다 찬 글이다. */
 export function createServerRecruitmentFixtures(now: Date = new Date()): Stored[] {
   return [
     post(1, { title: '오늘 저녁 학식 같이 드실 분', category: 'MEAL', authorNickname: '민지', place: '생활관 1층 로비', nowParticipants: 2, maxParticipants: 4, activityInHours: 5, createdMinutesAgo: 10 }, now),
     post(2, { title: '생수 2L 24병 나눠 사요', category: 'GROUP_BUY', authorNickname: '도윤', priceType: 'SPLIT', amount: 19200, nowParticipants: 5, maxParticipants: 6, activityInHours: 30, createdMinutesAgo: 32 }, now),
     post(3, { title: '주말 한강 러닝 크루 모집', category: 'HOBBY', authorNickname: '태린', place: '정문 집합', nowParticipants: 3, maxParticipants: 8, activityInHours: 3 * 24, createdMinutesAgo: 60 }, now),
     post(4, { title: '치킨 반반 나눠 드실 분 (야식)', category: 'MEAL', authorNickname: 'Sora', place: '한빛관 휴게실', nowParticipants: 1, maxParticipants: 2, activityInHours: 8, createdMinutesAgo: 120 }, now),
-    post(5, { title: '보드게임 같이 해요', category: 'HOBBY', authorNickname: '하늘', place: '생활관 세미나실', nowParticipants: 4, maxParticipants: 6, activityInHours: 4 * 24, createdMinutesAgo: 26 * 60 }, now),
+    post(5, { title: '보드게임 같이 해요', category: 'HOBBY', authorNickname: null, authorWithdrawn: true, place: '생활관 세미나실', nowParticipants: 4, maxParticipants: 6, activityInHours: 4 * 24, createdMinutesAgo: 26 * 60 }, now),
     post(6, { title: '휴지 30롤 공구 (마감)', category: 'GROUP_BUY', authorNickname: '수아', priceType: 'SPLIT', amount: 17400, nowParticipants: 6, maxParticipants: 6, status: 'CLOSED', activityInHours: 30, createdMinutesAgo: 50 * 60 }, now),
   ];
 }
@@ -216,6 +219,7 @@ export const matePostHandlers: HttpHandler[] = [
       visibility: 'VISIBLE',
       authorId: ME,
       authorNickname: '테스트',
+      authorWithdrawn: false,
       place: body.place?.trim() || null,
       activityAt: body.activityAt,
       deadlineAt: toServerDateTime(new Date(activity.getTime() - 30 * MINUTE)),

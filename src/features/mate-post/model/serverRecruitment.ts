@@ -18,6 +18,11 @@ function toStatus(value: ServerRecruitment['status']): MateRecruitmentStatus {
   return value ?? 'OPEN';
 }
 
+// 서버 #40에서 추가된 작성자 탈퇴 여부. 생성 타입(gen:api)에 아직 없어 응답 값을 직접 좁혀 읽는다.
+function isAuthorWithdrawn(server: object): boolean {
+  return 'authorWithdrawn' in server && server.authorWithdrawn === true;
+}
+
 /**
  * 서버 모집 글 → 화면 모집 글. 서버 글에는 본문이 없어 content는 빈 글자다.
  * 공동구매 금액: 서버의 amount(FIXED는 1인 금액, SPLIT은 총액)를 estimatedFee로 옮긴다.
@@ -44,6 +49,7 @@ export function toMatePost(server: ServerRecruitment | ServerRecruitmentDetail):
   if (server.amount !== undefined && server.amount !== null) post.estimatedFee = server.amount;
   if (server.priceType) post.priceType = server.priceType;
   if (server.joinable !== undefined) post.joinable = server.joinable;
+  if (isAuthorWithdrawn(server)) post.authorWithdrawn = true;
   return post;
 }
 
