@@ -10,7 +10,9 @@ import { screenHeading } from '@test/screenHeading';
 
 const slow = { timeout: 5000 };
 
-async function openLogin() {
+// Apple 버튼은 iOS 앱에서만 보인다. 기본값은 iOS로 두고, 다른 기기는 테스트에서 바꾼다.
+async function openLogin(platform: 'ios' | 'android' | 'web' = 'ios') {
+  vi.spyOn(runtime, 'platform').mockReturnValue(platform);
   setSessionScenario({ session: 'anonymous' });
   const user = userEvent.setup();
   const view = renderWithProviders({ route: paths.login });
@@ -38,16 +40,9 @@ describe('로그인 화면의 소셜 로그인 버튼', () => {
     expect(router.state.location.pathname).toBe(paths.login);
   });
 
-  it('Android 앱에서는 Apple 버튼이 보이지 않는다', async () => {
-    vi.spyOn(runtime, 'platform').mockReturnValue('android');
-    await openLogin();
+  it.each(['android', 'web'] as const)('%s에서는 Apple 버튼이 보이지 않는다', async (platform) => {
+    await openLogin(platform);
     expect(screen.getByRole('button', { name: '카카오 로그인' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Apple로 등록' })).not.toBeInTheDocument();
-  });
-
-  it('iOS 앱에서는 Apple 버튼이 보인다', async () => {
-    vi.spyOn(runtime, 'platform').mockReturnValue('ios');
-    await openLogin();
-    expect(screen.getByRole('button', { name: 'Apple로 등록' })).toBeInTheDocument();
   });
 });
