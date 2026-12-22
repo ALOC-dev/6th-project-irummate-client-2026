@@ -2,9 +2,9 @@ import type { CSSProperties } from 'react';
 
 import { Avatar, Icon } from '@shared/ui';
 
-import { GLASS_CARD, MatchCard } from './MatchCard';
+import { MatchCard } from './MatchCard';
 import { MatchHeart } from './MatchHeart';
-import { cx, motion } from './parts';
+import { AVATAR_RING, cx, GLASS_CARD, motion } from './parts';
 import { TapIndicator } from './TapIndicator';
 import { useCountUp } from './useCountUp';
 import { useLoopTimeline } from './useTimeline';
@@ -108,7 +108,7 @@ function MatchPerson({ left, sign, shown, liked }: { left: number; sign: -1 | 1;
   return (
     <div className="absolute top-32" style={{ left }}>
       <span className="block" style={{ ...motion('glide'), opacity: shown ? 1 : 0, transform: shown ? 'none' : `translateX(${sign * 24}px)` }}>
-        <Avatar tone={sign < 0 ? 'lavender' : 'blue'} size={56} decorative className="shadow-[0_0_0_2px_var(--color-white)]" />
+        <Avatar tone={sign < 0 ? 'lavender' : 'blue'} size={56} decorative className={AVATAR_RING} />
       </span>
       <div className="absolute -top-[30px] left-1/2 -translate-x-1/2">
         <span

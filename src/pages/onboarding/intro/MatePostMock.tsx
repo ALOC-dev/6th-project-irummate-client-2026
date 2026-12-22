@@ -3,10 +3,7 @@ import type { CSSProperties } from 'react';
 import { MateCategoryIcon, MateIcon } from '@features/mate-post';
 import { Avatar } from '@shared/ui';
 
-import { GLASS_CARD } from './MatchCard';
-import { cx, motion } from './parts';
-
-const RING = 'shadow-[0_0_0_2px_var(--color-white)]';
+import { AVATAR_RING, cx, GLASS_CARD, motion } from './parts';
 
 interface MatePostMockProps {
   style: CSSProperties;
@@ -37,8 +34,8 @@ export function MatePostMock({ style, pressed, joined, counted }: MatePostMockPr
         </p>
       </div>
       <span className="absolute top-[100px] left-3.5 flex">
-        <Avatar tone="lavender" size={22} decorative className={RING} />
-        <Avatar tone="gray" size={22} decorative className={cx('-ml-[7px]', RING)} />
+        <Avatar tone="lavender" size={22} decorative className={AVATAR_RING} />
+        <Avatar tone="gray" size={22} decorative className={cx('-ml-[7px]', AVATAR_RING)} />
         <span className="-ml-[7px]" style={{ ...motion('bounce'), opacity: counted ? 1 : 0, transform: counted ? 'none' : 'scale(0.3)' }}>
           <Avatar tone="blue" size={22} decorative className="shadow-[0_0_0_2px_var(--color-primary)]" />
         </span>

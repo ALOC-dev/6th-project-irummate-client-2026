@@ -3,6 +3,9 @@ import type { CSSProperties } from 'react';
 import { prefersReducedMotion } from './useTimeline';
 
 export const SPRING = 'transition-[transform,opacity] duration-[var(--duration-spring)] motion-reduce:transition-none';
+export const GLASS_CARD = 'bg-surface-card shadow-glass ring-1 ring-inset ring-glass-edge [backdrop-filter:var(--glass-filter)]';
+/** 아바타를 겹칠 때 두르는 흰 테두리 */
+export const AVATAR_RING = 'shadow-[0_0_0_2px_var(--color-white)]';
 export const cx = (...parts: Array<string | false | undefined>) => parts.filter(Boolean).join(' ');
 
 export function Person({ className }: { className?: string }) {

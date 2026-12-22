@@ -2,9 +2,8 @@ import type { CSSProperties } from 'react';
 
 import { Avatar } from '@shared/ui';
 
-import { cx, motion } from './parts';
+import { cx, GLASS_CARD, motion } from './parts';
 
-export const GLASS_CARD = 'bg-surface-card shadow-glass ring-1 ring-inset ring-glass-edge [backdrop-filter:var(--glass-filter)]';
 const GAUGE = 'absolute inset-x-3 bottom-3 h-14 rounded-[16px] bg-linear-to-br from-(--color-blue-450) to-(--color-blue-600)';
 
 interface MatchCardProps {
