@@ -20,7 +20,10 @@ export interface RecruitmentSummary {
   title: string;
   content: string;
   status: MateRecruitmentStatus;
+  /** 작성자 닉네임. 작성자가 탈퇴하면 서버가 비워 보내 빈 글자다. */
   authorNickname: string;
+  /** 작성자가 탈퇴했는지. 서버 authorWithdrawn이 true일 때만 채운다. */
+  authorWithdrawn?: boolean;
   place?: string;
   activityAt: string;
   deadlineAt: string;
@@ -35,6 +38,14 @@ export interface RecruitmentSummary {
   participating: MateParticipation;
   /** 서버가 판단한 참여 가능 여부(내보내진 사람·마감 등). 비우면 인원·상태로만 판단한다. */
   joinable?: boolean;
+}
+
+/** 탈퇴한 작성자 대신 보여 줄 이름 */
+export const WITHDRAWN_AUTHOR_LABEL = '탈퇴한 사용자';
+
+/** 화면에 보여 줄 작성자 이름. 탈퇴한 작성자는 닉네임 대신 고정 문구를 쓴다. */
+export function authorDisplayName(post: Pick<RecruitmentSummary, 'authorNickname' | 'authorWithdrawn'>): string {
+  return post.authorWithdrawn ? WITHDRAWN_AUTHOR_LABEL : post.authorNickname;
 }
 
 export interface MatePost extends RecruitmentSummary {

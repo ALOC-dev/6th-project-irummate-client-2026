@@ -30,6 +30,16 @@ describe('toMatePost', () => {
     });
   });
 
+  it('작성자가 탈퇴한 글은 탈퇴 표시를 남기고 비어 온 닉네임은 빈 글자로 둔다', () => {
+    const withdrawn = { ...base, authorNickname: undefined, authorWithdrawn: true };
+    expect(toMatePost(withdrawn)).toMatchObject({ authorNickname: '', authorWithdrawn: true });
+  });
+
+  it('탈퇴 여부가 false거나 없으면 탈퇴 표시를 두지 않는다', () => {
+    expect(toMatePost({ ...base, authorWithdrawn: false } as ServerRecruitment)).not.toHaveProperty('authorWithdrawn');
+    expect(toMatePost(base)).not.toHaveProperty('authorWithdrawn');
+  });
+
   it.each([
     ['MINE', 'MINE'],
     ['JOINED', 'JOINED'],

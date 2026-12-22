@@ -4,7 +4,7 @@ import { Avatar, BottomSheet, Button, MetaLine } from '@shared/ui';
 
 import { estimateFeePerPerson } from '../model/estimateFeePerPerson';
 import { formatCreatedAt, formatShortDateTime } from '../model/formatDateTime';
-import type { MatePost } from '../model/types';
+import { authorDisplayName, type MatePost } from '../model/types';
 import { MateIcon } from './MateIcon';
 
 interface MatePostSheetProps {
@@ -31,6 +31,7 @@ export function MatePostSheet({ post, joining = false, onClose, onBookmark, onJo
   const isGroupBuy = post.category === 'GROUP_BUY';
   const isMine = post.participating === 'MINE';
   const joined = post.participating === 'JOINED';
+  const authorName = authorDisplayName(post);
   // 서버가 참여할 수 없다고 하면(내보내진 사람·마감 등) 인원이 남아도 끝난 모집으로 본다.
   const isFull = post.full || post.nowParticipants >= post.maxParticipants || post.joinable === false;
   const feePerPerson = estimateFeePerPerson(post);
@@ -50,9 +51,9 @@ export function MatePostSheet({ post, joining = false, onClose, onBookmark, onJo
     >
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2.5">
-          <Avatar name={post.authorNickname} size={36} decorative />
+          <Avatar name={authorName} size={36} decorative />
           <div className="min-w-0 flex-1">
-            <p className="m-0 text-body-sm font-bold text-fg-strong">{post.authorNickname}</p>
+            <p className={['m-0 text-body-sm font-bold', post.authorWithdrawn ? 'text-fg-muted' : 'text-fg-strong'].join(' ')}>{authorName}</p>
             <MetaLine items={['모집자', formatCreatedAt(post.createdAt)]} className="text-caption text-fg-muted" />
           </div>
           <button
