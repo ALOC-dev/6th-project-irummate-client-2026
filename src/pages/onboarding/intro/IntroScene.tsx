@@ -20,7 +20,7 @@ export function IntroScene({ scene, active, locked = false, className }: IntroSc
   return (
     <div
       aria-hidden="true"
-      className={['relative mx-auto grid h-[264px] w-full max-w-[320px] place-items-center', className].filter(Boolean).join(' ')}
+      className={['relative mx-auto grid h-[340px] w-full max-w-[320px] place-items-center', className].filter(Boolean).join(' ')}
     >
       {scene === 'logo' ? <SchoolLogo active={active} className="w-[232px]" /> : null}
       {scene === 'match' ? <MatchScene active={active} /> : null}
