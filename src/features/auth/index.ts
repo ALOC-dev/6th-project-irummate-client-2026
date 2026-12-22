@@ -28,3 +28,6 @@ export { useWithdraw } from './hooks/useWithdraw';
 export type { Withdraw } from './hooks/useWithdraw';
 export { KakaoLoginButton } from './components/KakaoLoginButton';
 export type { KakaoLoginButtonProps } from './components/KakaoLoginButton';
+export { AppleLoginButton } from './components/AppleLoginButton';
+export type { AppleLoginButtonProps } from './components/AppleLoginButton';
+export { canUseAppleLogin } from './model/appleLogin';
