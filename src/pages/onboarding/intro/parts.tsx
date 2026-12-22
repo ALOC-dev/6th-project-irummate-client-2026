@@ -1,3 +1,7 @@
+import type { CSSProperties } from 'react';
+
+import { prefersReducedMotion } from './useTimeline';
+
 export const SPRING = 'transition-[transform,opacity] duration-[var(--duration-spring)] motion-reduce:transition-none';
 export const cx = (...parts: Array<string | false | undefined>) => parts.filter(Boolean).join(' ');
 
@@ -10,3 +14,21 @@ export function Person({ className }: { className?: string }) {
   );
 }
 
+
+const EASE = {
+  glide: 'var(--ease-irum-glide)',
+  bounce: 'var(--ease-irum-bounce)',
+  out: 'var(--ease-irum-out)',
+  exit: 'var(--ease-irum-exit)',
+} as const;
+
+/** transform·opacity 전환 스타일. 움직임 줄이기 설정이면 전환 없이 바로 바뀐다. */
+export function motion(ease: keyof typeof EASE, duration = 'var(--duration-spring)', delay = 0): CSSProperties {
+  if (prefersReducedMotion()) return { transitionProperty: 'none' };
+  return {
+    transitionProperty: 'transform, opacity',
+    transitionTimingFunction: EASE[ease],
+    transitionDuration: duration,
+    transitionDelay: delay ? `${delay}ms` : undefined,
+  };
+}

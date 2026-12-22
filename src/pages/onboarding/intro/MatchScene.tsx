@@ -1,125 +1,124 @@
-import { useEffect, useId, useState, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 
-import { cx, SPRING } from './parts';
-import { prefersReducedMotion, useTimeline } from './useTimeline';
+import { Avatar, Icon } from '@shared/ui';
 
-const MATCH_DELAYS = [520, 560, 900] as const;
-const TARGET = 92;
-const HEART = 'M60 98s-24-14.6-30.6-29.7C24.8 57.4 31.6 45 43.6 45c6.6 0 11.4 3.5 16.4 9.5 5-6 9.8-9.5 16.4-9.5 12 0 18.8 12.4 14.2 23.3C84 83.4 60 98 60 98Z';
-const HEART_TOP = 45;
-const HEART_BOTTOM = 98;
+import { GLASS_CARD, MatchCard } from './MatchCard';
+import { MatchHeart } from './MatchHeart';
+import { cx, motion } from './parts';
+import { TapIndicator } from './TapIndicator';
+import { useCountUp } from './useCountUp';
+import { useLoopTimeline } from './useTimeline';
+
+const STEP = {
+  chip: 0, cards: 1, dotIn: 2, press: 3, tap: 4, release: 5, gauge: 6, dotOut: 7, exit: 8,
+  pair: 9, likeA: 10, fillHalf: 11, likeB: 12, fillFull: 13, bump: 14, settle: 15, result: 16, fade: 17,
+} as const;
+const TIMES = [100, 250, 1200, 1630, 1700, 1930, 2000, 2150, 3700, 3950, 4550, 4600, 5350, 5400, 6400, 6560, 6600, 8850] as const;
+const LOOP_MS = 9200;
+const PERCENT = 88;
+const TAP = { enter: STEP.dotIn, press: STEP.press, tap: STEP.tap, release: STEP.release, leave: STEP.dotOut };
 
 export function MatchScene({ active }: { active: boolean }) {
-  const id = useId().replace(/:/g, '');
-  const step = useTimeline(active, MATCH_DELAYS);
-  const percent = useCountUp(step >= 3 ? TARGET : 0, 1400);
-  const level = HEART_BOTTOM - ((HEART_BOTTOM - HEART_TOP + 6) * percent) / 100;
+  const { step, cycle } = useLoopTimeline(active, TIMES, LOOP_MS, STEP.result);
+  return <MatchStage key={cycle} step={step} />;
+}
 
-  const person = (side: 'left' | 'right'): CSSProperties => {
-    const sign = side === 'left' ? -1 : 1;
-    return {
-      transform: step >= 0 ? 'translateX(0)' : `translateX(${sign * 46}px)`,
-      opacity: step >= 0 ? 1 : 0,
-    };
+function MatchStage({ step }: { step: number }) {
+  const at = (name: keyof typeof STEP) => step >= STEP[name];
+  const gauge = useCountUp(at('gauge') ? PERCENT : 0, 1000);
+  const result = useCountUp(at('result') ? PERCENT : 0, 900);
+  const gone = at('exit');
+
+  const side = (sign: -1 | 1): CSSProperties => {
+    if (gone) return { ...motion('exit', 'var(--duration-slow)'), opacity: 0, transform: `translate(${sign * 40}px, 10px) rotate(${sign * 14}deg)` };
+    if (at('cards')) return { ...motion('glide', undefined, sign > 0 ? 70 : 0), opacity: 1, transform: `rotate(${sign * 9}deg)` };
+    return { opacity: 0, transform: `translate(${-sign * 30}px, 20px)` };
   };
-  const arm = (side: 'left' | 'right'): CSSProperties => ({
-    transform: step >= 1 ? 'rotate(0deg) scaleX(1)' : `rotate(${side === 'left' ? 34 : -34}deg) scaleX(0.35)`,
-    opacity: step >= 1 ? 1 : 0,
-    transformOrigin: side === 'left' ? '66px 60px' : '134px 60px',
-    transformBox: 'view-box',
-  });
+  const main: CSSProperties = gone
+    ? { ...motion('exit', 'var(--duration-slow)', 100), opacity: 0, transform: 'scale(0.86)' }
+    : at('tap') && !at('release')
+      ? { ...motion('out', 'var(--duration-base)', 50), opacity: 1, transform: 'scale(1.06)' }
+      : { ...motion('bounce', undefined, at('release') ? 0 : 150), opacity: at('cards') ? 1 : 0, transform: at('cards') ? 'scale(1)' : 'translateY(24px) scale(0.9)' };
+  const heartScale = !at('pair') ? 0.75 : at('bump') && !at('settle') ? 1.12 : 1;
+  const level = at('fillFull') ? 38 : at('fillHalf') ? 70 : 98;
 
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center">
-      <div
-        className={cx('relative ease-irum-bounce', SPRING)}
-        style={{ transform: step >= 3 ? 'translateY(0) scale(1)' : 'translateY(16px) scale(0.7)', opacity: step >= 3 ? 1 : 0 }}
-      >
-        <svg viewBox="0 0 120 110" className="h-[112px] w-[122px] overflow-visible">
-          <defs>
-            <clipPath id={`${id}-heart`}>
-              <path d={HEART} />
-            </clipPath>
-            <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" style={{ stopColor: 'var(--color-blue-400)' }} />
-              <stop offset="1" style={{ stopColor: 'var(--color-primary-strong)' }} />
-            </linearGradient>
-          </defs>
-          <path
-            style={{ fill: 'var(--color-blue-100)' }}
-            d="M54.6 6.4a8.6 8.6 0 0 1 10.8 0l46 37.6c3.2 2.6 1.4 7.8-2.7 7.8H102v46.4c0 5.3-4.3 9.6-9.6 9.6H27.6c-5.3 0-9.6-4.3-9.6-9.6V51.8h-6.7c-4.1 0-5.9-5.2-2.7-7.8l46-37.6Z"
-          />
-          <path d={HEART} style={{ fill: 'var(--color-white)' }} />
-          <g clipPath={`url(#${id}-heart)`}>
-            <g style={{ transform: `translateY(${level}px)` }}>
-              <g className="animate-irum-wave motion-reduce:animate-none">
-                <path
-                  fill={`url(#${id}-fill)`}
-                  d="M0 3c7.5 0 7.5-6 15-6s7.5 6 15 6c7.5 0 7.5-6 15-6s7.5 6 15 6c7.5 0 7.5-6 15-6s7.5 6 15 6c7.5 0 7.5-6 15-6s7.5 6 15 6c7.5 0 7.5-6 15-6s7.5 6 15 6c7.5 0 7.5-6 15-6s7.5 6 15 6c7.5 0 7.5-6 15-6s7.5 6 15 6c7.5 0 7.5-6 15-6s7.5 6 15 6V80H0Z"
-                />
-              </g>
-            </g>
-          </g>
-        </svg>
+    <div
+      className="relative h-[340px] w-[320px] shrink-0 text-left"
+      style={{ ...motion('exit', 'var(--duration-slow)'), opacity: at('fade') ? 0 : 1 }}
+    >
+      <span className="absolute top-20 left-10 h-[190px] w-60 rounded-pill bg-primary/22 blur-[34px]" />
+      <span className="absolute top-10 left-[150px] h-[110px] w-30 rounded-pill bg-(--color-blue-400)/18 blur-[34px]" />
+      <div className="absolute top-3.5 left-1/2 -translate-x-1/2">
+        <span
+          className="flex h-7 items-center rounded-pill bg-(--color-white) px-3 text-[12.5px] font-bold whitespace-nowrap text-fg-strong shadow-glass"
+          style={{
+            ...motion(gone ? 'exit' : 'bounce', gone ? 'var(--duration-exit)' : undefined),
+            opacity: at('chip') && !gone ? 1 : 0,
+            transform: gone ? 'translateY(-6px)' : at('chip') ? 'none' : 'translateY(-8px) scale(0.9)',
+          }}
+        >
+          오늘의 추천 3명 도착
+        </span>
       </div>
-      <p
-        className={cx('mt-1 flex items-baseline gap-1.5 ease-irum-glide', SPRING)}
-        style={{ transform: step >= 3 ? 'translateY(0)' : 'translateY(8px)', opacity: step >= 3 ? 1 : 0 }}
-      >
-        <span className="text-body-sm font-medium text-fg-muted">생활 궁합</span>
-        <span className="min-w-[3ch] text-title-3 font-semibold tabular-nums text-fg-brand">{percent}%</span>
-      </p>
-      <svg viewBox="0 0 200 112" className="mt-2 h-[104px] w-[186px] overflow-visible">
-        <g className={cx('ease-irum-glide', SPRING)} style={person('left')}>
-          <circle cx="52" cy="26" r="15" style={{ fill: 'var(--color-primary)' }} />
-          <path d="M24 112V78c0-15.5 12.5-28 28-28s28 12.5 28 28v34Z" style={{ fill: 'var(--color-primary)' }} />
-        </g>
-        <g className={cx('ease-irum-glide', SPRING)} style={person('right')}>
-          <circle cx="148" cy="26" r="15" style={{ fill: 'var(--color-blue-400)' }} />
-          <path d="M120 112V78c0-15.5 12.5-28 28-28s28 12.5 28 28v34Z" style={{ fill: 'var(--color-blue-400)' }} />
-        </g>
-        <g className={step >= 2 ? 'animate-irum-shake motion-reduce:animate-none' : undefined} style={{ transformBox: 'view-box', transformOrigin: '100px 72px' }}>
-          <g className="transition-[transform,opacity] duration-[var(--duration-spring)] ease-irum-bounce motion-reduce:transition-none" style={arm('left')}>
-            <rect x="60" y="54" width="44" height="13" rx="6.5" transform="rotate(14 66 60)" style={{ fill: 'var(--color-primary)' }} />
-          </g>
-          <g className="transition-[transform,opacity] duration-[var(--duration-spring)] ease-irum-bounce motion-reduce:transition-none" style={arm('right')}>
-            <rect x="96" y="54" width="44" height="13" rx="6.5" transform="rotate(-14 134 60)" style={{ fill: 'var(--color-blue-400)' }} />
-          </g>
-          <ellipse
-            cx="100"
-            cy="72"
-            rx="11"
-            ry="9"
-            className="transition-opacity duration-300"
-            style={{ fill: 'var(--color-primary-strong)', opacity: step >= 1 ? 1 : 0, transitionDelay: step >= 1 ? '380ms' : '0ms' }}
+      <MatchCard x={14} z={1} style={side(-1)} />
+      <MatchCard x={156} z={1} style={side(1)} />
+      <MatchCard
+        x={85}
+        z={2}
+        main
+        revealed={at('tap')}
+        percent={gauge}
+        style={main}
+        barStyle={{ ...motion('glide', '1000ms'), transform: `scaleX(${at('gauge') ? PERCENT / 100 : 0})` }}
+      />
+      <div className="absolute inset-0" style={{ ...motion('out', 'var(--duration-slow)'), opacity: at('pair') ? 1 : 0 }}>
+        <MatchPerson left={22} sign={-1} shown={at('pair')} liked={at('likeA')} />
+        <MatchPerson left={242} sign={1} shown={at('pair')} liked={at('likeB')} />
+        <div
+          className="absolute top-[78px] left-[94px] h-[121px] w-[132px]"
+          style={{
+            ...motion(heartScale > 1 ? 'out' : 'bounce', heartScale > 1 ? 'var(--duration-fast)' : undefined, at('pair') && !at('likeA') ? 150 : 0),
+            opacity: at('pair') ? 1 : 0,
+            transform: `scale(${heartScale})`,
+          }}
+        >
+          <MatchHeart
+            levelStyle={{
+              ...motion(at('fillFull') ? 'glide' : 'out', at('fillFull') ? '1000ms' : '800ms'),
+              transform: `translateY(${level}px)`,
+            }}
           />
-        </g>
-      </svg>
+        </div>
+        <div
+          className={cx('absolute top-[272px] left-[46px] flex h-[42px] w-[228px] items-center justify-center gap-[7px] rounded-pill text-[13.5px] font-bold', GLASS_CARD)}
+          style={{ ...motion('bounce'), opacity: at('result') ? 1 : 0, transform: at('result') ? 'none' : 'translateY(12px) scale(0.9)' }}
+        >
+          매칭되었어요
+          <span className="font-semibold text-fg-muted">생활 궁합</span>
+          <b className="text-fg-brand tabular-nums">{result}%</b>
+        </div>
+      </div>
+      <TapIndicator x={160} y={156} step={step} at={TAP} />
     </div>
   );
 }
 
-function useCountUp(target: number, duration: number): number {
-  const [value, setValue] = useState(0);
-  useEffect(() => {
-    if (target === 0) {
-      setValue(0);
-      return undefined;
-    }
-    if (prefersReducedMotion() || typeof window.requestAnimationFrame !== 'function') {
-      setValue(target);
-      return undefined;
-    }
-    let raf = 0;
-    let start: number | null = null;
-    const tick = (now: number) => {
-      start ??= now;
-      const t = Math.min(1, (now - start) / duration);
-      setValue(Math.round(target * (1 - (1 - t) ** 3)));
-      if (t < 1) raf = window.requestAnimationFrame(tick);
-    };
-    raf = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(raf);
-  }, [target, duration]);
-  return value;
+function MatchPerson({ left, sign, shown, liked }: { left: number; sign: -1 | 1; shown: boolean; liked: boolean }) {
+  return (
+    <div className="absolute top-32" style={{ left }}>
+      <span className="block" style={{ ...motion('glide'), opacity: shown ? 1 : 0, transform: shown ? 'none' : `translateX(${sign * 24}px)` }}>
+        <Avatar tone={sign < 0 ? 'lavender' : 'blue'} size={56} decorative className="shadow-[0_0_0_2px_var(--color-white)]" />
+      </span>
+      <div className="absolute -top-[30px] left-1/2 -translate-x-1/2">
+        <span
+          className="flex h-6 items-center gap-1 rounded-pill bg-primary px-[9px] text-[11.5px] font-bold whitespace-nowrap text-fg-on-brand shadow-brand"
+          style={{ ...motion('bounce'), opacity: liked ? 1 : 0, transform: liked ? 'none' : 'scale(0.5)' }}
+        >
+          <Icon name="heart" className="size-3" />
+          좋아요
+        </span>
+      </div>
+    </div>
+  );
 }
