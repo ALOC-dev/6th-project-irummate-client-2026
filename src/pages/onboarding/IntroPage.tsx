@@ -11,6 +11,7 @@ const SLIDES: ReadonlyArray<{ scene: IntroSceneName; title: string; body: string
   { scene: 'logo', title: '생활관 생활, 같이하면 더 편하니까', body: '룸메이트도, 밥 친구도 여기서 찾아요' },
   { scene: 'match', title: '나와 잘 맞는 룸메이트', body: '생활 패턴 설문으로 잘 맞는 사람을 추천해요' },
   { scene: 'chat', title: '바로 이어지는 채팅', body: '매칭되면 1:1 채팅으로 이야기를 나눠요' },
+  { scene: 'mate', title: '함께하는 생활관 매이트', body: '밥 약속부터 공동구매까지 함께할 사람을 모아요' },
   { scene: 'lock', title: '믿을 수 있는 룸메이트 매칭', body: '생활관 인증을 마치면 인증된 사람끼리 매칭돼요' },
 ];
 

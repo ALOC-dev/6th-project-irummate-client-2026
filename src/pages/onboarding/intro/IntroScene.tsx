@@ -2,9 +2,10 @@ import { SchoolLogo } from '@shared/ui';
 
 import { ChatScene } from './ChatScene';
 import { LockScene } from './LockScene';
+import { MateScene } from './MateScene';
 import { MatchScene } from './MatchScene';
 
-export type IntroSceneName = 'logo' | 'match' | 'chat' | 'lock';
+export type IntroSceneName = 'logo' | 'match' | 'chat' | 'mate' | 'lock';
 
 export interface IntroSceneProps {
   scene: IntroSceneName;
@@ -25,6 +26,7 @@ export function IntroScene({ scene, active, locked = false, className }: IntroSc
       {scene === 'logo' ? <SchoolLogo active={active} className="w-[232px]" /> : null}
       {scene === 'match' ? <MatchScene active={active} /> : null}
       {scene === 'chat' ? <ChatScene active={active} /> : null}
+      {scene === 'mate' ? <MateScene active={active} /> : null}
       {scene === 'lock' ? <LockScene active={active} locked={locked} /> : null}
     </div>
   );

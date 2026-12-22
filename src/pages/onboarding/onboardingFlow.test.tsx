@@ -63,13 +63,13 @@ describe('가입 흐름', () => {
   it('소개: 다음으로 한 장씩 넘기고, 마지막 장에서는 건너뛰기가 사라지고 시작하기가 나온다', async () => {
     const { user } = startAt('intro');
     await expectScreen('ON-03');
-    expect(screen.getByText('서비스 소개 4장 중 1번째')).toBeInTheDocument();
+    expect(screen.getByText('서비스 소개 5장 중 1번째')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '다음' }));
-    expect(screen.getByText('서비스 소개 4장 중 2번째')).toBeInTheDocument();
+    expect(screen.getByText('서비스 소개 5장 중 2번째')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '건너뛰기' }));
-    expect(screen.getByText('서비스 소개 4장 중 4번째')).toBeInTheDocument();
+    expect(screen.getByText('서비스 소개 5장 중 5번째')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '건너뛰기' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '시작하기' })).toBeEnabled();
   });
