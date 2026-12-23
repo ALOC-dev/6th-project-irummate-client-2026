@@ -56,7 +56,8 @@ describe('useSubmitProof', () => {
     ]);
     expect(onSubmitted).toHaveBeenCalledTimes(1);
     expect(result.current.errorMessage).toBeNull();
-    expect(getSessionScenario()).toEqual({ session: 'pending' });
+    // 가입 중이면 다음은 닉네임 단계다(서버에는 심사 중으로 기록됨).
+    expect(getSessionScenario()).toEqual({ session: 'onboarding', stage: 'nickname' });
   });
 
   it('허용되지 않는 사진은 통신 없이 문구를 보인다', async () => {

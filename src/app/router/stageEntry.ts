@@ -22,17 +22,16 @@ const STAGE_ENTRY: Record<OnboardingStage, string> = {
 // 가입 화면(OnboardingGate 안쪽) 중 단계별로 열 수 있는 것. 빈 목록이면 가입 화면을 하나도 열 수 없다.
 // 이미 끝낸 단계로 되돌아가거나 다음 단계로 건너뛰는 것을 막는다. 예외는 아래와 같다.
 // - 기본 정보 단계의 소개 다시 보기
-// - 인증 단계에서 기본 정보로 돌아가 고치기(ADR 0011 결정 6). 심사 중(pending)이 되면 막힌다.
-// - 닉네임·인증 단계에서 닉네임·기본 정보로 돌아가 고치기(가입을 마치기 전까지).
+// - 인증 단계에서 기본 정보로 돌아가 고치기(ADR 0011 결정 6). 인증을 요청하거나 건너뛰면 막힌다.
 // - 인증을 건너뛰었거나 반려·만료된 사용자가 매칭에서 인증 화면 열기
+// 닉네임은 마지막 단계이고 한 번 정하면 바꿀 수 없어, 닉네임 단계에서는 앞 단계로 돌아가지 않는다.
 const STAGE_ONBOARDING_PATHS: Record<OnboardingStage, readonly string[]> = {
   login: [],
   terms: [paths.onboarding.terms],
   intro: [paths.onboarding.intro],
   profile: [paths.onboarding.profile, paths.onboarding.intro],
-  // 가입 단계 동안은 앞 단계로 돌아가 고칠 수 있다(닉네임 → 기본 정보, 인증 → 닉네임·기본 정보).
-  nickname: [paths.onboarding.nickname, paths.onboarding.profile],
-  certification: [paths.onboarding.certification, paths.onboarding.nickname, paths.onboarding.profile],
+  certification: [paths.onboarding.certification, paths.onboarding.profile],
+  nickname: [paths.onboarding.nickname],
   pending: [],
   uncertified: [paths.onboarding.certification],
   certified: [],

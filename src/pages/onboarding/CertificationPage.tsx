@@ -20,8 +20,8 @@ import { useQueryOverlay } from '../useQueryOverlay';
 
 const SUBMITTED_MESSAGE = '인증 요청을 보냈어요. 끝나면 알려드릴게요';
 
-// ON-05 기숙사 인증(3/3). 예시 시트는 ?example=1이고, 이 기기에서 처음 들어오면 자동으로 연다.
-// 요청이 끝나면 토스트를 보인 뒤 단계를 다시 판정한다(심사 중 → 홈).
+// ON-05 기숙사 인증(2/2). 예시 시트는 ?example=1이고, 이 기기에서 처음 들어오면 자동으로 연다.
+// 요청이 끝나면 토스트를 보인 뒤 단계를 다시 판정한다(가입 중이면 닉네임, 가입을 마쳤으면 심사 중 → 홈).
 // 가입 중에는 건너뛸 수 있다(안내 시트는 ?skip=1). 가입을 마친 뒤 매칭에서 다시 열면 단계 표시·건너뛰기 없이 인증만 한다.
 export default function CertificationPage() {
   const navigate = useNavigate();
@@ -73,7 +73,7 @@ export default function CertificationPage() {
   return (
     <>
       <StepFormLayout
-        {...(signingUp ? { step: { current: 3, total: 3 } } : {})}
+        {...(signingUp ? { step: { current: 2, total: 2 } } : {})}
         eyebrow="기숙사 인증"
         title="합격 화면을 올려주세요"
         description={
@@ -83,8 +83,8 @@ export default function CertificationPage() {
             기숙사 합격 화면을 캡처해 주세요
           </>
         }
-        onBack={signingUp ? () => void navigate(paths.onboarding.nickname) : backToMatch}
-        backLabel={signingUp ? '닉네임 고치기' : '뒤로'}
+        onBack={signingUp ? () => void navigate(paths.onboarding.profile) : backToMatch}
+        backLabel={signingUp ? '기본 정보 고치기' : '뒤로'}
         footer={
           <div className="flex gap-2">
             {signingUp ? (

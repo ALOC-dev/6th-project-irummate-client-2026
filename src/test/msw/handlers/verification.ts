@@ -17,6 +17,7 @@ function authorized(request: Request): boolean {
 function currentStatus(): 'NONE' | 'PENDING' | 'APPROVED' {
   const scenario = getSessionScenario();
   if (scenario.session === 'pending') return 'PENDING';
+  if (scenario.session === 'onboarding' && scenario.stage === 'nickname') return 'PENDING';
   if (scenario.session === 'certified') return 'APPROVED';
   return 'NONE';
 }
@@ -41,11 +42,12 @@ export const verificationHandlers: HttpHandler[] = [
   // 가짜 저장소: 올린 파일을 받기만 한다.
   http.put(MSW_UPLOAD_URL, () => new HttpResponse(null, { status: 200 })),
 
-  // 요청하면 심사 중 단계로 넘긴다(가짜 서버에 기록된 것처럼).
+  // 요청하면 심사 중으로 기록한다(가짜 서버에 기록된 것처럼). 가입 중이면 다음은 닉네임 단계다.
   http.post('*/api/certifications', ({ request }) => {
     if (!authorized(request)) return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
     if (currentStatus() !== 'NONE') return fail(409, 'CERTIFICATION_ALREADY_EXISTS', '이미 인증 요청이 존재합니다.');
-    setSessionScenario({ session: 'pending' });
+    const scenario = getSessionScenario();
+    setSessionScenario(scenario.session === 'onboarding' ? { session: 'onboarding', stage: 'nickname' } : { session: 'pending' });
     return ok({ certificationStatus: 'PENDING', imageKey: MSW_IMAGE_KEY, adminComment: null }, 201);
   }),
 ];

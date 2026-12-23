@@ -34,17 +34,14 @@ function createProgressMark(keyPrefix: string) {
 // 소개 화면을 끝냄
 export const introProgress = createProgressMark('irummate.introCompleted.');
 
-// 닉네임 화면을 끝냄
-export const nicknameProgress = createProgressMark('irummate.nicknameCompleted.');
-
 // 기숙사 인증을 건너뜀. 서버는 건너뛴 사용자와 아직 인증 화면을 못 본 사용자를 구분하지 못한다(둘 다 NONE).
-// 화면 순서를 정하는 값일 뿐이고 이용 권한이 아니다.
+// 화면 순서를 정하는 값일 뿐이고 이용 권한이 아니다. 닉네임을 정한 뒤에는 단계 판정에 쓰이지 않는다.
+// 닉네임 완료는 서버의 닉네임 값(null이면 미완료)으로 판정해 기기에 남기지 않는다.
 export const certificationSkipProgress = createProgressMark('irummate.certificationSkipped.');
 
 export function readOnboardingProgress(userId: string): OnboardingProgress {
   return {
     introCompleted: introProgress.isCompleted(userId),
-    nicknameCompleted: nicknameProgress.isCompleted(userId),
     certificationSkipped: certificationSkipProgress.isCompleted(userId),
   };
 }

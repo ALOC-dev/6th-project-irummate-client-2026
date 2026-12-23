@@ -12,7 +12,8 @@ export type CertificationStatus = 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED' |
 
 export interface AuthStatusUser {
   id: string;
-  nickname: string;
+  // 아직 정하지 않았으면 null. 서버는 가입 때 닉네임을 비워 두고, 닉네임 화면에서 한 번만 정한다.
+  nickname: string | null;
   // 알 수 없는 값은 null. 판정 함수가 로그인 단계로 보낸다.
   role: UserRole | null;
   status: UserStatus | null;
@@ -42,7 +43,7 @@ export function readAuthStatus(raw: unknown): AuthStatusUser | null {
 
   return {
     id: user.id,
-    nickname: typeof user.nickname === 'string' ? user.nickname : '',
+    nickname: typeof user.nickname === 'string' ? user.nickname : null,
     role: pick(ROLES, user.role),
     status: pick(STATUSES, user.status),
     certificationStatus: pick(CERTIFICATION_STATUSES, user.certificationStatus) ?? 'NONE',

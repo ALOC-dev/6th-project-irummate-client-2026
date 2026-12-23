@@ -23,7 +23,7 @@ beforeEach(() => {
 });
 
 describe('기숙사 인증 건너뛰기', () => {
-  it('안내를 본 뒤 홈으로 가고, 뒤로가기나 다시 열기로 인증 화면이 나오지 않는다', async () => {
+  it('안내를 본 뒤 닉네임을 정하면 홈으로 가고, 뒤로가기나 다시 열기로 가입 화면이 나오지 않는다', async () => {
     setSessionScenario({ session: 'onboarding', stage: 'certification' });
     const user = userEvent.setup();
     const { router, unmount } = renderWithProviders({ route: paths.entry });
@@ -35,6 +35,14 @@ describe('기숙사 인증 건너뛰기', () => {
     expect(sheet).toHaveTextContent('매칭을 이용하려면 기숙사 인증이 필요해요. 매칭 탭에서 원할 때 인증할 수 있어요.');
     expect(router.state.location.pathname).toBe(paths.onboarding.certification);
     await user.click(within(sheet).getByRole('button', { name: '나중에 인증하기' }));
+
+    // 건너뛰어도 닉네임은 정해야 한다. 닉네임 화면에서 뒤로 가도 인증 화면은 열리지 않는다.
+    await expectScreen('ON-06');
+    await act(() => router.navigate(-1));
+    expect(router.state.location.pathname).toBe(paths.onboarding.nickname);
+    await user.type(screen.getByRole('textbox', { name: '닉네임' }), '이룸');
+    await user.click(screen.getByRole('button', { name: '다음' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '좋아요' }));
 
     await expectScreen('HM-01');
     await act(() => router.navigate(-1));

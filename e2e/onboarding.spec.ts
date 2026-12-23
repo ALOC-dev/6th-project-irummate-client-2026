@@ -4,7 +4,7 @@ import { screenHeading } from '../src/test/screenHeading';
 
 // 가입 완료 → 홈 (웹 빌드 + MSW). 카카오 로그인은 login.spec.ts에서 보고, 여기는 약관 단계부터 시작한다.
 // 가짜 서버의 기록은 새로 고침하면 처음으로 돌아가므로, 처음 한 번만 주소로 열고 끝까지 화면 안에서 옮겨 간다.
-test('약관 → 소개 → 기본 정보 → 닉네임 → 기숙사 인증 → 홈, 뒤로가기로 가입 화면에 돌아가지 않음', async ({ page }) => {
+test('약관 → 소개 → 기본 정보 → 기숙사 인증 → 닉네임 → 홈, 뒤로가기로 가입 화면에 돌아가지 않음', async ({ page }) => {
   // 화면 6개를 차례로 거치는 긴 흐름이라 전체를 함께 돌리면 기본 30초를 넘길 수 있다.
   test.slow();
   const heading = (screenId: string) => page.getByRole('heading', { name: screenHeading(screenId) });
@@ -29,11 +29,6 @@ test('약관 → 소개 → 기본 정보 → 닉네임 → 기숙사 인증 →
   await page.getByLabel('학과').selectOption('컴퓨터과학부');
   await page.getByRole('button', { name: '다음' }).click();
 
-  await expect(heading('ON-06')).toBeVisible();
-  await page.getByRole('textbox', { name: '닉네임' }).fill('새이름');
-  await page.getByRole('button', { name: '다음' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: '좋아요' }).click();
-
   await expect(heading('ON-05')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: '확인했어요' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
@@ -45,13 +40,18 @@ test('약관 → 소개 → 기본 정보 → 닉네임 → 기숙사 인증 →
   await page.getByRole('button', { name: '인증 요청 보내기' }).click();
 
   await expect(page.getByText('인증 요청을 보냈어요. 끝나면 알려드릴게요')).toBeVisible();
+
+  await expect(heading('ON-06')).toBeVisible();
+  await page.getByRole('textbox', { name: '닉네임' }).fill('새이름');
+  await page.getByRole('button', { name: '다음' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '좋아요' }).click();
   await expect(page).toHaveURL(/\/home$/);
 
   await page.goBack();
   await expect(page).not.toHaveURL(/\/onboarding\//);
 });
 
-test('기숙사 인증을 건너뛰면 안내 → 홈, 매칭은 인증 안내, 뒤로가기로 가입 화면에 돌아가지 않음', async ({ page }) => {
+test('기숙사 인증을 건너뛰면 안내 → 닉네임 → 홈, 매칭은 인증 안내, 뒤로가기로 가입 화면에 돌아가지 않음', async ({ page }) => {
   await page.goto('/?session=onboarding&stage=certification');
   await page.getByRole('dialog').getByRole('button', { name: '확인했어요' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
@@ -59,6 +59,10 @@ test('기숙사 인증을 건너뛰면 안내 → 홈, 매칭은 인증 안내, 
   await page.getByRole('button', { name: '건너뛰기' }).click();
   await expect(page.getByRole('dialog')).toContainText('매칭 탭에서 원할 때 인증할 수 있어요');
   await page.getByRole('dialog').getByRole('button', { name: '나중에 인증하기' }).click();
+  await expect(page.getByRole('heading', { name: screenHeading('ON-06') })).toBeVisible();
+  await page.getByRole('textbox', { name: '닉네임' }).fill('이룸');
+  await page.getByRole('button', { name: '다음' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '좋아요' }).click();
   await expect(page).toHaveURL(/\/home$/);
 
   await page.getByRole('navigation').getByText('매칭', { exact: true }).click();

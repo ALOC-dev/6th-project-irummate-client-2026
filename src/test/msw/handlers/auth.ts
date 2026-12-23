@@ -3,28 +3,28 @@ import { http } from 'msw';
 import { mswAccessToken, serverUserBase } from '../fixtures/session';
 import { getSessionScenario, setSessionScenario, type SessionScenario } from '../scenarios/session';
 import { fail, ok } from './envelope';
+import { currentMswNickname } from './profile';
 
 // 시나리오 → 서버 user 필드. 단계는 클라이언트의 판정 함수가 이 값으로 정한다.
 // 약관 동의는 인증 상태 응답에 없고, 서버 동의 기록(handlers/terms.ts)이 시나리오에 맞게 준다(ADR 0009).
-// 소개 완료 표시는 서버가 모르는 기기 값이라 시나리오가 따로 채운다(scenarios/session.ts).
+// 소개 완료·인증 건너뜀 표시는 서버가 모르는 기기 값이라 시나리오가 따로 채운다(scenarios/session.ts).
+// 닉네임은 가입 중에는 null이고, 가입을 마친 사용자는 정한 닉네임을 준다(handlers/profile.ts).
 function serverUser(scenario: Exclude<SessionScenario, { session: 'anonymous' }>) {
-  if (scenario.session === 'certified') {
-    return { ...serverUserBase, detailsCompleted: true, certificationStatus: 'APPROVED' };
-  }
-  if (scenario.session === 'pending') {
-    return { ...serverUserBase, detailsCompleted: true, certificationStatus: 'PENDING' };
-  }
-  // 건너뛴 사용자는 서버에서 인증 요청이 없는 사용자와 같다. 건너뜀 표시는 기기에 있다(scenarios/session.ts).
-  if (scenario.session === 'uncertified') return { ...serverUserBase, detailsCompleted: true };
+  const base = { ...serverUserBase, nickname: currentMswNickname() };
+  if (scenario.session === 'certified') return { ...base, detailsCompleted: true, certificationStatus: 'APPROVED' };
+  if (scenario.session === 'pending') return { ...base, detailsCompleted: true, certificationStatus: 'PENDING' };
+  // 건너뛴 사용자는 서버에서 인증 요청이 없는 사용자와 같다.
+  if (scenario.session === 'uncertified') return { ...base, detailsCompleted: true };
   switch (scenario.stage) {
     case 'terms':
     case 'intro':
     case 'profile':
-      return serverUserBase;
-    // 닉네임 단계인지는 서버가 아니라 이 기기의 닉네임 완료 표시로 정한다(scenarios/session.ts).
-    case 'nickname':
+      return base;
     case 'certification':
-      return { ...serverUserBase, detailsCompleted: true };
+      return { ...base, detailsCompleted: true };
+    // 인증을 요청하고 닉네임을 아직 정하지 않음
+    case 'nickname':
+      return { ...base, detailsCompleted: true, certificationStatus: 'PENDING' };
   }
 }
 

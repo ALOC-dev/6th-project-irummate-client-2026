@@ -56,8 +56,10 @@ React · TypeScript(strict) · Vite · TanStack Query · React Router(데이터 
 
 ## 가입 단계
 
-- 단계는 `login → terms → intro → profile → nickname → certification → pending(인증 심사 중) → certified`이고, 관리자는 `admin`이다. 인증을 건너뛰었거나 반려·만료되면 `uncertified`다.
-- 단계 판정은 `features/auth/model/onboardingStage.ts`가 한다. 입력은 서버 상태와 기기 완료 표시(소개 `introProgress`, 닉네임 `nicknameProgress`, 인증 건너뜀 `certificationSkipProgress`)다.
+- 단계는 `login → terms → intro → profile → certification → nickname → pending(인증 심사 중) → certified`이고, 관리자는 `admin`이다. 인증을 건너뛰었거나 반려·만료되면 `uncertified`다.
+  - 기숙사 인증은 건너뛸 수 있고, 닉네임은 마지막 가입 단계로 한 번만 정한다(ADR 0004 결정 6).
+- 단계 판정은 `features/auth/model/onboardingStage.ts`가 한다. 입력은 서버 상태와 기기 완료 표시(소개 `introProgress`, 인증 건너뜀 `certificationSkipProgress`)다.
+  - 닉네임은 서버 값(`nickname == null`이면 미설정)으로 판정한다.
   - 완료 표시는 사용자별로 기기에 남긴다. 민감 정보가 아니다.
 - 가입 화면은 다음 화면을 직접 정하지 않는다. 제출한 뒤 단계를 다시 판정해서 이동한다.
 - 가드:
