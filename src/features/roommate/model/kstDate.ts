@@ -10,6 +10,11 @@ export function kstToday(now: Date): string {
   return new Date(now.getTime() + KST_OFFSET_MS).toISOString().slice(0, 10);
 }
 
+// 지금 시각의 한국 시각 'YYYY-MM-DDTHH:mm'(분까지)
+export function kstNowMinute(now: Date): string {
+  return new Date(now.getTime() + KST_OFFSET_MS).toISOString().slice(0, 16);
+}
+
 // 서버 날짜·시각 글자의 한국 날짜. 읽을 수 없으면 null.
 export function kstDateOf(value: string | null): string | null {
   if (!value) return null;
@@ -20,8 +25,9 @@ export function kstDateOf(value: string | null): string | null {
   return Number.isNaN(time) ? null : kstToday(new Date(time));
 }
 
-// 한국 날짜 'YYYY-MM-DD' → '12월 8일'. 형식이 다르면 null.
-export function monthDayLabel(date: string | null): string | null {
+// 한국 날짜 'YYYY-MM-DD'(또는 'YYYY-MM-DDTHH:mm'의 날짜) → '12월 8일'. 형식이 다르면 null.
+export function monthDayLabel(value: string | null): string | null {
+  const date = value && LOCAL_DATE_TIME.test(value) ? value.slice(0, 10) : value;
   if (!date || !DATE_ONLY.test(date)) return null;
   const [, month, day] = date.split('-');
   return `${Number(month)}월 ${Number(day)}일`;

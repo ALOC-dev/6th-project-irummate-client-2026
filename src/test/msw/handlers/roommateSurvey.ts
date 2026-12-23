@@ -103,7 +103,12 @@ export function kstDate(daysFromToday: number): string {
 
 function periodResponse(current: Exclude<MswMatchingPhase, 'unset'>) {
   const [surveyStart, matchStart, matchEnd] = PHASE_OFFSETS[current];
-  return { surveyStartDate: kstDate(surveyStart), matchStartDate: kstDate(matchStart), matchEndDate: kstDate(matchEnd) };
+  // 서버 형식 yyyy-MM-dd'T'HH:mm(한국 시각). 오늘과 겹치는 날이 없어 시각과 상관없이 단계가 같다.
+  return {
+    surveyStartDate: `${kstDate(surveyStart)}T09:00`,
+    matchStartDate: `${kstDate(matchStart)}T14:30`,
+    matchEndDate: `${kstDate(matchEnd)}T18:00`,
+  };
 }
 
 function surveyResponse(stored: StoredSurvey) {

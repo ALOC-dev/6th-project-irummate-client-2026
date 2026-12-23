@@ -3,7 +3,7 @@ import { apiClient, unwrap, type ApiEnvelope } from '@shared/api';
 
 import { toMatchingPeriod, type MatchingPeriod } from '../model/matchingPhase';
 
-// GET /api/matching/config: { surveyStartDate, matchStartDate, matchEndDate } (한국 날짜 'YYYY-MM-DD')
+// GET /api/matching/config: { surveyStartDate, matchStartDate, matchEndDate } (한국 시각 'YYYY-MM-DDTHH:mm')
 // 관리자가 일정을 정하지 않았으면 404 MATCH_DATE_NOT_FOUND. 응답을 읽을 수 없으면 null.
 export async function getMatchDate(): Promise<MatchingPeriod | null> {
   const response = await apiClient.get<ApiEnvelope<unknown>>('/api/matching/config');

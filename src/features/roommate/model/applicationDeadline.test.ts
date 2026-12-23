@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ddayLabel } from './applicationDeadline';
-import { daysBetween, kstDateOf, kstToday } from './kstDate';
+import { daysBetween, kstDateOf, kstNowMinute, kstToday, monthDayLabel } from './kstDate';
 
 describe('ddayLabel', () => {
   // 한국 시각 2026-12-02 10:00
@@ -15,6 +15,20 @@ describe('ddayLabel', () => {
     [null, null],
     ['12/07', null],
   ])('마감 %s → %s', (endDate, expected) => {
+    expect(ddayLabel(endDate, now)).toBe(expected);
+  });
+
+  it.each([
+    ['2026-12-07T18:00', 'D-5'],
+    ['2026-12-02T18:00', 'D-DAY'],
+    // 종료 시각은 제외: 00:00에 끝나면 전날이 마지막 날
+    ['2026-12-03T00:00', 'D-DAY'],
+    ['2026-12-04T00:00', 'D-1'],
+    // 오늘 마감 시각이 지났으면 숨김
+    ['2026-12-02T10:00', null],
+    ['2026-12-02T09:59', null],
+    ['2026-12-02T10:01', 'D-DAY'],
+  ])('마감 시각 %s → %s', (endDate, expected) => {
     expect(ddayLabel(endDate, now)).toBe(expected);
   });
 
@@ -42,6 +56,19 @@ describe('kstDate', () => {
     [null, null],
   ])('%s → %s', (value, expected) => {
     expect(kstDateOf(value)).toBe(expected);
+  });
+
+  it('지금의 한국 시각(분까지)', () => {
+    expect(kstNowMinute(new Date('2026-12-01T15:04:59Z'))).toBe('2026-12-02T00:04');
+  });
+
+  it.each([
+    ['2026-12-08', '12월 8일'],
+    ['2026-12-08T14:30', '12월 8일'],
+    ['12/08', null],
+    [null, null],
+  ])('월·일 %s → %s', (value, expected) => {
+    expect(monthDayLabel(value)).toBe(expected);
   });
 
   it('날 수', () => {
