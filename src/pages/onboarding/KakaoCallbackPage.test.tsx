@@ -49,12 +49,14 @@ describe('KakaoCallbackPage', () => {
     server.events.removeAllListeners();
   });
 
-  it('카카오 화면에서 취소하면 로그인 화면으로', async () => {
+  it('카카오 화면에서 취소하면 안내 없이 로그인 화면으로', async () => {
     setSessionScenario({ session: 'anonymous' });
     const state = startLogin();
     const { router } = renderWithProviders({ route: callbackUrl({ error: 'access_denied', state }) });
 
     await expectScreen('ON-01', paths.login, router);
+    expect(router.state.location.search).toBe('');
+    expect(screen.queryByText(/취소했어요/)).not.toBeInTheDocument();
   });
 
   it('코드 교환이 실패하면 로그인 화면으로', async () => {
