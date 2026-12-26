@@ -1,14 +1,18 @@
+import { useEffect, useState } from 'react';
+
 import { CheckMark } from '@shared/ui';
 
 import { cx, SPRING } from './parts';
-import { useTimeline } from './useTimeline';
+import { prefersReducedMotion, useTimeline } from './useTimeline';
 
 const LOCK_DELAYS = [420, 760] as const;
 const KEY_DELAYS = [620, 300] as const;
+const AUTO_LOCK_MS = 1700;
 
 export function LockScene({ active, locked }: { active: boolean; locked: boolean }) {
   const step = useTimeline(active, LOCK_DELAYS);
-  const keyStep = useTimeline(active && locked, KEY_DELAYS);
+  const autoLock = useAutoLock(active);
+  const keyStep = useTimeline(active && (locked || autoLock), KEY_DELAYS);
   const closed = step >= 1;
   const lockShown = step >= 2;
   const latched = keyStep >= 2;
@@ -66,4 +70,22 @@ export function LockScene({ active, locked }: { active: boolean; locked: boolean
       <CheckMark checked={latched} className="absolute bottom-1 size-11 drop-shadow-[0_8px_16px_var(--color-primary-soft-hover)]" />
     </div>
   );
+}
+
+// 장에 들어오고 잠시 뒤 스스로 잠근다. 움직임 줄이기 설정이면 처음부터 잠긴 모습이다.
+function useAutoLock(active: boolean): boolean {
+  const [autoLock, setAutoLock] = useState(false);
+  useEffect(() => {
+    if (!active) {
+      setAutoLock(false);
+      return undefined;
+    }
+    if (prefersReducedMotion()) {
+      setAutoLock(true);
+      return undefined;
+    }
+    const timer = setTimeout(() => setAutoLock(true), AUTO_LOCK_MS);
+    return () => clearTimeout(timer);
+  }, [active]);
+  return autoLock;
 }

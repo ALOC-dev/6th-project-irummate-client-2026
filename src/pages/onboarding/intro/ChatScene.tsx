@@ -22,7 +22,7 @@ export function ChatScene({ active }: { active: boolean }) {
   return (
     <div
       className={cx(
-        'flex h-full w-full max-w-[320px] flex-col justify-end gap-2 overflow-hidden px-3 pb-3',
+        'flex h-full w-full max-w-[320px] flex-col justify-end gap-2 overflow-hidden px-[18px] pb-9',
         '[mask-image:linear-gradient(to_bottom,transparent,black_28%)] transition-opacity duration-300',
         step < 0 ? 'opacity-0' : 'opacity-100',
       )}

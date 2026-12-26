@@ -2,9 +2,10 @@ import { SchoolLogo } from '@shared/ui';
 
 import { ChatScene } from './ChatScene';
 import { LockScene } from './LockScene';
+import { MateScene } from './MateScene';
 import { MatchScene } from './MatchScene';
 
-export type IntroSceneName = 'logo' | 'match' | 'chat' | 'lock';
+export type IntroSceneName = 'logo' | 'match' | 'chat' | 'mate' | 'lock';
 
 export interface IntroSceneProps {
   scene: IntroSceneName;
@@ -20,12 +21,16 @@ export function IntroScene({ scene, active, locked = false, className }: IntroSc
   return (
     <div
       aria-hidden="true"
-      className={['relative mx-auto grid h-[264px] w-full max-w-[320px] place-items-center', className].filter(Boolean).join(' ')}
+      className={['relative mx-auto h-[340px] w-full max-w-[320px] [@media(max-height:660px)]:h-[280px]', className].filter(Boolean).join(' ')}
     >
-      {scene === 'logo' ? <SchoolLogo active={active} className="w-[232px]" /> : null}
-      {scene === 'match' ? <MatchScene active={active} /> : null}
-      {scene === 'chat' ? <ChatScene active={active} /> : null}
-      {scene === 'lock' ? <LockScene active={active} locked={locked} /> : null}
+      {/* 낮은 화면에서는 제목·설명이 잘리지 않게 그림만 줄인다. */}
+      <div className="grid h-[340px] w-full origin-top place-items-center [@media(max-height:660px)]:scale-[0.82]">
+        {scene === 'logo' ? <SchoolLogo active={active} className="w-[232px]" /> : null}
+        {scene === 'match' ? <MatchScene active={active} /> : null}
+        {scene === 'chat' ? <ChatScene active={active} /> : null}
+        {scene === 'mate' ? <MateScene active={active} /> : null}
+        {scene === 'lock' ? <LockScene active={active} locked={locked} /> : null}
+      </div>
     </div>
   );
 }
