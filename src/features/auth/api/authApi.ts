@@ -30,9 +30,11 @@ export async function kakaoCallback(code: string): Promise<string> {
   return accessToken;
 }
 
-// POST /api/auth/logout (operationId: logout). 서버가 재발급 쿠키를 지운다.
+// POST /api/auth/logout (operationId: logout). 서버가 재발급 쿠키의 세션을 끊고 쿠키를 지운다.
+// 쿠키를 함께 보낸다(withCredentials). API가 다른 주소(test-api 등)에 있으면 쿠키 없이는 서버가 접근 토큰으로만 세션을 찾는데,
+// 접근 토큰이 만료(15분)됐으면 세션을 끊지 못하고 쿠키도 남아, 앱을 다시 열면 로그인된 채로 돌아온다.
 export async function logout(): Promise<void> {
-  await apiClient.post('/api/auth/logout');
+  await apiClient.post('/api/auth/logout', undefined, { withCredentials: true });
 }
 
 // DELETE /api/users/me (operationId: withdraw)

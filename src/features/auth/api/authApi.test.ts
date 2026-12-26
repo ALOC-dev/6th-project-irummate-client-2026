@@ -1,7 +1,7 @@
 import { http } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { AppError, registerAuthHandlers } from '@shared/api';
+import { apiClient, AppError, registerAuthHandlers } from '@shared/api';
 import { mswAccessToken } from '@test/msw/fixtures/session';
 import { ok } from '@test/msw/handlers/envelope';
 import { setSessionScenario } from '@test/msw/scenarios/session';
@@ -9,9 +9,17 @@ import { server } from '@test/msw/server';
 
 import { authClientBindings } from '../model/clientBindings';
 import { tokenStorage } from '../model/tokenStorage';
-import { fetchAuthStatus, fetchRequiredConsentsAgreed, kakaoCallback } from './authApi';
+import { fetchAuthStatus, fetchRequiredConsentsAgreed, kakaoCallback, logout } from './authApi';
 
 describe('authApi', () => {
+  it('logout: 재발급 쿠키를 함께 보내 서버가 그 세션을 끊게 한다', async () => {
+    const post = vi.spyOn(apiClient, 'post');
+
+    await logout();
+
+    expect(post).toHaveBeenCalledWith('/api/auth/logout', undefined, { withCredentials: true });
+  });
+
   it('kakaoCallback: 코드를 보내고 접근 토큰을 돌려준다(저장은 하지 않음)', async () => {
     let sentCode: string | null = null;
     server.use(

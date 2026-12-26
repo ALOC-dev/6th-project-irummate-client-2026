@@ -44,11 +44,11 @@ export function createAuthHandlers({ refresh = 'ok' }: AuthHandlerOptions = {}) 
       return ok({ accessToken: mswAccessToken, tokenType: 'Bearer' });
     }),
     http.get('*/api/auth/status', ({ request }) => {
+      // 서버와 같이 토큰이 없거나 틀려도(만료·폐기) 401이 아니라 200 + authenticated: false다. 이 경로는 공개라서다.
       if (request.headers.get('Authorization') !== `Bearer ${mswAccessToken}`) {
-        return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
+        return ok({ authenticated: false, user: null });
       }
       const scenario = getSessionScenario();
-      // 서버와 같이 비로그인은 200 + authenticated: false
       if (scenario.session === 'anonymous') return ok({ authenticated: false, user: null });
       return ok({ authenticated: true, user: serverUser(scenario) });
     }),
