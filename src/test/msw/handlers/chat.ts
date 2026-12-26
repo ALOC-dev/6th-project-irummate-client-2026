@@ -1,4 +1,4 @@
-import { http, type HttpHandler } from 'msw';
+import { http, HttpResponse, type HttpHandler } from 'msw';
 
 import { mswUserId } from '../fixtures/session';
 import { MINUTE, serverTimeFromNow } from '../fixtures/serverTime';
@@ -105,6 +105,7 @@ function store() {
 /** 테스트마다 처음 상태로 돌린다. */
 export function resetChatMock(seed?: ReturnType<typeof createServerChatFixtures>): void {
   state = seed ?? null;
+  faqConsentAgreed = false;
 }
 
 export function getChatMockReadCursor(roomId: number): number {
@@ -115,6 +116,14 @@ function unreadOf(roomId: number): number {
   const { messages, read } = store();
   const cursor = read.get(roomId) ?? 0;
   return (messages.get(roomId) ?? []).filter((message) => message.senderId !== mswUserId && message.messageId > cursor).length;
+}
+
+// 이룸봇 질문 전송 동의(FAQ_OPENAI_TRANSFER). 서버는 이 동의가 없으면 질문을 받지 않는다(403).
+// 동의 조회(GET /api/privacy/consents/me)는 terms 핸들러 담당이라 이 항목이 없고, 그래서 처음에는 늘 동의 안 함으로 보인다.
+let faqConsentAgreed = false;
+
+export function setMswFaqConsent(agreed: boolean): void {
+  faqConsentAgreed = agreed;
 }
 
 // 챗봇: 생활관 FAQ에서 고른 답 흉내
@@ -175,7 +184,23 @@ export const chatHandlers: HttpHandler[] = [
     return ok({ success: true });
   }),
 
+  // 서버 규칙: AGREE는 현재 안내문 버전(1.0)이어야 하고(다르면 409), WITHDRAW는 언제든 된다. 성공 204.
+  http.put('*/api/privacy/consents/FAQ_OPENAI_TRANSFER', async ({ request }) => {
+    const { action, documentVersion } = (await request.json()) as { action?: string; documentVersion?: string };
+    if (action === 'WITHDRAW') {
+      faqConsentAgreed = false;
+      return new HttpResponse(null, { status: 204 });
+    }
+    if (action !== 'AGREE') return fail(400, 'INVALID_INPUT', '입력값이 유효하지 않습니다.');
+    if (documentVersion !== '1.0') return fail(409, 'CONSENT_VERSION_CONFLICT', '현재 동의서를 다시 확인해 주세요.');
+    faqConsentAgreed = true;
+    return new HttpResponse(null, { status: 204 });
+  }),
+
   http.post('*/api/chatbot/ask', async ({ request }) => {
+    if (!faqConsentAgreed) {
+      return fail(403, 'FAQ_OPENAI_TRANSFER_CONSENT_REQUIRED', 'FAQ 질문을 OpenAI에 전송하려면 동의가 필요합니다.');
+    }
     const { question } = (await request.json()) as { question?: string };
     if (!question?.trim()) return fail(400, 'INVALID_INPUT', '질문을 입력해 주세요.');
     return ok({ answer: faqAnswer(question) });

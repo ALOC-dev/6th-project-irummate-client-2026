@@ -4,13 +4,28 @@ import { http } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { routePatterns, paths } from '@app/router/paths';
-import { fail } from '@test/msw/handlers/envelope';
-import { getChatMockReadCursor, resetChatMock } from '@test/msw/handlers/chat';
+import { fail, ok } from '@test/msw/handlers/envelope';
+import { getChatMockReadCursor, resetChatMock, setMswFaqConsent } from '@test/msw/handlers/chat';
 import { mswUserId } from '@test/msw/fixtures/session';
 import { server } from '@test/msw/server';
 import { renderWithQuery } from '@test/renderWithQuery';
 
 import { ChatRoomView } from './ChatRoomView';
+
+// 서버 동의 기록 응답 흉내. 이룸봇 질문 전송 동의(FAQ_OPENAI_TRANSFER) 항목만 둔다.
+function mockFaqConsentRecord(agreed: boolean) {
+  setMswFaqConsent(agreed);
+  server.use(http.get('*/api/privacy/consents/me', () => ok({
+    consents: [{
+      type: 'FAQ_OPENAI_TRANSFER',
+      required: false,
+      status: agreed ? 'AGREED' : 'NOT_DECIDED',
+      documentVersion: agreed ? '1.0' : null,
+      currentDocumentVersion: '1.0',
+      updatedAt: null,
+    }],
+  })));
+}
 
 function renderRoom(roomId: string) {
   return renderWithQuery([
@@ -56,16 +71,88 @@ describe('ChatRoomView', () => {
     expect(screen.queryByText('내일 이야기해요')).not.toBeInTheDocument();
   });
 
-  it('이룸봇은 서버 챗봇의 답을 보여준다', async () => {
+  it('이룸봇: 전송에 동의했으면 바로 서버 챗봇의 답을 보여준다', async () => {
+    mockFaqConsentRecord(true);
     const user = userEvent.setup();
     renderRoom('bot');
     await user.type(screen.getByLabelText('메시지'), '신청 마감 언제예요?{Enter}');
-    expect(screen.getByText('신청 마감 언제예요?')).toBeInTheDocument();
+    expect(await screen.findByText('신청 마감 언제예요?')).toBeInTheDocument();
     expect(await screen.findByText(/10월 6일 23:59까지예요. 매칭이/)).toBeInTheDocument();
     expect(screen.getByLabelText('메시지')).toHaveValue('');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('이룸봇: 동의가 없으면 질문을 보내지 않고 안내를 띄우고, 동의하고 보내면 답을 보여준다', async () => {
+    mockFaqConsentRecord(false);
+    const asked: string[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (request.url.endsWith('/api/chatbot/ask')) asked.push(request.method);
+    });
+    const user = userEvent.setup();
+    renderRoom('bot');
+    await user.type(screen.getByLabelText('메시지'), '신청 마감 언제예요?{Enter}');
+
+    const dialog = await screen.findByRole('dialog', { name: '질문을 전송할까요?' });
+    expect(dialog).toHaveTextContent('입력한 질문을 OpenAI로 보냅니다');
+    expect(asked).toHaveLength(0);
+    expect(screen.queryByText('신청 마감 언제예요?')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '동의하고 보내기' }));
+    expect(await screen.findByText(/10월 6일 23:59까지예요. 매칭이/)).toBeInTheDocument();
+    expect(screen.getByText('신청 마감 언제예요?')).toBeInTheDocument();
+    expect(screen.getByLabelText('메시지')).toHaveValue('');
+
+    // 한 번 동의하면 다음 질문은 묻지 않는다.
+    await user.type(screen.getByLabelText('메시지'), '세탁기 고장났어요{Enter}');
+    expect(await screen.findByText(/시설 문의는 생활관 행정실로/)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('이룸봇: 취소하면 동의도 질문도 보내지 않고 쓴 질문은 입력창에 남긴다', async () => {
+    mockFaqConsentRecord(false);
+    const sent: string[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (request.method !== 'GET') sent.push(new URL(request.url).pathname);
+    });
+    const user = userEvent.setup();
+    renderRoom('bot');
+    await user.type(screen.getByLabelText('메시지'), '신청 마감 언제예요?{Enter}');
+    await screen.findByRole('dialog', { name: '질문을 전송할까요?' });
+
+    await user.click(screen.getByRole('button', { name: '취소' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(sent).toHaveLength(0);
+    expect(screen.getByLabelText('메시지')).toHaveValue('신청 마감 언제예요?');
+  });
+
+  it('이룸봇: 동의를 저장하지 못하면 안내를 열어 둔 채 알린다', async () => {
+    mockFaqConsentRecord(false);
+    server.use(http.put('*/api/privacy/consents/FAQ_OPENAI_TRANSFER', () => fail(409, 'CONSENT_VERSION_CONFLICT', '현재 동의서를 다시 확인해 주세요.')));
+    const user = userEvent.setup();
+    renderRoom('bot');
+    await user.type(screen.getByLabelText('메시지'), '안녕{Enter}');
+    await screen.findByRole('dialog', { name: '질문을 전송할까요?' });
+
+    await user.click(screen.getByRole('button', { name: '동의하고 보내기' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('안내 문구가 바뀌었어요. 앱을 업데이트한 뒤 다시 시도해 주세요');
+    expect(screen.getByRole('dialog', { name: '질문을 전송할까요?' })).toBeInTheDocument();
+  });
+
+  it('이룸봇: 다른 곳에서 동의를 철회했으면(질문 API 403) 다시 안내를 띄운다', async () => {
+    mockFaqConsentRecord(true);
+    setMswFaqConsent(false);
+    const user = userEvent.setup();
+    renderRoom('bot');
+    await user.type(screen.getByLabelText('메시지'), '안녕{Enter}');
+
+    expect(await screen.findByRole('dialog', { name: '질문을 전송할까요?' })).toBeInTheDocument();
+    expect(screen.queryByText('안녕')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '취소' }));
+    expect(screen.getByLabelText('메시지')).toHaveValue('안녕');
   });
 
   it('챗봇이 답하지 못하면 안내한다', async () => {
+    mockFaqConsentRecord(true);
     server.use(http.post('*/api/chatbot/ask', () => fail(500, 'INTERNAL_SERVER_ERROR', '서버 오류')));
     const user = userEvent.setup();
     renderRoom('bot');

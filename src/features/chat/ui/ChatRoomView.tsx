@@ -2,9 +2,10 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
-import { Avatar, Button, EmptyState, IconButton, MetaLine, PageHeader, Skeleton, splitMeta, Toast } from '@shared/ui';
+import { Avatar, BottomSheet, Button, EmptyState, IconButton, MetaLine, PageHeader, Skeleton, splitMeta, Toast } from '@shared/ui';
 
 import { useChatbot, useChatMessages, useChatRooms, useMarkRoomRead } from '../hooks/useChat';
+import { FAQ_CONSENT_NOTICE } from '../model/faqConsent';
 import { BOT_GREETING, BOT_ROOM } from '../model/fixtures';
 import type { ChatMessage, ChatRoomSummary } from '../model/types';
 import { ChatAvatar } from './ChatAvatar';
@@ -114,9 +115,13 @@ export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner
       setToast(room.closed ? '끝난 채팅방이라 메시지를 보낼 수 없어요' : '메시지 보내기는 준비 중이에요');
       return;
     }
-    if (bot.answering) return;
-    bot.send(text, clockNow());
-    setDraft('');
+    void bot.send(text, clockNow(), () => setDraft(''));
+  };
+
+  // 취소하면 동의도 질문도 보내지 않고, 쓴 질문은 입력창에 남긴다.
+  const cancelConsent = () => {
+    const text = bot.cancel();
+    if (text) setDraft(text);
   };
 
   return (
@@ -226,6 +231,23 @@ export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner
           </button>
         </div>
       </form>
+      {isBot ? (
+        <BottomSheet
+          open={bot.consentOpen}
+          title="질문을 전송할까요?"
+          description={FAQ_CONSENT_NOTICE}
+          onClose={cancelConsent}
+          footer={(
+            <div className="flex flex-col gap-2">
+              {bot.consentError ? <p role="alert" className="m-0 text-caption font-medium text-danger">{bot.consentError}</p> : null}
+              <Button size="lg" fullWidth loading={bot.agreeing} onClick={() => void bot.agree(() => setDraft(''))}>동의하고 보내기</Button>
+              <Button variant="ghost" size="lg" fullWidth disabled={bot.agreeing} onClick={cancelConsent}>취소</Button>
+            </div>
+          )}
+        >
+          <p className="m-0 text-caption text-fg-muted">동의는 이룸봇 질문에만 쓰여요. 한 번 동의하면 다음 질문부터는 묻지 않아요.</p>
+        </BottomSheet>
+      ) : null}
       <Toast open={Boolean(toast)} onDismiss={() => setToast('')}>{toast}</Toast>
     </main>
   );
