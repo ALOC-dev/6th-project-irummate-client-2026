@@ -5,6 +5,7 @@
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:test.irummate.com</string>
+		<string>webcredentials:test.irummate.com</string>
 	</array>
 	<key>com.apple.developer.applesignin</key>
 	<array>

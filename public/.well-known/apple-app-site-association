@@ -6,5 +6,8 @@
         "components": [{ "/": "/oauth/kakao/callback" }]
       }
     ]
+  },
+  "webcredentials": {
+    "apps": ["3Q67PA3CKL.com.irummate.app"]
   }
 }

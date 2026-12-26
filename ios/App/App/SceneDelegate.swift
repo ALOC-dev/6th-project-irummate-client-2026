@@ -32,6 +32,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 /// 키보드가 뜨기 시작할 때 플러그인과 같은 크기로 웹뷰를 미리 줄이고, 키보드와 같은 길이·곡선으로 움직인다.
 /// 플러그인이 나중에 같은 크기로 다시 맞추므로 최종 크기와 화면 규칙(ADR 0007)은 그대로다.
 final class AppBridgeViewController: CAPBridgeViewController {
+    override func capacitorDidLoad() {
+        super.capacitorDidLoad()
+        bridge?.registerPluginInstance(WebAuthPlugin())
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         NotificationCenter.default.addObserver(
