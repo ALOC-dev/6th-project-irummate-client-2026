@@ -8,7 +8,7 @@ import { roommateQueryKeys } from '../api/queryKeys';
 import { matchingPhase, type MatchingPeriod, type MatchingPhase } from '../model/matchingPhase';
 
 // loading 불러오는 중
-// ready 일정이 있음: 오늘 날짜로 단계(phase)를 정한다
+// ready 일정이 있음: 지금 한국 시각으로 단계(phase)를 정한다
 // unset 일정이 정해지지 않음(404): 다음 매칭이 계획되지 않은 것이라 매칭 기간이 아닌 것으로 보고 매칭·설문을 막는다
 // error 그 밖의 실패(연결 끊김·서버 오류·읽을 수 없는 응답): 기간을 모르는 채로 기능을 열지 않고 다시 시도를 안내한다
 export type MatchingPhaseState =
@@ -21,7 +21,7 @@ function isUnset(error: unknown): boolean {
   return isAppError(error) && error.code === MATCHING_ERROR_CODES.matchDateNotFound;
 }
 
-// 매칭 탭 단계(ADR 0014). 일정 조회(GET /api/matching/config) 결과와 오늘 한국 날짜로 정한다.
+// 매칭 탭 단계(ADR 0014). 일정 조회(GET /api/matching/config) 결과와 지금 한국 시각(분)으로 정한다.
 export function useMatchingPhase(now: Date = new Date()): MatchingPhaseState {
   const query = useQuery({ queryKey: roommateQueryKeys.matchingPeriod(), queryFn: getMatchDate, retry: false });
   if (query.isPending) return { status: 'loading' };

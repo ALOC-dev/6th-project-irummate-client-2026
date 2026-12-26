@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { kstToday } from '../model/kstDate';
+import { matchingPhase } from '../model/matchingPhase';
 import { msUntilNextKstMidnight, useKstNow } from './useKstNow';
 
 describe('msUntilNextKstMidnight', () => {
@@ -47,12 +48,26 @@ describe('useKstNow', () => {
     expect(kstToday(result.current)).toBe('2026-12-03');
   });
 
-  it('같은 날에 돌아오면 값을 바꾸지 않는다(다시 그리지 않음)', () => {
-    vi.setSystemTime(new Date('2026-12-02T01:00:00Z'));
+  it('같은 날 백그라운드에서 경계 시각을 넘긴 뒤 돌아오면 지금 단계로 바뀐다', () => {
+    const period = { surveyStartDate: '2026-12-01T09:00', matchStartDate: '2026-12-02T09:00', matchEndDate: '2026-12-02T18:00' };
+    vi.setSystemTime(new Date('2026-12-02T08:50:00Z')); // 한국 12-02 17:50
+    const { result } = renderHook(() => useKstNow());
+    expect(matchingPhase(period, result.current)).toBe('matching');
+
+    // 타이머는 울리지 않은 채 시간만 지남(백그라운드)
+    vi.setSystemTime(new Date('2026-12-02T09:30:00Z')); // 한국 12-02 18:30
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(matchingPhase(period, result.current)).toBe('ended');
+  });
+
+  it('같은 분 안에 돌아오면 값을 바꾸지 않는다(다시 그리지 않음)', () => {
+    vi.setSystemTime(new Date('2026-12-02T01:00:05Z'));
     const { result } = renderHook(() => useKstNow());
     const first = result.current;
 
-    vi.setSystemTime(new Date('2026-12-02T05:00:00Z'));
+    vi.setSystemTime(new Date('2026-12-02T01:00:50Z'));
     act(() => {
       document.dispatchEvent(new Event('visibilitychange'));
     });

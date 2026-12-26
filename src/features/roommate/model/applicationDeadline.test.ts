@@ -28,6 +28,9 @@ describe('ddayLabel', () => {
     ['2026-12-02T10:00', null],
     ['2026-12-02T09:59', null],
     ['2026-12-02T10:01', 'D-DAY'],
+    // 'YYYY-MM-DDTHH:mm' 말고는 읽지 않음
+    ['2026-12-07T18:00Z', null],
+    ['2026-12-07T18:00:00', null],
   ])('마감 시각 %s → %s', (endDate, expected) => {
     expect(ddayLabel(endDate, now)).toBe(expected);
   });
