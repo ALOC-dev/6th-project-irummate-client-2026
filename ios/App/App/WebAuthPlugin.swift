@@ -2,7 +2,7 @@ import AuthenticationServices
 import Capacitor
 import UIKit
 
-/// 카카오 로그인 인증 주소를 ASWebAuthenticationSession으로 열고 https 콜백 주소를 받는다(ADR 0016).
+/// 카카오 로그인 인증 주소를 ASWebAuthenticationSession으로 열고 https 콜백 주소를 받는다(ADR 0017).
 /// 콜백 주소에는 인가 코드와 state가 있으므로 로그에 남기지 않는다.
 @objc(WebAuthPlugin)
 public class WebAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPresentationContextProviding {

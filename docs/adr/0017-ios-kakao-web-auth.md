@@ -1,4 +1,4 @@
-# 0016. iOS 카카오 로그인은 ASWebAuthenticationSession으로 콜백을 받는다
+# 0017. iOS 카카오 로그인은 ASWebAuthenticationSession으로 콜백을 받는다
 
 - 날짜: 2026-12-26
 - 단계: 2단계 (기반)
@@ -19,7 +19,7 @@
 
 1. **iOS 17.4 이상은 ASWebAuthenticationSession으로 카카오 인증 주소를 연다.** `.https(host:path:)` 콜백으로 redirect URI를 세션이 직접 받는다. Universal Link에 기대지 않는다.
    - 네이티브 플러그인: `ios/App/App/WebAuthPlugin.swift`(jsName `WebAuth`). `AppBridgeViewController.capacitorDidLoad()`에서 등록한다. 새 npm 패키지는 쓰지 않는다.
-   - `prefersEphemeralWebBrowserSession = false`: 카카오 로그인 기록을 재사용한다.
+   - `prefersEphemeralWebBrowserSession = false`: 카카오 로그인 기록을 재사용한다. 대신 로그인할 때마다 iOS가 "'이룸매이트'이(가) 로그인하기 위해 'kakao.com'을(를) 사용하려고 합니다" 안내창을 띄운다. `true`로 바꾸면 안내창은 없어지지만 매번 카카오 아이디·비밀번호를 다시 넣어야 해서 재로그인 편의를 택한다.
    - 결과는 성공(콜백 주소) / 사용자 취소(`CANCELLED`) / 미지원(`UNSUPPORTED`, 17.4 미만) / 그 밖의 실패(`FAILED`)로 나눈다.
 2. **받은 콜백 주소는 웹뷰 안에서 콜백 화면으로 넘긴다.** origin과 경로가 redirect URI와 같을 때만 React Router로 `paths.kakaoCallback` + 쿼리로 바꿔 끼워 이동한다(새로 고침 없음). 다르면 실패로 처리한다. state 대조와 코드 교환은 기존 콜백 화면이 그대로 한다.
 3. **iOS 17.4 미만은 앱 안 브라우저 + Universal Link(0008 방식)를 쓰되, 인증 주소에 `prompt=login`을 붙인다.** 로그인 화면을 거치게 해 사용자 조작이 생기도록 한다. 앱 최소 버전(15.0)은 그대로 둔다.
@@ -32,6 +32,7 @@
 ## 남은 확인
 
 - [ ] 테스트 배포에 바뀐 `apple-app-site-association`이 올라간 뒤 기기에서 도메인 연결이 갱신되는지(앱 재설치로 확인)
+  - Apple CDN 캐시 때문에 반영이 늦을 수 있다. 시험 중에는 `App.entitlements`를 `webcredentials:test.irummate.com?mode=developer`로 바꾸고(커밋하지 않음) iPhone 설정 > 개발자 > Associated Domains Development를 켜면 기기가 도메인에서 바로 받는다.
 - [ ] iOS 실기기, 카카오 로그인 기록 있음(17.4 이상): 로그인 화면 없이 돌아와 가입 단계 화면으로 이동
 - [ ] iOS 실기기 첫 로그인: 가입 단계 화면 이동, 앱을 다시 열어도 로그인 유지
 - [ ] 인증 창 취소: 안내 없이 로그인 화면에 남고 다시 누를 수 있음

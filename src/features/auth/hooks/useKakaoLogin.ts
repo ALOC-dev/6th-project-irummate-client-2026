@@ -10,7 +10,7 @@ import { kakaoOAuthState } from '../model/kakaoOAuthState';
 const KAKAO_AUTHORIZE_URL = 'https://kauth.kakao.com/oauth/authorize';
 
 // 카카오 인증 주소. redirect_uri는 서버가 코드 교환에 쓰는 값과 같아야 한다(ADR 0003 결정 1).
-// prompt=login은 카카오 로그인 기록이 있어도 로그인 화면을 띄운다(iOS 17.4 미만 대체 경로, ADR 0016).
+// prompt=login은 카카오 로그인 기록이 있어도 로그인 화면을 띄운다(iOS 17.4 미만 대체 경로, ADR 0017).
 export function buildKakaoAuthorizeUrl(state: string, options: { prompt?: 'login' } = {}): string {
   const query = new URLSearchParams({
     client_id: env.kakaoClientId,
@@ -37,7 +37,7 @@ export interface KakaoLogin {
 }
 
 // 카카오 인증 시작. 웹은 현재 창을 카카오로 이동한다.
-// iOS는 ASWebAuthenticationSession으로 콜백 주소를 직접 받는다(ADR 0016). 17.4 미만은 앱 안 브라우저 + Universal Link다.
+// iOS는 ASWebAuthenticationSession으로 콜백 주소를 직접 받는다(ADR 0017). 17.4 미만은 앱 안 브라우저 + Universal Link다.
 // Android는 앱 안 브라우저 + App Links이고, 받은 주소는 PlatformBridge가 콜백 화면으로 보낸다(ADR 0008).
 export function useKakaoLogin({ redirect = assignLocation }: UseKakaoLoginOptions = {}): KakaoLogin {
   const [isStarting, setIsStarting] = useState(false);
