@@ -9,6 +9,7 @@ import { setMswTermsRecordMissing } from '@test/msw/handlers/terms';
 import { setSessionScenario } from '@test/msw/scenarios/session';
 import { server } from '@test/msw/server';
 
+import { useAuthActions } from '../hooks/useAuthActions';
 import { useSession } from '../hooks/useSession';
 import { AuthProvider } from './AuthContext';
 import { authEvents } from './authEvents';
@@ -180,6 +181,60 @@ describe('AuthContext 시작', () => {
       view.unmount();
       tokenStorage.clear();
     }
+  });
+
+  it('복귀 확인: 접근 토큰이 만료돼 서버가 비로그인이라 답하면 재발급해 로그인을 유지한다', async () => {
+    setSessionScenario({ session: 'certified' });
+    let revalidate: (() => Promise<boolean>) | null = null;
+    function RevalidateProbe() {
+      revalidate = useAuthActions().revalidate;
+      return null;
+    }
+    registerAuthHandlers(authClientBindings);
+    render(
+      <AuthProvider>
+        <SessionProbe />
+        <RevalidateProbe />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(text('status')).toBe('authenticated'));
+
+    // 15분이 지나 메모리의 토큰이 서버에서 만료된 상태. 서버는 상태 확인에 401 대신 200 + authenticated: false를 준다.
+    tokenStorage.set('expired-token');
+    let valid = false;
+    await act(async () => {
+      valid = await revalidate!();
+    });
+
+    expect(valid).toBe(true);
+    expect(text('status')).toBe('authenticated');
+    expect(tokenStorage.get()).toBe(mswAccessToken);
+  });
+
+  it('복귀 확인: 재발급도 401이면 비로그인이 된다', async () => {
+    setSessionScenario({ session: 'certified' });
+    let revalidate: (() => Promise<boolean>) | null = null;
+    function RevalidateProbe() {
+      revalidate = useAuthActions().revalidate;
+      return null;
+    }
+    registerAuthHandlers(authClientBindings);
+    render(
+      <AuthProvider>
+        <SessionProbe />
+        <RevalidateProbe />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(text('status')).toBe('authenticated'));
+
+    tokenStorage.set('expired-token');
+    server.use(http.post('*/api/auth/refresh', () => fail(401, 'INVALID_REFRESH_TOKEN', '유효하지 않은 Refresh Token입니다.')));
+    await act(async () => {
+      await revalidate!();
+    });
+
+    expect(text('status')).toBe('anonymous');
+    expect(tokenStorage.get()).toBeNull();
   });
 
   it('로그인 상태에서 만료 알림이 오면 비로그인이 된다', async () => {
