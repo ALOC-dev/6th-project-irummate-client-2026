@@ -2,22 +2,33 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
-import { AppleLoginButton, canUseAppleLogin, KakaoLoginButton, useKakaoLogin } from '@features/auth';
+import { AppleLoginButton, canUseAppleLogin, KakaoLoginButton, useAppleLogin, useKakaoLogin } from '@features/auth';
 import { Toast } from '@shared/ui';
 
 import { loginErrorMessage } from './loginError';
 
 // ON-01 로그인. 카카오 콜백이 실패하면 주소의 오류 표시(?error=이유)를 읽어 토스트로 알리고, 표시는 바로 지운다.
-// 버튼은 카카오 위, Apple 아래다. Apple 버튼은 Android에서 보이지 않고, 로그인 동작을 붙이기 전까지는 눌러도 아무 일도 없다.
+// 버튼은 카카오 위, Apple 아래다. Apple 버튼은 iOS 앱에서만 보인다.
+// Apple 로그인이 끝나면 카카오 콜백과 같이 첫 화면('/')으로 보내 가입 단계 판정이 다음 화면을 정한다. 취소하면 안내하지 않는다.
 export default function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { login, isStarting } = useKakaoLogin();
+  const apple = useAppleLogin();
   const [message, setMessage] = useState<string | null>(() => loginErrorMessage(searchParams.get('error')));
   const [showApple] = useState(canUseAppleLogin);
 
   const start = () => {
     login().catch(() => setMessage(loginErrorMessage('start')));
+  };
+
+  const startApple = () => {
+    apple
+      .login()
+      .then((result) => {
+        if (result.status === 'success') void navigate(paths.entry, { replace: true });
+      })
+      .catch(() => setMessage(loginErrorMessage('failed')));
   };
 
   return (
@@ -43,7 +54,7 @@ export default function LoginPage() {
           {/* 버튼 사이 12px: Apple 규정의 바깥 여백(버튼 높이의 1/10, 약 4.6px)보다 넉넉하게 둔다. */}
           <div className="flex w-full max-w-[336px] flex-col gap-3">
             <KakaoLoginButton loading={isStarting} onClick={start} />
-            {showApple ? <AppleLoginButton onClick={() => undefined} /> : null}
+            {showApple ? <AppleLoginButton loading={apple.isLoggingIn} onClick={startApple} /> : null}
           </div>
           <span className="text-caption text-fg-subtle">기숙사 합격생 인증 후 이용할 수 있어요</span>
         </div>

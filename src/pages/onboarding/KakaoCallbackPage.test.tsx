@@ -68,6 +68,26 @@ describe('KakaoCallbackPage', () => {
     await expectScreen('ON-01', paths.login, router);
   });
 
+  it('정지된 계정이면 로그인 화면에 정지 안내를 띄운다', async () => {
+    setSessionScenario({ session: 'anonymous' });
+    server.use(http.get('*/api/auth/kakao/callback', () => fail(403, 'ACCOUNT_BANNED', '정지된 계정입니다.')));
+    const state = startLogin();
+    const { router } = renderWithProviders({ route: callbackUrl({ code: 'auth-code', state }) });
+
+    await expectScreen('ON-01', paths.login, router);
+    expect(await screen.findByText('이용이 정지된 계정이에요. 문의는 운영팀에 남겨 주세요')).toBeInTheDocument();
+  });
+
+  it('탈퇴한 계정이면 로그인 화면에 탈퇴 안내를 띄운다', async () => {
+    setSessionScenario({ session: 'anonymous' });
+    server.use(http.get('*/api/auth/kakao/callback', () => fail(403, 'ACCOUNT_WITHDRAWN', '탈퇴한 계정입니다.')));
+    const state = startLogin();
+    const { router } = renderWithProviders({ route: callbackUrl({ code: 'auth-code', state }) });
+
+    await expectScreen('ON-01', paths.login, router);
+    expect(await screen.findByText('탈퇴한 계정이라 로그인할 수 없어요')).toBeInTheDocument();
+  });
+
   it('가입 중인 사용자는 가입 단계 화면으로', async () => {
     setSessionScenario({ session: 'onboarding', stage: 'terms' });
     const state = startLogin();

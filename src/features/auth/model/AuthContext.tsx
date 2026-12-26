@@ -34,8 +34,16 @@ const anonymous: SessionState = { status: 'anonymous', user: null };
 async function loadSessionUser(): Promise<SessionUser | null> {
   // 앱을 다시 열면 메모리의 접근 토큰이 비어 있다. 기기에서 불러오는 단계 없이 재발급으로 채운다.
   // 로그인 완료 중에는 새 토큰이 이미 들어 있어 재발급하지 않는다.
-  if (!tokenStorage.get()) await refreshAccessToken();
-  const status = await fetchAuthStatus();
+  const hadToken = Boolean(tokenStorage.get());
+  if (!hadToken) await refreshAccessToken();
+  let status = await fetchAuthStatus();
+  // 서버는 상태 확인에서 만료·폐기된 접근 토큰을 401로 막지 않고 200 + authenticated: false로 답한다(공개 경로라서).
+  // 그래서 갖고 있던 토큰으로 비로그인 답을 받으면 토큰이 만료됐을 수 있다. 재발급해 한 번 더 묻는다.
+  // 접근 토큰은 15분이라, 앱을 15분 넘게 두었다가 돌아오면(복귀 확인) 이 경우가 된다. 재발급이 401·403이면 통신 계층이 로그아웃시킨다.
+  if (!status && hadToken) {
+    await refreshAccessToken();
+    status = await fetchAuthStatus();
+  }
   if (!status) return null;
   // 약관 동의는 기본 정보를 내기 전에만 서버 동의 기록을 묻는다. 낸 뒤라면 서버가 이미 동의를 확인했다(ADR 0009).
   const user = status.detailsCompleted ? status : { ...status, termsAgreed: await fetchRequiredConsentsAgreed() };

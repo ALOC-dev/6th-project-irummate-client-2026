@@ -1,14 +1,15 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { paths } from '@app/router/paths';
-import { runtime } from '@shared/platform';
+import { appleSignIn, runtime } from '@shared/platform';
 import { setSessionScenario } from '@test/msw/scenarios/session';
 import { renderWithProviders } from '@test/renderWithProviders';
 import { screenHeading } from '@test/screenHeading';
 
 const slow = { timeout: 5000 };
+const credential = { identityToken: 'id-token', authorizationCode: 'auth-code' };
 
 // Apple 버튼은 iOS 앱에서만 보인다. 기본값은 iOS로 두고, 다른 기기는 테스트에서 바꾼다.
 async function openLogin(platform: 'ios' | 'android' | 'web' = 'ios') {
@@ -33,16 +34,41 @@ describe('로그인 화면의 소셜 로그인 버튼', () => {
     expect(kakao.compareDocumentPosition(apple) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('Apple 버튼을 눌러도 로그인 동작을 붙이기 전까지는 아무 안내 없이 로그인 화면에 남는다', async () => {
-    const { user, router } = await openLogin();
-    await user.click(screen.getByRole('button', { name: 'Apple로 등록' }));
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    expect(router.state.location.pathname).toBe(paths.login);
-  });
-
   it.each(['android', 'web'] as const)('%s에서는 Apple 버튼이 보이지 않는다', async (platform) => {
     await openLogin(platform);
     expect(screen.getByRole('button', { name: '카카오 로그인' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Apple로 등록' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Apple 로그인', () => {
+  it('로그인이 끝나면 로그인 화면을 떠나 가입 단계 판정이 정한 화면으로 간다', async () => {
+    vi.spyOn(appleSignIn, 'authorize').mockResolvedValue({ status: 'success', credential });
+    const { user, router } = await openLogin();
+
+    await user.click(screen.getByRole('button', { name: 'Apple로 등록' }));
+
+    await waitFor(() => expect(router.state.location.pathname).not.toBe(paths.login), slow);
+  });
+
+  it('Apple 로그인 창을 닫으면 안내 없이 로그인 화면에 남는다', async () => {
+    vi.spyOn(appleSignIn, 'authorize').mockResolvedValue({ status: 'cancelled' });
+    const { user, router } = await openLogin();
+
+    await user.click(screen.getByRole('button', { name: 'Apple로 등록' }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Apple로 등록' })).toBeEnabled());
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(paths.login);
+  });
+
+  it('실패하면 로그인 화면에 남아 실패 안내를 띄운다', async () => {
+    vi.spyOn(appleSignIn, 'authorize').mockRejectedValue(new Error('AuthorizationError error 1000.'));
+    const { user, router } = await openLogin();
+
+    await user.click(screen.getByRole('button', { name: 'Apple로 등록' }));
+
+    expect(await screen.findByText('로그인하지 못했어요. 다시 시도해 주세요')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(paths.login);
   });
 });
