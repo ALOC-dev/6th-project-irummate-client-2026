@@ -19,9 +19,9 @@
 
 ## 결정
 
-1. **매칭 기간은 일정 조회 API로 받는다.** `GET /api/matching/config`(`api/matchingPeriodApi.ts`의 `getMatchDate`, 서버와 같은 이름). 응답 `data`는 `{ surveyStartDate, matchStartDate, matchEndDate }`(한국 날짜 `YYYY-MM-DD`)이고, 일정이 없으면 404 `MATCH_DATE_NOT_FOUND`다.
-2. **단계 판단은 `model/matchingPhase.ts` 하나에 둔다.** 한국 날짜 기준으로 `beforeSurvey`(설문 시작 전) → `survey`(매칭 시작 전) → `matching` → `ended`. 설문 제출 가능(`survey`·`matching`)과 수정 가능(`beforeSurvey`·`survey`)은 서버 규칙과 같게 둔다. 화면은 이 결과로 매칭 탭을 나누고, 서버 403은 단계 판단과 어긋났을 때의 안전장치로만 쓴다.
-3. **신청 마감 D-day는 일정 조회 API의 `matchEndDate`를 쓴다.** 0013의 프론트 설정값 `MATCH_END_DATE`는 없앤다.
+1. **매칭 기간은 일정 조회 API로 받는다.** `GET /api/matching/config`(`api/matchingPeriodApi.ts`의 `getMatchDate`, 서버와 같은 이름). 응답 `data`는 `{ surveyStartDate, matchStartDate, matchEndDate }`(한국 시각 `yyyy-MM-dd'T'HH:mm`, 초·시간대 없음. 2026-12-23 #98로 날짜에서 바뀜)이고, 일정이 없으면 404 `MATCH_DATE_NOT_FOUND`다. 설문 시작 ≤ 매칭 시작 < 매칭 종료가 아니면 읽지 않는다. 날짜만 오는 예전 응답은 시작을 그날 00:00, 종료를 다음 날 00:00으로 읽는다(예전 "종료일 포함"과 같은 뜻).
+2. **단계 판단은 `model/matchingPhase.ts` 하나에 둔다.** 지금 한국 시각(분) 기준으로 `beforeSurvey`(설문 시작 전) → `survey`(매칭 시작 전) → `matching` → `ended`. 시작 시각은 포함하고 종료 시각은 뺀다(18:00 종료면 18:00부터 `ended`). 매칭 탭은 앱을 켜 둔 채 자정을 넘기거나 앱으로 돌아올 때 지금 시각을 다시 읽는다(`hooks/useKstNow.ts`). 설문 제출 가능(`survey`·`matching`)과 수정 가능(`beforeSurvey`·`survey`)은 서버 규칙과 같게 둔다. 화면은 이 결과로 매칭 탭을 나누고, 서버 403은 단계 판단과 어긋났을 때의 안전장치로만 쓴다.
+3. **신청 마감 D-day는 일정 조회 API의 `matchEndDate`를 쓴다.** 0013의 프론트 설정값 `MATCH_END_DATE`는 없앤다. 남은 날 수는 한국 날짜로 세고(종료가 00:00이면 전날이 마지막 날), 마감 시각이 지나면 숨긴다.
 4. **설문 쪽 구성과 문구는 `config/surveyQuestions.ts` 하나에 둔다.** 생활 답변 9쪽(한 쪽에 하나) → 흡연 → 자기소개 → 중요 항목. 닉네임은 설문에 넣지 않는다(가입 단계에서 따로 받음). 선택지 값은 서버 범위와 같아야 하며 테스트가 확인한다. 선택지 문구는 1학기 설문을 따르고, 1학기에 양 끝과 가운데만 있던 5단계 문항(코골이·잠꼬대·정리정돈)의 2·4번 문구는 임시다.
 5. **자기소개는 비워 둘 수 없다.** 서버는 선택 항목이지만 1학기처럼 한 글자 이상 받는다. 보낼 때 앞뒤 공백을 지운다.
 6. **화면은 설문 초안(`SurveyDraft`)만 다룬다.** 서버 응답 ↔ 초안 변환은 `model/surveyAnswers.ts`가 하고, 범위 밖·모르는 값은 비워 두어 사용자가 그 쪽에서 다시 고르게 한다.
