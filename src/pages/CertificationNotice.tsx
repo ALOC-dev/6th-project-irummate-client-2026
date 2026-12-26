@@ -38,7 +38,10 @@ export function CertificationNotice({ screenId, name, feature, access, back = fa
         {screenId} {name}
       </h2>
       <PageHeader
-        title={feature}
+        // 매칭 탭은 MY·매이트 탭처럼 워드마크 이미지를 쓴다. 매칭 채팅은 글자 제목 그대로 둔다.
+        title={feature === '매칭'
+          ? <img src="/brand/match-wordmark-blue.png" alt="매칭" className="block h-[var(--wordmark-height)] w-auto" />
+          : feature}
         titleSize="page"
         leading={back ? (
           <IconButton label="뒤로" variant="ghost" size="sm" onClick={goBack}>
