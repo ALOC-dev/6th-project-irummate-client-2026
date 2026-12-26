@@ -2,6 +2,7 @@
 // 메시지 보내기는 서버가 실시간 연결(STOMP)로만 받아서 여기에 없다.
 import { apiClient, unwrap, type ApiEnvelope } from '@shared/api';
 
+import { FAQ_CONSENT_DOCUMENT_VERSION, FAQ_CONSENT_TYPE, readFaqConsentAgreed } from '../model/faqConsent';
 import type { ServerChatMessage, ServerChatRoom } from '../model/serverChat';
 
 export const CHAT_MESSAGE_PAGE_SIZE = 30;
@@ -40,7 +41,23 @@ export async function getTotalUnreadChatCount(): Promise<number> {
 }
 
 // POST /api/chatbot/ask (operationId: ask). 생활관 FAQ에서 답을 찾는다.
+// 질문을 OpenAI로 보내는 동의가 없으면 403 FAQ_OPENAI_TRANSFER_CONSENT_REQUIRED(이때 서버는 질문을 보내지 않는다).
 export async function askChatbot(question: string): Promise<string> {
   const response = await apiClient.post<ApiEnvelope<{ answer?: string } | null>>('/api/chatbot/ask', { question });
   return unwrap(response.data)?.answer ?? '';
+}
+
+// GET /api/privacy/consents/me (operationId: findMine) → 이룸봇 질문 전송에 동의했는지.
+// 같은 API를 auth·terms도 부르지만 feature끼리 import할 수 없어 여기서 따로 읽는다.
+export async function findFaqConsent(): Promise<boolean> {
+  const response = await apiClient.get<ApiEnvelope<unknown>>('/api/privacy/consents/me');
+  return readFaqConsentAgreed(unwrap(response.data));
+}
+
+// PUT /api/privacy/consents/FAQ_OPENAI_TRANSFER (operationId: change). 성공은 204. 이미 같은 버전에 동의했으면 서버가 기록하지 않는다.
+export async function agreeFaqConsent(): Promise<void> {
+  await apiClient.put(`/api/privacy/consents/${FAQ_CONSENT_TYPE}`, {
+    action: 'AGREE',
+    documentVersion: FAQ_CONSENT_DOCUMENT_VERSION,
+  });
 }
