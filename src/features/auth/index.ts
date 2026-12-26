@@ -31,3 +31,5 @@ export type { KakaoLoginButtonProps } from './components/KakaoLoginButton';
 export { AppleLoginButton } from './components/AppleLoginButton';
 export type { AppleLoginButtonProps } from './components/AppleLoginButton';
 export { canUseAppleLogin } from './model/appleLogin';
+export { useAppleLogin } from './hooks/useAppleLogin';
+export type { AppleLogin, AppleLoginResult } from './hooks/useAppleLogin';

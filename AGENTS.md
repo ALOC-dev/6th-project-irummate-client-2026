@@ -24,7 +24,7 @@ React · TypeScript(strict) · Vite · TanStack Query · React Router(데이터 
 - 앱 출시(Google Play·App Store)는 관리자 화면까지 모두 만든 뒤다.
 - Android와 iOS는 같은 코드로 동작한다. 두 플랫폼의 차이(뒤로가기, 화면 가장자리, 키보드, 딥링크, 보안 저장소, 권한 안내 문구)는 \shared/platform과 각 네이티브 프로젝트 설정에서만 다룬다.
 - iOS 빌드·서명은 macOS(Xcode)에서만 된다. 빌드 환경은 uukdo의 Mac과 소모임의 Apple Developer 계정이다(ADR 0002).
-- iOS 로그인 방식(App Store 심사 지침 4.8)은 결정 항목이다. 정해지기 전에는 추측해서 만들지 않는다.
+- 로그인은 카카오와 Apple이다(App Store 심사 지침 4.8). Apple 로그인은 iOS 앱에서만 쓰고, 이름·이메일을 요청하지 않는다(ADR 0015).
 
 ## 계층 규칙 (ESLint로 강제)
 

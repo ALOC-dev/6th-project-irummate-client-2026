@@ -1,4 +1,4 @@
-// 인증 API 4종. 경로와 함수 이름은 서버 컨트롤러(AuthController·UserController)의 operationId에 맞춘다.
+// 인증 API. 경로와 함수 이름은 서버 컨트롤러(AuthController·UserController)의 operationId에 맞춘다.
 // 재발급(POST /api/auth/refresh)은 shared/api의 refreshAccessToken 한 곳에서만 만든다.
 import { apiClient, AppError, publicClient, unwrap, type ApiEnvelope } from '@shared/api';
 
@@ -24,8 +24,36 @@ export async function kakaoCallback(code: string): Promise<string> {
   const response = await publicClient.get<ApiEnvelope<{ accessToken?: unknown } | null>>('/api/auth/kakao/callback', {
     params: { code },
   });
-  const accessToken = unwrap(response.data)?.accessToken;
-  // 서버가 응답 형식을 어긴 경우. 서버 오류 기본 문구를 보인다.
+  return readAccessToken(unwrap(response.data));
+}
+
+// GET /api/auth/apple/nonce (operationId: appleNonce). 서버가 5분 동안 보관하고 한 번만 받아 주는 값이다.
+export async function appleNonce(): Promise<string> {
+  const response = await publicClient.get<ApiEnvelope<unknown>>('/api/auth/apple/nonce');
+  const nonce = unwrap(response.data);
+  if (typeof nonce !== 'string' || !nonce) throw new AppError({ kind: 'server' });
+  return nonce;
+}
+
+export interface AppleLoginRequest {
+  identityToken: string;
+  authorizationCode: string;
+  nonce: string;
+}
+
+// POST /api/auth/apple/login (operationId: appleLogin). 카카오와 같이 공개 클라이언트로 보내 재발급 쿠키를 받는다.
+// 이름을 요청하지 않으므로 nickname은 보내지 않는다. 돌려받은 접근 토큰은 저장하지 않고 넘긴다.
+export async function appleLogin(request: AppleLoginRequest): Promise<string> {
+  const response = await publicClient.post<ApiEnvelope<{ accessToken?: unknown } | null>>(
+    '/api/auth/apple/login',
+    request,
+  );
+  return readAccessToken(unwrap(response.data));
+}
+
+// 서버가 응답 형식을 어긴 경우. 서버 오류 기본 문구를 보인다.
+function readAccessToken(data: { accessToken?: unknown } | null): string {
+  const accessToken = data?.accessToken;
   if (typeof accessToken !== 'string' || !accessToken) throw new AppError({ kind: 'server' });
   return accessToken;
 }

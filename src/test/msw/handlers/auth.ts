@@ -28,12 +28,16 @@ function serverUser(scenario: Exclude<SessionScenario, { session: 'anonymous' }>
   }
 }
 
+const MSW_APPLE_NONCE_PREFIX = 'msw-apple-nonce-';
+let appleNonceCount = 0;
+let issuedAppleNonce: string | null = null;
+
 interface AuthHandlerOptions {
   // 테스트에서 재발급을 일부러 실패시킬 때 'fail'
   refresh?: 'ok' | 'fail';
 }
 
-// 인증 API 흉내: 재발급·상태 조회·카카오 코드 교환·로그아웃·탈퇴 (2학기 서버 경로·응답 모양)
+// 인증 API 흉내: 재발급·상태 조회·카카오 코드 교환·Apple 로그인·로그아웃·탈퇴 (2학기 서버 경로·응답 모양)
 export function createAuthHandlers({ refresh = 'ok' }: AuthHandlerOptions = {}) {
   return [
     http.post('*/api/auth/refresh', () => {
@@ -55,6 +59,20 @@ export function createAuthHandlers({ refresh = 'ok' }: AuthHandlerOptions = {}) 
     // 로그인하면 비로그인 시나리오를 인증 완료로 바꾼다(가짜 서버에 사용자가 생긴 것처럼).
     // 로그아웃·탈퇴하면 비로그인으로 돌린다. 개발 서버에서 로그인 → 로그아웃을 이어서 시험할 수 있다.
     http.get('*/api/auth/kakao/callback', () => {
+      if (getSessionScenario().session === 'anonymous') setSessionScenario({ session: 'certified' });
+      return ok({ accessToken: mswAccessToken });
+    }),
+    // Apple 로그인: nonce를 주고, 로그인 요청의 nonce가 마지막으로 준 값과 같을 때만 받아 준다(서버처럼 한 번만).
+    http.get('*/api/auth/apple/nonce', () => {
+      issuedAppleNonce = `${MSW_APPLE_NONCE_PREFIX}${++appleNonceCount}`;
+      return ok(issuedAppleNonce);
+    }),
+    http.post('*/api/auth/apple/login', async ({ request }) => {
+      const body = (await request.json()) as { nonce?: unknown } | null;
+      if (!issuedAppleNonce || body?.nonce !== issuedAppleNonce) {
+        return fail(401, 'UNAUTHORIZED', '유효하지 않거나 사용한 Apple nonce입니다.');
+      }
+      issuedAppleNonce = null;
       if (getSessionScenario().session === 'anonymous') setSessionScenario({ session: 'certified' });
       return ok({ accessToken: mswAccessToken });
     }),

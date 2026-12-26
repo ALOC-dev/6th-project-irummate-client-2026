@@ -3,13 +3,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { apiClient, AppError, registerAuthHandlers } from '@shared/api';
 import { mswAccessToken } from '@test/msw/fixtures/session';
-import { ok } from '@test/msw/handlers/envelope';
+import { fail, ok } from '@test/msw/handlers/envelope';
 import { setSessionScenario } from '@test/msw/scenarios/session';
 import { server } from '@test/msw/server';
 
 import { authClientBindings } from '../model/clientBindings';
 import { tokenStorage } from '../model/tokenStorage';
-import { fetchAuthStatus, fetchRequiredConsentsAgreed, kakaoCallback, logout } from './authApi';
+import { appleLogin, appleNonce, fetchAuthStatus, fetchRequiredConsentsAgreed, kakaoCallback, logout } from './authApi';
 
 describe('authApi', () => {
   it('logout: 재발급 쿠키를 함께 보내 서버가 그 세션을 끊게 한다', async () => {
@@ -38,6 +38,42 @@ describe('authApi', () => {
     server.use(http.get('*/api/auth/kakao/callback', () => ok(null)));
 
     await expect(kakaoCallback('auth-code')).rejects.toMatchObject({ kind: 'server' } satisfies Partial<AppError>);
+  });
+
+  it('appleNonce: 서버가 준 nonce를 돌려준다', async () => {
+    server.use(http.get('*/api/auth/apple/nonce', () => ok('server-nonce')));
+
+    await expect(appleNonce()).resolves.toBe('server-nonce');
+  });
+
+  it('appleNonce: 응답이 비어 있으면 서버 오류', async () => {
+    server.use(http.get('*/api/auth/apple/nonce', () => ok(null)));
+
+    await expect(appleNonce()).rejects.toMatchObject({ kind: 'server' } satisfies Partial<AppError>);
+  });
+
+  it('appleLogin: 토큰·코드·nonce만 보내고 접근 토큰을 돌려준다(저장은 하지 않음)', async () => {
+    let sentBody: unknown = null;
+    server.use(
+      http.post('*/api/auth/apple/login', async ({ request }) => {
+        sentBody = await request.json();
+        return ok({ accessToken: mswAccessToken });
+      }),
+    );
+
+    const request = { identityToken: 'id-token', authorizationCode: 'auth-code', nonce: 'server-nonce' };
+    await expect(appleLogin(request)).resolves.toBe(mswAccessToken);
+    expect(sentBody).toEqual(request);
+    expect(tokenStorage.get()).toBeNull();
+  });
+
+  // 공개 클라이언트는 401이어도 재발급·로그아웃을 하지 않고 오류를 그대로 던진다(화면이 앱 오류로 바꿔 안내함).
+  it('appleLogin: 서버가 거절하면(nonce·토큰 불일치 401) 오류를 던진다', async () => {
+    server.use(http.post('*/api/auth/apple/login', () => fail(401, 'UNAUTHORIZED', 'Apple nonce가 일치하지 않습니다.')));
+
+    await expect(
+      appleLogin({ identityToken: 'id-token', authorizationCode: 'auth-code', nonce: 'server-nonce' }),
+    ).rejects.toMatchObject({ response: { status: 401 } });
   });
 
   it('fetchAuthStatus: 서버가 비로그인(authenticated: false)이라고 하면 null', async () => {
