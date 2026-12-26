@@ -1,5 +1,5 @@
 // 로그인 실패 표시(주소의 ?error=이유) → 로그인 화면 토스트 문구.
-// 이유는 카카오 콜백 실패(invalid·failed)와 로그인 시작 실패(start), 서버가 막은 계정(banned·withdrawn)이다.
+// 이유는 카카오 콜백 실패(invalid·failed)와 로그인 시작 실패(start), 서버가 막은 계정(banned·withdrawn)이다. Apple 로그인 실패도 failed 문구를 쓴다.
 // 사용자가 취소한 것은 안내하지 않는다.
 export const LOGIN_ERROR_PARAM = 'error';
 
