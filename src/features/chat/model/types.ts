@@ -42,4 +42,10 @@ export interface ChatMessage {
   from?: string;
   /** 보낸 사람의 사람 번호. 프로필 색을 정한다. */
   fromId?: number;
+  /** 아직 서버 확인(SEND_ACK)을 받지 못한 내 메시지. sending: 보내는 중, failed: 실패(다시 보낼 수 있음) */
+  status?: 'sending' | 'failed';
+  /** 실패 안내 문구 */
+  failure?: string;
+  /** 대기 메시지의 clientMessageId. 다시 보내기·삭제에 쓴다. */
+  pendingId?: string;
 }

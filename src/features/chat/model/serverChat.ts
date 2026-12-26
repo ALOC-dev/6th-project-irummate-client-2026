@@ -3,7 +3,8 @@ import type { components } from '@shared/api/generated/schema';
 import type { ChatMessage, ChatRoomIcon, ChatRoomSummary } from './types';
 
 export type ServerChatRoom = components['schemas']['ChatRoomResponseDto'];
-export type ServerChatMessage = components['schemas']['ChatMessageResponseDto'];
+/** 조회 API의 메시지. 실시간 이벤트(MESSAGE)로 받은 것은 보낸 사람 이름(senderName)도 있다. */
+export type ServerChatMessage = components['schemas']['ChatMessageResponseDto'] & { senderName?: string };
 
 type RecruitmentCategory = 'MEAL' | 'HOBBY' | 'GROUP_BUY' | 'OTHER';
 
@@ -121,6 +122,7 @@ export function toChatMessage(message: ServerChatMessage, roomId: string, myUser
   if (!mine) {
     const fromId = seedOf(message.senderId);
     if (fromId !== undefined) chat.fromId = fromId;
+    if (message.senderName) chat.from = message.senderName;
   }
   return chat;
 }

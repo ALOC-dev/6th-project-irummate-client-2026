@@ -4,6 +4,7 @@ import { Navigate, type RouteObject } from 'react-router';
 import type { BuildTarget } from '@shared/config/env';
 
 import { OnboardingLayout } from '../layouts/OnboardingLayout';
+import { ChatSocketProvider } from '../providers/ChatSocketProvider';
 import { PlatformBridge } from '../providers/PlatformBridge';
 import { RouteErrorBoundary } from '../providers/RouteErrorBoundary';
 import { StackLayout } from '../layouts/StackLayout';
@@ -62,8 +63,9 @@ const userRoute: RouteObject = {
       }],
     },
     {
-      element: <CertifiedGate />,        // 안쪽에 uukdo의 ChatSocketProvider가 들어온다
-      children: [
+      element: <CertifiedGate />,
+      // 채팅 실시간 연결(uukdo의 ChatSocketProvider)이 로그인한 화면 묶음을 감싼다. 아래 줄은 들여쓰기를 바꾸지 않으려고 한 단계 얕게 둔다.
+      children: [{ element: <ChatSocketProvider />, children: [
         {
           element: <TabLayout />,
           children: [
@@ -86,7 +88,7 @@ const userRoute: RouteObject = {
             { path: paths.notificationSettings, lazy: page(() => import('@pages/my/NotificationSettingsPage')) },
           ],
         },
-      ],
+      ] }],
     },
   ],
 };

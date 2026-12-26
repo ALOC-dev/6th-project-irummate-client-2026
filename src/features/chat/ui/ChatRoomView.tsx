@@ -1,16 +1,19 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
 import { Avatar, BottomSheet, Button, EmptyState, IconButton, MetaLine, PageHeader, Skeleton, splitMeta, Toast } from '@shared/ui';
 
 import { useChatbot, useChatMessages, useChatRooms, useMarkRoomRead } from '../hooks/useChat';
+import { CHAT_MESSAGE_MAX_LENGTH } from '../model/chatEvents';
 import { FAQ_CONSENT_NOTICE } from '../model/faqConsent';
 import { BOT_GREETING, BOT_ROOM } from '../model/fixtures';
+import { formatMessageTime } from '../model/serverChat';
 import type { ChatMessage, ChatRoomSummary } from '../model/types';
+import { useChatSocket } from '../socket/ChatSocketHost';
 import { ChatAvatar } from './ChatAvatar';
-import { chatTone } from './chatCategoryStyle';
 import { ChatIcon } from './ChatIcon';
+import { MyMessageBubble } from './MyMessageBubble';
 
 function dayLabel(date: Date) {
   return `${date.getMonth() + 1}월 ${date.getDate()}일 ${'일월화수목금토'[date.getDay()]}요일`;
@@ -47,7 +50,24 @@ export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner
   const history = useChatMessages(roomId, myUserId, readable);
   useMarkRoomRead(roomId, !readable ? null : history.newestId);
   const bot = useChatbot(BOT_ROOM.id, [BOT_GREETING]);
-  const messages: ChatMessage[] = isBot ? bot.messages : history.messages;
+  const socket = useChatSocket();
+  // 확인을 기다리는 내 메시지는 서버 메시지 뒤에 붙인다. 확인을 받으면 서버 메시지로 바뀐다.
+  const pending = useMemo<ChatMessage[]>(() => (socket?.pending ?? [])
+    .filter((item) => String(item.roomId) === roomId)
+    .map((item) => {
+      const message: ChatMessage = {
+        id: `pending-${item.clientMessageId}`,
+        pendingId: item.clientMessageId,
+        roomId,
+        sender: 'me',
+        text: item.text,
+        sentAt: formatMessageTime(item.createdAt),
+        status: item.status,
+      };
+      if (item.failure) message.failure = item.failure;
+      return message;
+    }), [socket?.pending, roomId]);
+  const messages: ChatMessage[] = isBot ? bot.messages : [...history.messages, ...pending];
   const [draft, setDraft] = useState('');
   const [toast, setToast] = useState('');
 
@@ -106,13 +126,22 @@ export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner
     else navigate(paths.chats, { replace: true });
   };
 
-  // 사람 채팅방의 메시지 보내기는 서버가 실시간 연결로만 받는다. 연결을 붙이기 전까지는 안내만 한다.
+  // 사람 채팅방의 메시지는 실시간 연결로 보낸다. 연결이 잠시 끊겨 있어도 대기로 두었다가 연결되면 보낸다.
   const send = (event: FormEvent) => {
     event.preventDefault();
     const text = draft.trim();
     if (!text) return;
     if (!isBot) {
-      setToast(room.closed ? '끝난 채팅방이라 메시지를 보낼 수 없어요' : '메시지 보내기는 준비 중이에요');
+      if (room.closed) {
+        setToast('끝난 채팅방이라 메시지를 보낼 수 없어요');
+        return;
+      }
+      if (!socket) {
+        setToast('메시지 보내기는 준비 중이에요');
+        return;
+      }
+      socket.send(Number(roomId), text);
+      setDraft('');
       return;
     }
     void bot.send(text, clockNow(), () => setDraft(''));
@@ -175,14 +204,7 @@ export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner
           }
 
           if (message.sender === 'me') {
-            return (
-              <div key={message.id} className={['flex items-end justify-end gap-1.5', gap].join(' ')}>
-                <span className="shrink-0 text-[10px] text-fg-subtle">{message.sentAt}</span>
-                <p className={['m-0 max-w-[72%] break-keep rounded-[20px] rounded-tr-[6px] px-[15px] py-2.5 text-body leading-[22px] text-fg-strong shadow-xs ring-1 ring-inset', chatTone.bubble].join(' ')}>
-                  {message.text}
-                </p>
-              </div>
-            );
+            return <MyMessageBubble key={message.id} message={message} className={gap} onRetry={socket?.retry} onDiscard={socket?.discard} />;
           }
 
           return (
@@ -219,6 +241,7 @@ export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner
             autoComplete="off"
             className="h-11 min-w-0 flex-1 rounded-pill bg-glass-input px-[18px] text-[16px] text-fg-strong ring-1 ring-inset ring-border-subtle placeholder:text-fg-subtle focus:outline-none focus:shadow-[var(--focus-ring)]"
             placeholder="메시지를 입력하세요"
+            maxLength={CHAT_MESSAGE_MAX_LENGTH}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
           />
