@@ -5,6 +5,7 @@
 - 상태: 결정됨(Android·iOS 실기기 확인)
 - 결정한 사람: iaruok (iOS 확인은 uukdo)
 - 관련: 0003 결정 1(redirect URI), 0006 결정 4(복귀 방식은 기기 시험으로 확인하고 별도 ADR로 남김)
+- 바뀜: iOS 방식은 [0016](0016-ios-kakao-web-auth.md)으로 바뀌었다.
 
 ## 배경
 
