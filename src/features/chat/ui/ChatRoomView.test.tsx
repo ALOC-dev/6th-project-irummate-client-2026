@@ -61,7 +61,7 @@ describe('ChatRoomView', () => {
     expect(screen.getAllByText('오늘 저녁 학식 같이 드실 분')).toHaveLength(1);
   });
 
-  it('사람 채팅방 메시지 보내기는 아직 준비 중이라고 알린다(가짜로 붙이지 않음)', async () => {
+  it('실시간 연결 영역 밖이면 메시지를 보내지 않고 준비 중이라고 알린다', async () => {
     const user = userEvent.setup();
     renderRoom('1');
     await screen.findByText('혹시 입사 전에 한 번 만나볼래요?');
