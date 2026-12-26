@@ -50,7 +50,7 @@ export default function MatchPage() {
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] [background:var(--gradient-page)]" />
         <h2 className="sr-only">MC-01 매칭</h2>
         <PageHeader
-          title={<img src="/brand/irummate-wordmark-blue.png" alt="이룸매이트" className="block h-[var(--wordmark-height)] w-auto" />}
+          title={<img src="/brand/match-wordmark-blue.png" alt="매칭" className="block h-[var(--wordmark-height)] w-auto" />}
           actions={(
             <>
               <IconButton label="채팅" variant="ghost" size="sm" onClick={() => navigate(paths.chats)}>
