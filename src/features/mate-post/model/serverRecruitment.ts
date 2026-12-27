@@ -1,9 +1,12 @@
+import { AppError } from '@shared/api';
 import type { components } from '@shared/api/generated/schema';
 
 import type { MateParticipation, MatePost, MatePostDraft, MateRecruitmentStatus } from './types';
 
 export type ServerRecruitment = components['schemas']['RecruitmentResponseDto'];
 export type ServerRecruitmentDetail = components['schemas']['RecruitmentDetailResponseDto'];
+export type ServerRecruitmentCursor = components['schemas']['RecruitmentCursorDto'];
+export type ServerBookmarkCursor = components['schemas']['RecruitmentBookmarkCursorDto'];
 export type ServerRecruitmentCreateRequest = components['schemas']['RecruitmentCreateRequestDto'];
 
 // 서버의 나간(LEFT)·내보내진(REMOVED) 사람은 화면에서는 참여하지 않은 사람이다.
@@ -18,19 +21,16 @@ function toStatus(value: ServerRecruitment['status']): MateRecruitmentStatus {
   return value ?? 'OPEN';
 }
 
-// 서버 #40에서 추가된 작성자 탈퇴 여부. 생성 타입(gen:api)에 아직 없어 응답 값을 직접 좁혀 읽는다.
-function isAuthorWithdrawn(server: object): boolean {
-  return 'authorWithdrawn' in server && server.authorWithdrawn === true;
-}
-
 /**
  * 서버 모집 글 → 화면 모집 글. 서버 글에는 본문이 없어 content는 빈 글자다.
  * 공동구매 금액: 서버의 amount(FIXED는 1인 금액, SPLIT은 총액)를 estimatedFee로 옮긴다.
  * 서버의 estimatedFee(1인 예상 금액)는 화면이 같은 규칙(estimateFeePerPerson)으로 다시 계산한다.
+ * ID가 없는 글은 참여·저장할 수 없으므로 기본값으로 채우지 않고 오류로 본다.
  */
 export function toMatePost(server: ServerRecruitment | ServerRecruitmentDetail): MatePost {
+  if (!server.recruitmentId) throw new AppError({ kind: 'server' });
   const post: MatePost = {
-    recruitmentId: server.recruitmentId ?? 0,
+    recruitmentId: server.recruitmentId,
     category: server.category ?? 'OTHER',
     title: server.title ?? '',
     content: '',
@@ -49,7 +49,7 @@ export function toMatePost(server: ServerRecruitment | ServerRecruitmentDetail):
   if (server.amount !== undefined && server.amount !== null) post.estimatedFee = server.amount;
   if (server.priceType) post.priceType = server.priceType;
   if (server.joinable !== undefined) post.joinable = server.joinable;
-  if (isAuthorWithdrawn(server)) post.authorWithdrawn = true;
+  if (server.authorWithdrawn) post.authorWithdrawn = true;
   return post;
 }
 

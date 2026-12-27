@@ -47,7 +47,7 @@ export function MateBoard() {
   const composeOpen = searchParams.get('compose') === '1';
   const list = useMatePostList({ category: category === 'ALL' ? null : category, sort, bookmarkedOnly });
   const { posts } = list;
-  const listedPost = posts.find((post) => String(post.recruitmentId) === selectedId) ?? null;
+  const listedPost = posts.find((post) => post.recruitmentId === selectedId) ?? null;
   const detail = useMatePost(selectedId, !listedPost && !list.isPending);
   const selectedPost = listedPost ?? detail.data ?? null;
   const bookmark = useToggleBookmark();
@@ -201,7 +201,7 @@ export function MateBoard() {
               <MatePostCard
                 key={post.recruitmentId}
                 post={post}
-                onOpen={() => navigate(paths.matePost(String(post.recruitmentId)), { state: { mateOverlay: true } })}
+                onOpen={() => navigate(paths.matePost(post.recruitmentId), { state: { mateOverlay: true } })}
                 onBookmark={() => toggleBookmark(post)}
               />
             ))}

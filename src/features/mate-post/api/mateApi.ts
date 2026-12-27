@@ -4,17 +4,22 @@ import { apiClient, unwrap, type ApiEnvelope } from '@shared/api';
 import {
   toCreateRequest,
   toMatePost,
+  type ServerBookmarkCursor,
   type ServerRecruitment,
+  type ServerRecruitmentCursor,
   type ServerRecruitmentDetail,
 } from '../model/serverRecruitment';
 import type { MateCategory, MatePost, MatePostDraft, MateSort } from '../model/types';
 
 export const MATE_PAGE_SIZE = 20;
 
-/** 다음 쪽 커서. 정렬마다 쓰는 시각이 다르다(최신순: 작성 시각, 마감 임박순: 마감 시각, 즐겨찾기: 저장 시각). */
+/**
+ * 다음 쪽 커서. 정렬마다 쓰는 시각이 다르다(최신순: 작성 시각, 마감 임박순: 마감 시각, 즐겨찾기: 저장 시각).
+ * id는 서버가 준 값을 그대로 돌려보낸다. 모집 글 목록은 모집 글 UUID, 즐겨찾기 목록은 즐겨찾기 기록 번호(숫자)다.
+ */
 export interface MateCursor {
   at: string;
-  id: number;
+  id: string | number;
 }
 
 export interface MatePage {
@@ -30,7 +35,7 @@ interface ServerPage<C> {
 
 function toPage<C>(page: ServerPage<C> | null, cursorOf: (cursor: C) => MateCursor | null): MatePage {
   const next = page?.hasNext && page.nextCursor ? cursorOf(page.nextCursor) : null;
-  return { items: (page?.items ?? []).map(toMatePost), nextCursor: next };
+  return { items: (page?.items ?? []).filter((item) => item.recruitmentId).map(toMatePost), nextCursor: next };
 }
 
 // GET /api/recruitments (operationId: getRecruitments). 마감 임박순은 24시간 안에 마감하는 모집 중인 글만 준다.
@@ -39,7 +44,7 @@ export async function getRecruitments(
   cursor: MateCursor | null,
 ): Promise<MatePage> {
   const closing = sort === 'closing';
-  const response = await apiClient.get<ApiEnvelope<ServerPage<{ createdAt?: string; deadlineAt?: string; id?: number }> | null>>(
+  const response = await apiClient.get<ApiEnvelope<ServerPage<ServerRecruitmentCursor> | null>>(
     '/api/recruitments',
     {
       params: {
@@ -58,7 +63,7 @@ export async function getRecruitments(
 
 // GET /api/recruitments/bookmarks/me (operationId: getMyBookmarks). 저장한 순서(최근 저장 먼저).
 export async function getMyBookmarks(cursor: MateCursor | null): Promise<MatePage> {
-  const response = await apiClient.get<ApiEnvelope<ServerPage<{ bookmarkedAt?: string; id?: number }> | null>>(
+  const response = await apiClient.get<ApiEnvelope<ServerPage<ServerBookmarkCursor> | null>>(
     '/api/recruitments/bookmarks/me',
     { params: { size: MATE_PAGE_SIZE, ...(cursor ? { cursorBookmarkedAt: cursor.at, cursorId: cursor.id } : {}) } },
   );
@@ -72,24 +77,24 @@ export async function getRecruitment(recruitmentId: string): Promise<MatePost> {
 }
 
 // POST /api/recruitments (operationId: createRecruitment). 작성자는 서버가 참여자로 넣고 단체 채팅방을 만든다.
-export async function createRecruitment(draft: MatePostDraft): Promise<number> {
-  const response = await apiClient.post<ApiEnvelope<{ recruitmentId?: number } | null>>('/api/recruitments', toCreateRequest(draft));
-  return unwrap(response.data)?.recruitmentId ?? 0;
+export async function createRecruitment(draft: MatePostDraft): Promise<string | undefined> {
+  const response = await apiClient.post<ApiEnvelope<{ recruitmentId?: string } | null>>('/api/recruitments', toCreateRequest(draft));
+  return unwrap(response.data)?.recruitmentId;
 }
 
 // POST /api/recruitments/{recruitmentId}/participants (operationId: joinRecruitment)
-export async function joinRecruitment(recruitmentId: number): Promise<void> {
-  await apiClient.post(`/api/recruitments/${recruitmentId}/participants`);
+export async function joinRecruitment(recruitmentId: string): Promise<void> {
+  await apiClient.post(`/api/recruitments/${encodeURIComponent(recruitmentId)}/participants`);
 }
 
 // DELETE /api/recruitments/{recruitmentId}/participants/me (operationId: leaveRecruitment)
-export async function leaveRecruitment(recruitmentId: number): Promise<void> {
-  await apiClient.delete(`/api/recruitments/${recruitmentId}/participants/me`);
+export async function leaveRecruitment(recruitmentId: string): Promise<void> {
+  await apiClient.delete(`/api/recruitments/${encodeURIComponent(recruitmentId)}/participants/me`);
 }
 
 // PUT·DELETE /api/recruitments/{recruitmentId}/bookmark (operationId: addBookmark·removeBookmark)
-export async function setBookmark(recruitmentId: number, bookmarked: boolean): Promise<void> {
-  const url = `/api/recruitments/${recruitmentId}/bookmark`;
+export async function setBookmark(recruitmentId: string, bookmarked: boolean): Promise<void> {
+  const url = `/api/recruitments/${encodeURIComponent(recruitmentId)}/bookmark`;
   if (bookmarked) await apiClient.put(url);
   else await apiClient.delete(url);
 }

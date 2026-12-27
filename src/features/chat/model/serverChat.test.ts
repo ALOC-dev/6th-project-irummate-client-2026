@@ -56,7 +56,7 @@ describe('toChatRoomSummary', () => {
     ['HOBBY', 'gamepad', '취미 매이트 · 3명 참여'],
   ] as const)('매이트 방(%s)은 모집 글 제목·아이콘·참여 인원을 쓴다', (category, icon, subtitle) => {
     const summary = toChatRoomSummary({
-      roomId: 2, type: 'RECRUITMENT', status: 'CLOSED', recruitment: { recruitmentId: 9, title: '학식', category, participantCount: 3 },
+      roomId: 2, type: 'RECRUITMENT', status: 'CLOSED', recruitment: { recruitmentId: '3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b', title: '학식', category, participantCount: 3 },
     }, now);
     expect(summary).toMatchObject({ name: '학식', category: 'mate', group: true, subtitle, closed: true, unread: 0, lastAt: '' });
     expect(summary.icon).toBe(icon);

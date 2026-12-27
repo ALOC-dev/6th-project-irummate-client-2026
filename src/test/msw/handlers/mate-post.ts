@@ -1,5 +1,6 @@
 import { http, type HttpHandler } from 'msw';
 
+import { isUuid, mockRecruitmentId } from '../fixtures/recruitmentId';
 import { mswUserId } from '../fixtures/session';
 import { DAY, HOUR, MINUTE, serverTimeFromNow, toServerDateTime } from '../fixtures/serverTime';
 import { fail, ok } from './envelope';
@@ -13,7 +14,7 @@ type Category = 'MEAL' | 'HOBBY' | 'GROUP_BUY' | 'OTHER';
 type Participating = 'MINE' | 'JOINED' | 'LEFT' | 'REMOVED' | 'NONE';
 
 export interface ServerRecruitment {
-  recruitmentId: number;
+  recruitmentId: string;
   title: string;
   category: Category;
   status: 'OPEN' | 'CLOSED' | 'CANCELLED' | 'ENDED';
@@ -40,6 +41,8 @@ export interface ServerRecruitment {
 
 interface Stored extends ServerRecruitment {
   bookmarkedAt: string | null;
+  /** 즐겨찾기 기록 번호. 서버의 즐겨찾기 커서 ID는 모집 글 UUID가 아니라 이 숫자다. */
+  bookmarkId: number | null;
 }
 
 // 내 사용자 번호. 세션 가짜 응답의 로그인 사용자와 같다.
@@ -61,7 +64,7 @@ function post(
   const { activityInHours, createdMinutesAgo, ...rest } = fields;
   const activity = activityIn(activityInHours, now);
   return {
-    recruitmentId: id,
+    recruitmentId: mockRecruitmentId(id),
     status: 'OPEN',
     visibility: 'VISIBLE',
     authorId: `u-author-${id}`,
@@ -75,6 +78,7 @@ function post(
     joinable: rest.nowParticipants < rest.maxParticipants,
     bookmarked: false,
     bookmarkedAt: null,
+    bookmarkId: null,
     activityAt: toServerDateTime(activity),
     deadlineAt: toServerDateTime(new Date(activity.getTime() - 30 * MINUTE)),
     createdAt: serverTimeFromNow(-createdMinutesAgo * MINUTE, now),
@@ -96,6 +100,7 @@ export function createServerRecruitmentFixtures(now: Date = new Date()): Stored[
 
 let posts: Stored[] | null = null;
 let nextId = 1000;
+let nextBookmarkId = 1;
 
 function store(): Stored[] {
   posts ??= createServerRecruitmentFixtures();
@@ -106,15 +111,16 @@ function store(): Stored[] {
 export function resetMatePostMock(seed?: Stored[]): void {
   posts = seed ? seed.map((item) => ({ ...item })) : null;
   nextId = 1000;
+  nextBookmarkId = 1;
 }
 
 export function getMatePostMock(): ServerRecruitment[] {
-  return store().map(({ bookmarkedAt: _bookmarkedAt, ...rest }) => ({ ...rest }));
+  return store().map(({ bookmarkedAt: _bookmarkedAt, bookmarkId: _bookmarkId, ...rest }) => ({ ...rest }));
 }
 
 // 서버의 1인 예상 금액: FIXED는 그대로, SPLIT은 (참여할 수 있으면 나를 더한) 인원으로 나눠 올림.
 function withFee(item: Stored): ServerRecruitment {
-  const { bookmarkedAt: _bookmarkedAt, ...rest } = item;
+  const { bookmarkedAt: _bookmarkedAt, bookmarkId: _bookmarkId, ...rest } = item;
   let estimatedFee: number | null = null;
   if (item.category === 'GROUP_BUY' && item.priceType && item.amount) {
     const count = item.nowParticipants + (item.joinable ? 1 : 0);
@@ -124,7 +130,7 @@ function withFee(item: Stored): ServerRecruitment {
 }
 
 function findPost(id: unknown): Stored | undefined {
-  return store().find((item) => String(item.recruitmentId) === id);
+  return store().find((item) => item.recruitmentId === id);
 }
 
 function refresh(item: Stored): void {
@@ -152,13 +158,13 @@ export const matePostHandlers: HttpHandler[] = [
     const size = Number(url.searchParams.get('size') ?? 10);
     const cursorAt = url.searchParams.get('cursorBookmarkedAt');
     const cursorId = Number(url.searchParams.get('cursorId'));
-    if (badSize(size)) return fail(400, 'INVALID_INPUT', '잘못된 요청입니다.');
+    if (badSize(size) || Number.isNaN(cursorId)) return fail(400, 'INVALID_INPUT', '잘못된 요청입니다.');
     const saved = store()
       .filter((item) => item.bookmarked && item.bookmarkedAt)
-      .sort((a, b) => (b.bookmarkedAt ?? '').localeCompare(a.bookmarkedAt ?? '') || b.recruitmentId - a.recruitmentId)
+      .sort((a, b) => (b.bookmarkedAt ?? '').localeCompare(a.bookmarkedAt ?? '') || (b.bookmarkId ?? 0) - (a.bookmarkId ?? 0))
       .filter((item) => !cursorAt || (item.bookmarkedAt ?? '') < cursorAt
-        || (item.bookmarkedAt === cursorAt && item.recruitmentId < cursorId));
-    return ok(page(saved, size, (item) => ({ bookmarkedAt: item.bookmarkedAt, id: item.recruitmentId })));
+        || (item.bookmarkedAt === cursorAt && (item.bookmarkId ?? 0) < cursorId));
+    return ok(page(saved, size, (item) => ({ bookmarkedAt: item.bookmarkedAt, id: item.bookmarkId })));
   }),
 
   http.get('*/api/recruitments', ({ request }) => {
@@ -166,8 +172,8 @@ export const matePostHandlers: HttpHandler[] = [
     const sort = url.searchParams.get('sort') ?? 'LATEST';
     const category = url.searchParams.get('category');
     const size = Number(url.searchParams.get('size') ?? 10);
-    const cursorId = Number(url.searchParams.get('cursorId'));
-    if (badSize(size)) return fail(400, 'INVALID_INPUT', '잘못된 요청입니다.');
+    const cursorId = url.searchParams.get('cursorId') ?? '';
+    if (badSize(size) || (cursorId && !isUuid(cursorId))) return fail(400, 'INVALID_INPUT', '잘못된 요청입니다.');
     const visible = store().filter((item) => item.visibility === 'VISIBLE' && (!category || item.category === category));
 
     if (sort === 'CLOSING_SOON') {
@@ -176,14 +182,14 @@ export const matePostHandlers: HttpHandler[] = [
       const cursorAt = url.searchParams.get('cursorDeadlineAt');
       const closing = visible
         .filter((item) => item.status === 'OPEN' && item.deadlineAt > now && item.deadlineAt <= until)
-        .sort((a, b) => a.deadlineAt.localeCompare(b.deadlineAt) || a.recruitmentId - b.recruitmentId)
-        .filter((item) => !cursorAt || item.deadlineAt > cursorAt || (item.deadlineAt === cursorAt && item.recruitmentId > cursorId));
+        .sort((a, b) => a.deadlineAt.localeCompare(b.deadlineAt) || b.recruitmentId.localeCompare(a.recruitmentId))
+        .filter((item) => !cursorAt || item.deadlineAt > cursorAt || (item.deadlineAt === cursorAt && item.recruitmentId < cursorId));
       return ok(page(closing, size, (item) => ({ deadlineAt: item.deadlineAt, id: item.recruitmentId })));
     }
 
     const cursorAt = url.searchParams.get('cursorCreatedAt');
     const latest = visible
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.recruitmentId - a.recruitmentId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.recruitmentId.localeCompare(a.recruitmentId))
       .filter((item) => !cursorAt || item.createdAt < cursorAt || (item.createdAt === cursorAt && item.recruitmentId < cursorId));
     return ok(page(latest, size, (item) => ({ createdAt: item.createdAt, id: item.recruitmentId })));
   }),
@@ -212,7 +218,7 @@ export const matePostHandlers: HttpHandler[] = [
     }
     const activity = new Date(body.activityAt);
     const created: Stored = {
-      recruitmentId: nextId++,
+      recruitmentId: mockRecruitmentId(nextId++),
       title,
       category: body.category,
       status: 'OPEN',
@@ -233,7 +239,7 @@ export const matePostHandlers: HttpHandler[] = [
       participating: 'MINE',
       joinable: false,
       bookmarked: false,
-      bookmarkedAt: null,
+      bookmarkedAt: null, bookmarkId: null,
     };
     store().unshift(created);
     return ok({ recruitmentId: created.recruitmentId, status: created.status, createdAt: created.createdAt }, 201);
@@ -268,6 +274,7 @@ export const matePostHandlers: HttpHandler[] = [
     if (!item.bookmarked) {
       item.bookmarked = true;
       item.bookmarkedAt = serverTimeFromNow(0);
+      item.bookmarkId = nextBookmarkId++;
     }
     return ok(null);
   }),
@@ -277,6 +284,7 @@ export const matePostHandlers: HttpHandler[] = [
     if (!item) return fail(404, 'RECRUITMENT_NOT_FOUND', '모집글을 찾을 수 없습니다.');
     item.bookmarked = false;
     item.bookmarkedAt = null;
+    item.bookmarkId = null;
     return ok(null);
   }),
 ];

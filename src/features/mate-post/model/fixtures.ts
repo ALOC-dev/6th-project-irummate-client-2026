@@ -29,7 +29,7 @@ const water = tomorrowEnd();
 
 export const matePostFixtures: MatePost[] = [
   {
-    recruitmentId: 1,
+    recruitmentId: '00000000-0000-4000-8000-000000000001',
     category: 'MEAL',
     title: '오늘 저녁 학식 같이 드실 분',
     content: '수업 끝나고 편하게 저녁 먹어요. 처음 만나는 분도 환영해요!',
@@ -46,7 +46,7 @@ export const matePostFixtures: MatePost[] = [
     bookmarked: false,
   },
   {
-    recruitmentId: 2,
+    recruitmentId: '00000000-0000-4000-8000-000000000002',
     category: 'GROUP_BUY',
     title: '생수 2L 24병 나눠 사요',
     content: '생활관 로비에서 나눌 예정이에요. 인원이 모이면 바로 주문할게요.',
@@ -63,7 +63,7 @@ export const matePostFixtures: MatePost[] = [
     bookmarked: false,
   },
   {
-    recruitmentId: 3,
+    recruitmentId: '00000000-0000-4000-8000-000000000003',
     category: 'HOBBY',
     title: '주말 한강 러닝 크루 모집',
     content: '5km 정도 천천히 달릴 예정이에요. 달린 뒤 근처에서 커피도 마셔요.',
@@ -80,7 +80,7 @@ export const matePostFixtures: MatePost[] = [
     bookmarked: false,
   },
   {
-    recruitmentId: 4,
+    recruitmentId: '00000000-0000-4000-8000-000000000004',
     category: 'MEAL',
     title: '치킨 반반 나눠 드실 분 (야식)',
     content: '반반 한 마리 시켜서 나눠 먹어요.',
@@ -97,7 +97,7 @@ export const matePostFixtures: MatePost[] = [
     bookmarked: false,
   },
   {
-    recruitmentId: 5,
+    recruitmentId: '00000000-0000-4000-8000-000000000005',
     category: 'HOBBY',
     title: '보드게임 같이 해요',
     content: '초보도 할 수 있는 게임 위주로 골라요.',
@@ -114,7 +114,7 @@ export const matePostFixtures: MatePost[] = [
     bookmarked: false,
   },
   {
-    recruitmentId: 6,
+    recruitmentId: '00000000-0000-4000-8000-000000000006',
     category: 'GROUP_BUY',
     title: '휴지 30롤 공구 (마감)',
     content: '인원이 다 모였어요.',

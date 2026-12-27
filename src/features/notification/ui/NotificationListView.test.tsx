@@ -4,6 +4,7 @@ import { http } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { paths, routePatterns } from '@app/router/paths';
+import { mockRecruitmentId } from '@test/msw/fixtures/recruitmentId';
 import { fail, ok } from '@test/msw/handlers/envelope';
 import { createServerNotificationFixtures, resetNotificationMock } from '@test/msw/handlers/notification';
 import { server } from '@test/msw/server';
@@ -69,7 +70,7 @@ describe('NotificationListView', () => {
     expect(router.state.location.pathname).toBe(paths.mateProfile('7'));
     await router.navigate(paths.notifications);
     await userEvent.click((await screen.findAllByRole('button', { name: '모집 글 보기' }))[0]!);
-    expect(`${router.state.location.pathname}${router.state.location.search}`).toBe(paths.matePost('101'));
+    expect(`${router.state.location.pathname}${router.state.location.search}`).toBe(paths.matePost(mockRecruitmentId(101)));
     await router.navigate(paths.notifications);
     await userEvent.click(await screen.findByRole('button', { name: '알림 설정' }));
     expect(router.state.location.pathname).toBe(paths.notificationSettings);

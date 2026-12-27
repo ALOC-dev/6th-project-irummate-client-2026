@@ -52,7 +52,7 @@ describe('toOnboardingConsentRequest', () => {
     const request = toOnboardingConsentRequest(EMPTY_AGREEMENT, termsRevised);
     expect(request.termsOfService.documentVersion).toBe('1.1');
     expect(request.profileCollection.documentVersion).toBe(v);
-    expect(request.aiCertTraining.documentVersion).toBe(v);
+    expect(request.aiCertTraining?.documentVersion).toBe(v);
   });
 });
 
