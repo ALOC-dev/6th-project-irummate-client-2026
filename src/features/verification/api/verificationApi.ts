@@ -39,8 +39,10 @@ export interface UploadTarget {
 
 // POST /api/certifications/presigned-url (operationId: createUploadUrl)
 // 이번 학기에 반려·만료가 아닌 요청이 있으면 409, 5분에 5회를 넘기면 429.
-export async function createUploadUrl(fileName: string, contentType: string): Promise<UploadTarget> {
-  const body: CertificationPresignRequest = { fileName, contentType };
+// fileSize는 실제로 올릴 파일의 바이트 수다(1~5MB, 벗어나면 400). 서버가 이 크기를 업로드 주소에 서명하므로
+// 실제로 올린 크기가 다르면 저장소가 403으로 거절한다.
+export async function createUploadUrl(fileName: string, contentType: string, fileSize: number): Promise<UploadTarget> {
+  const body: CertificationPresignRequest = { fileName, contentType, fileSize };
   const response = await apiClient.post<ApiEnvelope<CertificationPresignResponse | null>>(
     '/api/certifications/presigned-url',
     body,

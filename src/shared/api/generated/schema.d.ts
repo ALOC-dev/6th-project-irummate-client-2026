@@ -1505,6 +1505,8 @@ export interface components {
         CertificationPresignRequestDto: {
             fileName: string;
             contentType: string;
+            /** Format: int64 */
+            fileSize: number;
         };
         CertificationPresignResponseDto: {
             uploadUrl?: string;

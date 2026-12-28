@@ -23,7 +23,7 @@ describe('submitProof', () => {
     const { value, calls } = deps();
     await expect(submitProof(png, value)).resolves.toBe('certifications/k.png');
     expect(calls).toEqual(['issue', 'upload', 'request']);
-    expect(value.getUploadUrl).toHaveBeenCalledWith('room.png', 'image/png');
+    expect(value.getUploadUrl).toHaveBeenCalledWith('room.png', 'image/png', png.size);
     expect(value.uploadImage).toHaveBeenCalledWith('https://s3.test/put', png, 'image/png');
     expect(value.requestCertification).toHaveBeenCalledWith('certifications/k.png');
   });
