@@ -34,8 +34,12 @@ npm run dev
 - `release` 모드는 빌드 전에 아래를 검사하고, 하나라도 걸리면 빌드를 멈춘다(`releaseEnv.ts`). 오류에는 키 이름만 나오고 값은 나오지 않는다. 일반 빌드·관리자 웹 빌드·CI는 검사하지 않는다.
   - `.env.release.local`이 있음
   - `VITE_API_BASE_URL`·`VITE_KAKAO_CLIENT_ID`·`VITE_KAKAO_REDIRECT_URI`가 `.env.release.local`(또는 셸 환경 변수)에 빈 값이 아닌 값으로 직접 적혀 있음. `.env`에서 넘어온 값은 인정하지 않음
+    - 따옴표 없는 값은 Vite처럼 첫 `#`부터 주석으로 본다. `KEY= # 채우기`는 빈 값이다. 값에 `#`이 들어가면 따옴표로 감싼다
+    - 셸에 빈 값(`KEY=`)으로 넘기면 Vite는 파일 값 대신 빈 값을 쓰므로 막는다
+  - 위 세 키가 `.env`·`.env.local`(test 값)과 같지 않음. `.env`를 복사해 출시용 파일을 만든 실수를 막는다
   - `VITE_API_BASE_URL`·`VITE_KAKAO_REDIRECT_URI`가 `https` 주소임
   - `VITE_ENABLE_MSW`가 `true`가 아님(가짜 서버로 출시하지 않게 함). `.env`에 `true`로 적어 두었다면 `.env.release.local`에 `VITE_ENABLE_MSW=false`를 적는다
+- 빌드는 멈추지 않지만, `.env`에는 있는데 `.env.release.local`·셸에 없는 `VITE_` 키(예: `VITE_INQUIRY_OPENCHAT_URL`)는 이름을 경고로 보여 준다. 그대로 두면 `.env`의 test 값이 들어간다
 - 빌드한 뒤 `npx cap sync android`로 앱 프로젝트에 반영한다.
 - **iOS는 아직 이 빌드로 출시할 수 없다.** `ios/App/App/App.entitlements`는 Debug·Release가 함께 쓰는 파일이고, 앱 연결 도메인이 `test.irummate.com`뿐이다. 운영 도메인 `www.irummate.com`의 `applinks`·`webcredentials`와 운영 도메인의 `apple-app-site-association`이 들어가기 전까지(ADR 0017 남은 일) 출시 빌드를 `npx cap sync ios`로 반영해도 카카오 로그인 복귀가 운영 주소로 동작하지 않는다.
 - `.env.release.local`은 `.gitignore`의 `.env.*` 규칙으로 커밋되지 않는다.
