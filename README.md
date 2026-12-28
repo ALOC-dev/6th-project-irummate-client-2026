@@ -19,11 +19,20 @@ npm run dev
 | `npm run dev:admin-web` | 개발 서버 (관리자 웹 빌드 대상) |
 | `npm run build` | 앱 빌드 → `dist/` (Capacitor `webDir`) |
 | `npm run build:admin-web` | 관리자 웹 빌드 → `dist-admin-web/` (Vercel) |
+| `npm run build:release` | 출시 앱 빌드 → `dist/`. `.env` 위에 `.env.release.local`(운영 값)을 덮어써서 빌드 |
 | `npm run lint` | ESLint (계층 규칙 포함) |
 | `npm run typecheck` | TypeScript 검사 |
 | `npm test` | Vitest |
 | `npm run test:e2e` | Playwright |
 | `npm run gen:api` | 백엔드 OpenAPI에서 `src/shared/api/generated` 생성 (`OPENAPI_URL` 필요) |
+
+### 출시 앱 빌드
+
+- `npm run build`는 `.env`(개발·test 서버 값)로 빌드한다. Android debug 빌드와 짝을 맞춘다.
+- `npm run build:release`는 `release` 모드로 빌드한다. Vite는 `.env`를 먼저 읽고 `.env.release.local`로 덮어쓴다. Android release 빌드와 짝을 맞춘다(앱 연결 도메인이 debug는 `test.irummate.com`, release는 `www.irummate.com`).
+- **`.env.release.local`에 빠진 키는 `.env`의 값이 그대로 출시 앱에 들어간다.** `.env.example`의 `VITE_` 키를 빠짐없이 적고, 쓰지 않는 키도 빈 값으로 적는다.
+- 빌드한 뒤 `npx cap sync android`(iOS는 `npx cap sync ios`)로 앱 프로젝트에 반영한다.
+- `.env.release.local`은 `.gitignore`의 `.env.*` 규칙으로 커밋되지 않는다.
 
 ## 배포용 포크
 

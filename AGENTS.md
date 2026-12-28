@@ -114,6 +114,7 @@ React · TypeScript(strict) · Vite · TanStack Query · React Router(데이터 
 
 - `npm run dev` / `npm run dev:admin-web`: 개발 서버 (앱 / 관리자 웹 빌드 대상)
 - `npm run build` / `npm run build:admin-web`: 빌드 → `dist/` / `dist-admin-web/`
+- `npm run build:release`: 출시 앱 빌드 → `dist/` (`.env` 위에 `.env.release.local`을 덮어씀. 빠진 키는 `.env` 값이 들어가므로 모든 `VITE_` 키를 적는다)
 - `npm run lint`: ESLint (계층 규칙은 `src/test/eslint/boundaries.test.ts`로도 검사)
 - `npm run typecheck`: TypeScript 검사 (`src`·`e2e`와 설정 파일)
 - `npm test`: Vitest
