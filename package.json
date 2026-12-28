@@ -8,6 +8,7 @@
     "dev:admin-web": "vite --mode admin-web",
     "build": "npm run typecheck && vite build",
     "build:admin-web": "npm run typecheck && vite build --mode admin-web --outDir dist-admin-web",
+    "build:release": "npm run typecheck && vite build --mode release",
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
