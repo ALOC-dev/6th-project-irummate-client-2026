@@ -15,7 +15,8 @@ export type MateParticipation = 'MINE' | 'JOINED' | 'NONE';
 export type MateRecruitmentStatus = 'OPEN' | 'CLOSED' | 'CANCELLED' | 'COMPLETED';
 
 export interface RecruitmentSummary {
-  recruitmentId: number;
+  /** 서버가 공개하는 모집 글 ID(UUID 글자). 숫자로 바꾸지 않는다. */
+  recruitmentId: string;
   category: MateCategory;
   title: string;
   content: string;

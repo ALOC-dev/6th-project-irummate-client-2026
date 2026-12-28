@@ -149,7 +149,7 @@ export interface paths {
         };
         /**
          * 모집글 목록 조회
-         * @description 기본 LATEST는 최신순입니다. CLOSING_SOON은 공개된 모집 중 글에서 마감까지 24시간 이내 또는 작성자 포함 정원 충족률 80% 이상인 글을 마감 시각 오름차순·ID 내림차순으로 조회합니다. 최신순은 cursorCreatedAt, 마감 임박순은 cursorDeadlineAt과 cursorId를 사용하며 첫 조회에서는 커서를 모두 생략합니다.
+         * @description 기본 LATEST는 최신순입니다. CLOSING_SOON은 공개된 모집 중 글에서 마감까지 24시간 이내 또는 작성자 포함 정원 충족률 80% 이상인 글을 마감 시각 오름차순·UUID 내림차순으로 조회합니다. 다음 페이지는 cursorId에 모집글 UUID를 넣고 최신순은 cursorCreatedAt, 마감 임박순은 cursorDeadlineAt을 함께 전달하며 첫 조회에서는 커서를 모두 생략합니다.
          */
         get: operations["getRecruitments"];
         put?: never;
@@ -394,6 +394,22 @@ export interface paths {
         get: operations["list"];
         put?: never;
         post: operations["add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/chatbot/faqs/seed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["seed"];
         delete?: never;
         options?: never;
         head?: never;
@@ -646,6 +662,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["banUser"];
+        trace?: never;
+    };
+    "/api/admin/reports/{reportId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["review"];
         trace?: never;
     };
     "/api/admin/match/config": {
@@ -1104,22 +1136,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/reports/{reportId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["findReport"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/monitoring/users": {
         parameters: {
             query?: never;
@@ -1288,8 +1304,8 @@ export interface components {
             unchanged?: number;
         };
         ReportRequestDto: {
-            /** @enum {string} */
-            sourceType: "PROFILE" | "MATCHING" | "CHAT";
+            sourceType: string;
+            sourceId?: string;
             reason: string;
         };
         UserDetailsRequestDto: {
@@ -1382,8 +1398,8 @@ export interface components {
             size?: number;
         };
         RecruitmentCreateResponseDto: {
-            /** Format: int64 */
-            recruitmentId?: number;
+            /** Format: uuid */
+            recruitmentId?: string;
             /** @enum {string} */
             status?: "OPEN" | "CLOSED" | "CANCELLED" | "ENDED";
             /** Format: date-time */
@@ -1404,8 +1420,8 @@ export interface components {
             size?: number;
         };
         RecruitmentParticipantRemoveResponseDto: {
-            /** Format: int64 */
-            recruitmentId?: number;
+            /** Format: uuid */
+            recruitmentId?: string;
             targetUserId?: string;
             /** @enum {string} */
             participantStatus?: "JOINED" | "LEFT" | "REMOVED";
@@ -1426,7 +1442,7 @@ export interface components {
         OnboardingRequest: {
             termsOfService: components["schemas"]["Agreement"];
             profileCollection: components["schemas"]["Agreement"];
-            aiCertTraining: components["schemas"]["Agreement"];
+            aiCertTraining?: components["schemas"]["Agreement"];
         };
         GlobalApiResponseMatchingReplenishResponseDto: {
             /** Format: int32 */
@@ -1621,6 +1637,20 @@ export interface components {
             /** Format: int32 */
             size?: number;
         };
+        GlobalApiResponseSeedResponse: {
+            /** Format: int32 */
+            status?: number;
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["SeedResponse"];
+            errors?: components["schemas"]["ErrorResponse"][];
+            /** Format: int32 */
+            size?: number;
+        };
+        SeedResponse: {
+            /** Format: int32 */
+            added?: number;
+        };
         UserProfileUpdateRequestDto: {
             nickname?: string;
             profileImageUrl?: string;
@@ -1638,7 +1668,7 @@ export interface components {
             size?: number;
         };
         UserProfileUpdateResponseDto: {
-            nickname?: string;
+            nickname?: string | null;
             profileImageUrl?: string;
         };
         UserDetailsUpdateRequestDto: {
@@ -1677,8 +1707,8 @@ export interface components {
             size?: number;
         };
         RecruitmentDetailResponseDto: {
-            /** Format: int64 */
-            recruitmentId?: number;
+            /** Format: uuid */
+            recruitmentId?: string;
             title?: string;
             /** @enum {string} */
             category?: "MEAL" | "HOBBY" | "GROUP_BUY" | "OTHER";
@@ -1686,6 +1716,7 @@ export interface components {
             status?: "OPEN" | "CLOSED" | "CANCELLED" | "ENDED";
             authorId?: string;
             authorNickname?: string;
+            authorWithdrawn?: boolean;
             authorProfileImageUrl?: string;
             place?: string;
             /** Format: date-time */
@@ -1774,7 +1805,7 @@ export interface components {
         AdminUserResponseDto: {
             userId?: string;
             email?: string;
-            nickname?: string;
+            nickname?: string | null;
             realName?: string;
             gender?: string;
             profileImageUrl?: string;
@@ -1798,13 +1829,77 @@ export interface components {
             /** Format: date-time */
             expiresAt?: string;
         };
+        ReportReviewRequestDto: {
+            /** @enum {string} */
+            status: "PENDING" | "REVIEWED" | "ACTION_TAKEN" | "DISMISSED";
+            adminNote?: string;
+        };
+        GlobalApiResponseReportResponseDto: {
+            /** Format: int32 */
+            status?: number;
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["ReportResponseDto"];
+            errors?: components["schemas"]["ErrorResponse"][];
+            /** Format: int32 */
+            size?: number;
+        };
+        ReportResponseDto: {
+            reportId?: string;
+            reporterId?: string;
+            reporterNickname?: string;
+            reportedId?: string;
+            reportedNickname?: string;
+            sourceType?: string;
+            reason?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            reporterWithdrawn?: boolean;
+            reportedWithdrawn?: boolean;
+            sourceId?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "REVIEWED" | "ACTION_TAKEN" | "DISMISSED";
+            /** Format: date-time */
+            reviewedAt?: string;
+            adminNote?: string;
+        };
         MatchingConfigDto: {
-            /** Format: date */
+            /**
+             * Format: local-date-time
+             * @description 한국 시간(KST), 분 단위
+             * @example 2027-02-01T14:30
+             */
             surveyStartDate: string;
-            /** Format: date */
+            /**
+             * Format: local-date-time
+             * @description 한국 시간(KST), 분 단위
+             * @example 2027-02-01T14:30
+             */
             matchStartDate: string;
-            /** Format: date */
+            /**
+             * Format: local-date-time
+             * @description 한국 시간(KST), 분 단위
+             * @example 2027-02-01T14:30
+             */
             matchEndDate: string;
+        };
+        /** @description 수정할 필드만 전달합니다. 생략한 필드는 유지되며, 선택 항목에 null을 전달하면 값이 초기화됩니다(일정 규칙에 따른 기본값이 적용될 수 있습니다). */
+        CalendarEventPatch: {
+            title?: string;
+            /** @enum {string} */
+            category?: "APPLICATION" | "RESULT" | "PAYMENT" | "MOVE_IN" | "MOVE_OUT" | "MATCHING" | "OTHER";
+            audience?: string | null;
+            description?: string | null;
+            allDay?: boolean;
+            /** Format: date-time */
+            startAt?: string;
+            /** Format: date-time */
+            endAt?: string | null;
+            /**
+             * Format: int64
+             * @description 연결할 공지 ID. 자동 등록 일정의 원문 공지는 변경할 수 없습니다.
+             */
+            noticeId?: number | null;
         };
         ActiveRequest: {
             active: boolean;
@@ -1821,7 +1916,7 @@ export interface components {
             version?: number;
             userId?: string;
             realName?: string;
-            nickname?: string;
+            nickname?: string | null;
             semester?: string;
             imageUrl?: string;
             status?: string;
@@ -1880,7 +1975,7 @@ export interface components {
             size?: number;
         };
         UserProfileResponseDto: {
-            nickname?: string;
+            nickname?: string | null;
             email?: string;
             profileImageUrl?: string;
             role?: string;
@@ -1890,6 +1985,7 @@ export interface components {
         BlockedUserResponseDto: {
             userId?: string;
             nickname?: string;
+            withdrawn?: boolean;
             /** Format: date-time */
             createdAt?: string;
         };
@@ -1929,8 +2025,8 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             deadlineAt?: string;
-            /** Format: int64 */
-            id?: number;
+            /** Format: uuid */
+            id?: string;
         };
         RecruitmentListResponseDto: {
             items?: components["schemas"]["RecruitmentResponseDto"][];
@@ -1938,8 +2034,8 @@ export interface components {
             nextCursor?: components["schemas"]["RecruitmentCursorDto"];
         };
         RecruitmentResponseDto: {
-            /** Format: int64 */
-            recruitmentId?: number;
+            /** Format: uuid */
+            recruitmentId?: string;
             title?: string;
             /** @enum {string} */
             category?: "MEAL" | "HOBBY" | "GROUP_BUY" | "OTHER";
@@ -1951,6 +2047,7 @@ export interface components {
             hiddenReason?: "AUTHOR_BANNED" | "AUTHOR_WITHDRAWN" | "REPORT_ACCEPTED" | "ADMIN_ACTION";
             authorId?: string;
             authorNickname?: string;
+            authorWithdrawn?: boolean;
             authorProfileImageUrl?: string;
             place?: string;
             /** Format: date-time */
@@ -1988,6 +2085,7 @@ export interface components {
         Participant: {
             userId?: string;
             nickname?: string;
+            withdrawn?: boolean;
             profileImageUrl?: string;
             /** @enum {string} */
             role?: "HOST" | "MEMBER";
@@ -1996,8 +2094,8 @@ export interface components {
             me?: boolean;
         };
         RecruitmentParticipantsResponseDto: {
-            /** Format: int64 */
-            recruitmentId?: number;
+            /** Format: uuid */
+            recruitmentId?: string;
             /** Format: int32 */
             nowParticipants?: number;
             /** Format: int32 */
@@ -2037,7 +2135,7 @@ export interface components {
         };
         ConsentView: {
             /** @enum {string} */
-            type?: "PROFILE_COLLECTION" | "AI_CERT_TRAINING" | "TERMS_OF_SERVICE" | "FAQ_OPENAI_TRANSFER";
+            type?: "PROFILE_COLLECTION" | "AI_CERT_TRAINING" | "TERMS_OF_SERVICE" | "FAQ_OPENAI_TRANSFER" | "CERTIFICATION_COLLECTION" | "SURVEY_COLLECTION" | "MATCH_PROFILE_PROVISION" | "APPLE_LOGIN_TRANSFER" | "PUSH_TRANSFER";
             required?: boolean;
             status?: string;
             documentVersion?: string;
@@ -2194,8 +2292,8 @@ export interface components {
             size?: number;
         };
         RecruitmentInfo: {
-            /** Format: int64 */
-            recruitmentId?: number;
+            /** Format: uuid */
+            recruitmentId?: string;
             title?: string;
             /** @enum {string} */
             category?: "MEAL" | "HOBBY" | "GROUP_BUY" | "OTHER";
@@ -2231,7 +2329,11 @@ export interface components {
             certificationId?: string;
             userId?: string;
             imageKey?: string;
-            status?: string;
+            /**
+             * @description 현재 학기 기준. 이전 학기 기록만 있으면 NONE, 승인 만료 시각부터 EXPIRED
+             * @enum {string}
+             */
+            status?: "NONE" | "PENDING" | "REJECTED" | "APPROVED" | "EXPIRED";
             semester?: string;
             adminComment?: string;
             /** Format: date-time */
@@ -2265,7 +2367,7 @@ export interface components {
         };
         UserInfo: {
             id?: string;
-            nickname?: string;
+            nickname?: string | null;
             role?: string;
             status?: string;
             certificationStatus?: string;
@@ -2307,7 +2409,7 @@ export interface components {
         AdminUserDetailResponseDto: {
             userId?: string;
             email?: string;
-            nickname?: string;
+            nickname?: string | null;
             realName?: string;
             phoneNumber?: string;
             studentId?: string;
@@ -2343,18 +2445,6 @@ export interface components {
             /** Format: int32 */
             size?: number;
         };
-        ReportResponseDto: {
-            reportId?: string;
-            reporterId?: string;
-            reporterNickname?: string;
-            reportedId?: string;
-            reportedNickname?: string;
-            /** @enum {string} */
-            sourceType?: "PROFILE" | "MATCHING" | "CHAT";
-            reason?: string;
-            /** Format: date-time */
-            createdAt?: string;
-        };
         ReportsResponseDto: {
             content?: components["schemas"]["ReportResponseDto"][];
             /** Format: int32 */
@@ -2366,20 +2456,10 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
-        GlobalApiResponseReportResponseDto: {
-            /** Format: int32 */
-            status?: number;
-            code?: string;
-            message?: string;
-            data?: components["schemas"]["ReportResponseDto"];
-            errors?: components["schemas"]["ErrorResponse"][];
-            /** Format: int32 */
-            size?: number;
-        };
         AdminMonitoringUserResponseDto: {
             userId?: string;
             realName?: string;
-            nickname?: string;
+            nickname?: string | null;
             /** Format: int64 */
             heartSentCount?: number;
             /** Format: int64 */
@@ -2456,9 +2536,9 @@ export interface components {
             size?: number;
         };
         JsonNode: {
+            floatingPointNumber?: boolean;
             integralNumber?: boolean;
             missingNode?: boolean;
-            floatingPointNumber?: boolean;
             /** @enum {string} */
             nodeType?: "ARRAY" | "BINARY" | "BOOLEAN" | "MISSING" | "NULL" | "NUMBER" | "OBJECT" | "POJO" | "STRING";
             string?: boolean;
@@ -2544,8 +2624,8 @@ export interface components {
             size?: number;
         };
         RecruitmentLeaveResponseDto: {
-            /** Format: int64 */
-            recruitmentId?: number;
+            /** Format: uuid */
+            recruitmentId?: string;
             /** @enum {string} */
             participating?: "MINE" | "JOINED" | "LEFT" | "REMOVED" | "NONE";
             /** Format: date-time */
@@ -2572,7 +2652,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                recruitmentId: number;
+                recruitmentId: string;
             };
             cookie?: never;
         };
@@ -2587,7 +2667,7 @@ export interface operations {
                     "*/*": components["schemas"]["GlobalApiResponseVoid"];
                 };
             };
-            /** @description 모집글 ID는 양수여야 합니다. */
+            /** @description 모집글 ID는 UUID 형식이어야 합니다. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2638,7 +2718,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                recruitmentId: number;
+                recruitmentId: string;
             };
             cookie?: never;
         };
@@ -2653,7 +2733,7 @@ export interface operations {
                     "*/*": components["schemas"]["GlobalApiResponseVoid"];
                 };
             };
-            /** @description 모집글 ID는 양수여야 합니다. */
+            /** @description 모집글 ID는 UUID 형식이어야 합니다. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2975,7 +3055,7 @@ export interface operations {
                 sort?: "LATEST" | "CLOSING_SOON";
                 cursorCreatedAt?: string;
                 cursorDeadlineAt?: string;
-                cursorId?: number;
+                cursorId?: string;
                 size?: number;
             };
             header?: never;
@@ -2993,7 +3073,7 @@ export interface operations {
                     "*/*": components["schemas"]["GlobalApiResponseRecruitmentListResponseDto"];
                 };
             };
-            /** @description 카테고리·정렬·커서·size의 형식이 잘못되었거나, 정렬에 맞지 않는 커서를 전달했거나, 커서 시각과 ID를 함께 전달하지 않았습니다. cursorId는 양수, size는 1~50이어야 합니다. */
+            /** @description 카테고리·정렬·커서·size의 형식이 잘못되었거나, 정렬에 맞지 않는 커서를 전달했거나, 커서 시각과 ID를 함께 전달하지 않았습니다. cursorId는 UUID, size는 1~50이어야 합니다. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3105,7 +3185,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                recruitmentId: number;
+                recruitmentId: string;
             };
             cookie?: never;
         };
@@ -3162,7 +3242,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                recruitmentId: number;
+                recruitmentId: string;
             };
             cookie?: never;
         };
@@ -3237,7 +3317,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                recruitmentId: number;
+                recruitmentId: string;
             };
             cookie?: never;
         };
@@ -3675,6 +3755,26 @@ export interface operations {
             };
         };
     };
+    seed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseSeedResponse"];
+                };
+            };
+        };
+    };
     getProfile: {
         parameters: {
             query?: never;
@@ -3817,7 +3917,7 @@ export interface operations {
                     "*/*": components["schemas"]["GlobalApiResponseObject"];
                 };
             };
-            /** @description 기본 정보 또는 설문 작성이 필요하거나, 매칭 시작일 이후에는 수정할 수 없습니다. */
+            /** @description 기본 정보 또는 설문 작성이 필요하거나, 매칭 시작 시각부터는 수정할 수 없습니다. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3851,7 +3951,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                recruitmentId: number;
+                recruitmentId: string;
             };
             cookie?: never;
         };
@@ -3908,7 +4008,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                recruitmentId: number;
+                recruitmentId: string;
             };
             cookie?: never;
         };
@@ -3996,7 +4096,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                recruitmentId: number;
+                recruitmentId: string;
             };
             cookie?: never;
         };
@@ -4071,7 +4171,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                recruitmentId: number;
+                recruitmentId: string;
             };
             cookie?: never;
         };
@@ -4146,7 +4246,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                recruitmentId: number;
+                recruitmentId: string;
             };
             cookie?: never;
         };
@@ -4221,7 +4321,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                recruitmentId: number;
+                recruitmentId: string;
             };
             cookie?: never;
         };
@@ -4479,7 +4579,7 @@ export interface operations {
                     "*/*": components["schemas"]["GlobalApiResponseObject"];
                 };
             };
-            /** @description 접근 권한이 없거나 설문 작성 또는 이번 학기 기숙사 인증이 완료되지 않았습니다. */
+            /** @description 접근 권한이 없거나 설문 작성 또는 이번 학기 기숙사 인증이 완료되지 않았거나 매칭 기간이 아닙니다. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4582,6 +4682,54 @@ export interface operations {
             };
         };
     };
+    findReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseReportResponseDto"];
+                };
+            };
+        };
+    };
+    review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportReviewRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseReportResponseDto"];
+                };
+            };
+        };
+    };
     setMatchDate: {
         parameters: {
             query?: never;
@@ -4604,7 +4752,7 @@ export interface operations {
                     "*/*": components["schemas"]["GlobalApiResponseObject"];
                 };
             };
-            /** @description 설문 시작일, 매칭 시작일, 매칭 종료일은 필수이며 해당 순서대로 같거나 이후 날짜여야 합니다. */
+            /** @description 설문 시작 시각, 매칭 시작 시각, 매칭 종료 시각은 한국 시간 기준 분 단위로 입력합니다. 설문 시작 ≤ 매칭 시작 < 매칭 종료여야 합니다. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4673,7 +4821,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": unknown;
+                "application/json": components["schemas"]["CalendarEventPatch"];
             };
         };
         responses: {
@@ -5120,7 +5268,7 @@ export interface operations {
                     "*/*": components["schemas"]["GlobalApiResponseObject"];
                 };
             };
-            /** @description 접근 권한이 없거나, 설문 작성 또는 이번 학기 기숙사 인증이 완료되지 않았거나, 서로 최종 확정된 관계가 아니거나, 상대방의 필수 정보가 없습니다. */
+            /** @description 매칭 기간이 아니거나 이번 학기 기숙사 인증이 완료되지 않았거나, 서로 최종 확정된 관계가 아니거나, 차단·제재·탈퇴 또는 필수 정보 누락으로 연락처 조회가 제한됩니다. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5129,7 +5277,7 @@ export interface operations {
                     "*/*": components["schemas"]["GlobalApiResponseObject"];
                 };
             };
-            /** @description 사용자 또는 매칭 요청을 찾을 수 없습니다. */
+            /** @description 사용자, 매칭 요청 또는 매칭 일정을 찾을 수 없습니다. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -5407,6 +5555,9 @@ export interface operations {
             query?: {
                 page?: number;
                 size?: number;
+                status?: "PENDING" | "REVIEWED" | "ACTION_TAKEN" | "DISMISSED";
+                sourceType?: string;
+                reportedUserId?: string;
             };
             header?: never;
             path?: never;
@@ -5421,28 +5572,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["GlobalApiResponseReportsResponseDto"];
-                };
-            };
-        };
-    };
-    findReport: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                reportId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["GlobalApiResponseReportResponseDto"];
                 };
             };
         };
@@ -5561,7 +5690,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                recruitmentId: number;
+                recruitmentId: string;
             };
             cookie?: never;
         };

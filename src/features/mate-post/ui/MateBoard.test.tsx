@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { paths } from '@app/router/paths';
 import { fail } from '@test/msw/handlers/envelope';
+import { mockRecruitmentId } from '@test/msw/fixtures/recruitmentId';
 import { createServerRecruitmentFixtures, getMatePostMock, resetMatePostMock } from '@test/msw/handlers/mate-post';
 import { server } from '@test/msw/server';
 import { renderWithQuery } from '@test/renderWithQuery';
@@ -66,7 +67,7 @@ describe('MateBoard', () => {
     await renderBoard();
     await user.click(screen.getByRole('button', { name: '즐겨찾기에 저장: 주말 한강 러닝 크루 모집' }));
     expect(screen.getByRole('status')).toHaveTextContent('즐겨찾기에 저장했어요');
-    await waitFor(() => expect(getMatePostMock().find((post) => post.recruitmentId === 3)?.bookmarked).toBe(true));
+    await waitFor(() => expect(getMatePostMock().find((post) => post.recruitmentId === mockRecruitmentId(3))?.bookmarked).toBe(true));
     await user.click(screen.getByRole('button', { name: '즐겨찾기만 보기' }));
     expect(await screen.findByText('저장한 글 1개')).toBeInTheDocument();
     expect(screen.getByText('주말 한강 러닝 크루 모집')).toBeInTheDocument();
@@ -80,7 +81,7 @@ describe('MateBoard', () => {
 
   it('게시글 쿼리로 상세 시트를 열고 참여한다', async () => {
     const user = setupUser();
-    await renderBoard('/mate?post=1');
+    await renderBoard(paths.matePost(mockRecruitmentId(1)));
     const sheet = screen.getByRole('dialog', { name: '오늘 저녁 학식 같이 드실 분' });
     expect(within(sheet).getByText('생활관 1층 로비')).toBeInTheDocument();
     expect(within(sheet).getByText('2 / 4명')).toBeInTheDocument();
@@ -88,7 +89,7 @@ describe('MateBoard', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByRole('status')).toHaveTextContent('참여했어요! 단체 채팅방이 열렸어요');
     expect(await screen.findByText('참여 중')).toBeInTheDocument();
-    expect(getMatePostMock().find((post) => post.recruitmentId === 1)).toMatchObject({ participating: 'JOINED', nowParticipants: 3 });
+    expect(getMatePostMock().find((post) => post.recruitmentId === mockRecruitmentId(1))).toMatchObject({ participating: 'JOINED', nowParticipants: 3 });
   });
 
   it('작성 오버레이에서 서버에 모집 글을 올린다', async () => {
@@ -126,16 +127,16 @@ describe('MateBoard', () => {
   it('목록에 없는 글도 주소로 바로 열 수 있다(알림에서 들어온 경우)', async () => {
     resetMatePostMock([
       ...createServerRecruitmentFixtures(),
-      { ...createServerRecruitmentFixtures()[0]!, recruitmentId: 77, title: '숨겨진 글', visibility: 'HIDDEN' },
+      { ...createServerRecruitmentFixtures()[0]!, recruitmentId: mockRecruitmentId(77), title: '숨겨진 글', visibility: 'HIDDEN' },
     ]);
-    await renderBoard('/mate?post=77');
+    await renderBoard(paths.matePost(mockRecruitmentId(77)));
     expect(await screen.findByRole('dialog', { name: '숨겨진 글' })).toBeInTheDocument();
   });
 
   it('참여하지 못하면 서버가 알려 준 이유를 보여 주고 시트를 그대로 둔다', async () => {
     server.use(http.post('*/api/recruitments/:id/participants', () => fail(409, 'RECRUITMENT_NOT_JOINABLE', '참여할 수 없는 모집입니다.')));
     const user = setupUser();
-    await renderBoard('/mate?post=1');
+    await renderBoard(paths.matePost(mockRecruitmentId(1)));
     await user.click(screen.getByRole('button', { name: '참여하기' }));
     expect(await screen.findByText('참여할 수 없는 모집입니다.')).toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: '오늘 저녁 학식 같이 드실 분' })).toBeInTheDocument();
@@ -178,5 +179,52 @@ describe('MateBoard', () => {
     server.resetHandlers();
     await setupUser().click(screen.getByRole('button', { name: '다시 시도' }));
     expect(await screen.findByText('모집 글 5개')).toBeInTheDocument();
+  });
+
+  // 시각이 모두 같은 25건. 같은 시각 안에서는 커서 ID로만 다음 쪽이 갈린다.
+  function manyPosts(bookmarked: boolean) {
+    const base = createServerRecruitmentFixtures()[0]!;
+    return Array.from({ length: 25 }, (_, index) => ({
+      ...base,
+      recruitmentId: mockRecruitmentId(index + 1),
+      title: `글 ${index + 1}`,
+      bookmarked,
+      bookmarkedAt: bookmarked ? base.createdAt : null,
+      bookmarkId: bookmarked ? index + 1 : null,
+    }));
+  }
+
+  it.each([
+    ['최신순', 'cursorCreatedAt'],
+    ['마감 임박순', 'cursorDeadlineAt'],
+  ])('%s 다음 쪽은 모집 글 UUID를 커서로 보내 겹치거나 빠지지 않는다', async (tab, cursorAt) => {
+    resetMatePostMock(manyPosts(false));
+    const requests: URL[] = [];
+    const record = ({ request }: { request: Request }) => { requests.push(new URL(request.url)); };
+    server.events.on('request:start', record);
+    try {
+      const user = setupUser();
+      await renderBoard();
+      await user.click(screen.getByRole('tab', { name: tab }));
+      expect(await screen.findByText('모집 글 20개')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: '모집 글 더 보기' }));
+      expect(await screen.findByText('모집 글 25개')).toBeInTheDocument();
+      expect(new Set(screen.getAllByText(/^글 \d+$/).map((item) => item.textContent)).size).toBe(25);
+      const next = requests.at(-1)!.searchParams;
+      expect(next.get('cursorId')).toBe(mockRecruitmentId(6));
+      expect(next.get(cursorAt)).toBeTruthy();
+    } finally {
+      server.events.removeListener('request:start', record);
+    }
+  });
+
+  it('즐겨찾기 다음 쪽은 즐겨찾기 기록 번호(숫자)를 커서로 보낸다', async () => {
+    resetMatePostMock(manyPosts(true));
+    const user = setupUser();
+    await renderBoard();
+    await user.click(screen.getByRole('button', { name: '즐겨찾기만 보기' }));
+    expect(await screen.findByText('저장한 글 20개')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '모집 글 더 보기' }));
+    expect(await screen.findByText('저장한 글 25개')).toBeInTheDocument();
   });
 });

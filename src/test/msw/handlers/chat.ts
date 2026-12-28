@@ -1,5 +1,6 @@
 import { http, HttpResponse, type HttpHandler } from 'msw';
 
+import { mockRecruitmentId } from '../fixtures/recruitmentId';
 import { mswUserId } from '../fixtures/session';
 import { MINUTE, serverTimeFromNow } from '../fixtures/serverTime';
 import { fail, ok } from './envelope';
@@ -23,7 +24,7 @@ export interface ServerChatRoom {
   matchStatus: 'HEART_MATCHED' | 'CONFIRM_PENDING' | 'FINAL_CONFIRMED' | 'CLOSED' | null;
   confirmedByMe: boolean | null;
   canConfirm: boolean | null;
-  recruitment: { recruitmentId: number; title: string; category: 'MEAL' | 'HOBBY' | 'GROUP_BUY' | 'OTHER'; participantCount: number } | null;
+  recruitment: { recruitmentId: string; title: string; category: 'MEAL' | 'HOBBY' | 'GROUP_BUY' | 'OTHER'; participantCount: number } | null;
 }
 
 export interface ServerChatMessage {
@@ -85,8 +86,8 @@ export function createServerChatFixtures(now: Date = new Date()) {
   }
   const rooms = [
     room(1, { type: 'MATCH', partnerId: PEOPLE.지아, partnerName: '지아', status: 'OPEN', matchStatus: 'HEART_MATCHED', confirmedByMe: false, canConfirm: true, recruitment: null }),
-    room(2, { type: 'RECRUITMENT', partnerId: null, partnerName: null, status: 'OPEN', recruitment: { recruitmentId: 1, title: '오늘 저녁 학식 같이 드실 분', category: 'MEAL', participantCount: 3 } }),
-    room(3, { type: 'RECRUITMENT', partnerId: null, partnerName: null, status: 'OPEN', recruitment: { recruitmentId: 2, title: '생수 2L 24병 나눠 사요', category: 'GROUP_BUY', participantCount: 5 } }),
+    room(2, { type: 'RECRUITMENT', partnerId: null, partnerName: null, status: 'OPEN', recruitment: { recruitmentId: mockRecruitmentId(1), title: '오늘 저녁 학식 같이 드실 분', category: 'MEAL', participantCount: 3 } }),
+    room(3, { type: 'RECRUITMENT', partnerId: null, partnerName: null, status: 'OPEN', recruitment: { recruitmentId: mockRecruitmentId(2), title: '생수 2L 24병 나눠 사요', category: 'GROUP_BUY', participantCount: 5 } }),
     room(4, { type: 'MATCH', partnerId: PEOPLE.태린, partnerName: '태린', status: 'OPEN', matchStatus: 'CONFIRM_PENDING', confirmedByMe: true, canConfirm: false, recruitment: null }),
   ];
   // 방마다 내가 읽은 마지막 메시지 번호. 1번 방(1~4)은 2번까지, 2번 방(5~8)은 5번까지 읽어

@@ -4,7 +4,7 @@ import { compareDeadlineAt, isRecruitmentOpen, remainingParticipants } from './r
 import type { RecruitmentSummary } from './types';
 
 const base: RecruitmentSummary = {
-  recruitmentId: 1,
+  recruitmentId: 'post-1',
   category: 'MEAL',
   title: '',
   content: '',
@@ -27,8 +27,8 @@ describe('recruitmentRules', () => {
   });
 
   it('마감시간이 빠른 글을 먼저 정렬한다', () => {
-    const later = { ...base, recruitmentId: 2, deadlineAt: '2099-01-02T00:00:00' };
-    expect([later, base].sort(compareDeadlineAt).map((post) => post.recruitmentId)).toEqual([1, 2]);
+    const later = { ...base, recruitmentId: 'post-2', deadlineAt: '2099-01-02T00:00:00' };
+    expect([later, base].sort(compareDeadlineAt).map((post) => post.recruitmentId)).toEqual(['post-1', 'post-2']);
   });
 
   it('남은 자리를 계산한다', () => {

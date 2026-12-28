@@ -1,5 +1,6 @@
 import { http, type HttpHandler } from 'msw';
 
+import { mockRecruitmentId } from '../fixtures/recruitmentId';
 import { HOUR, serverDaysAgo, serverTimeFromNow } from '../fixtures/serverTime';
 import { fail, ok } from './envelope';
 
@@ -63,7 +64,7 @@ export function createServerNotificationFixtures(now: Date = new Date()): Server
       title: '모집 인원이 다 찼어요',
       body: '[택시] 청량리역 → 생활관 · 4/4명',
       targetType: 'RECRUITMENT',
-      targetId: '101',
+      targetId: mockRecruitmentId(101),
       createdAt: serverTimeFromNow(-2 * HOUR, now),
       readAt: null,
     },
@@ -85,7 +86,7 @@ export function createServerNotificationFixtures(now: Date = new Date()): Server
       title: '새 참여 신청이 있어요',
       body: '이민준 님이 [배달] 치킨 모집에 참여했어요',
       targetType: 'RECRUITMENT',
-      targetId: '102',
+      targetId: mockRecruitmentId(102),
       createdAt: serverDaysAgo(2, 19, now),
       readAt: serverDaysAgo(2, 20, now),
     },
@@ -96,7 +97,7 @@ export function createServerNotificationFixtures(now: Date = new Date()): Server
       title: '모집이 마감됐어요',
       body: '[공구] 생수 2L 묶음 모집이 끝났어요',
       targetType: 'RECRUITMENT',
-      targetId: '103',
+      targetId: mockRecruitmentId(103),
       createdAt: serverDaysAgo(5, 12, now),
       readAt: serverDaysAgo(5, 13, now),
     },

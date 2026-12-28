@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { toCreateRequest, toMatePost, toServerDateTime, type ServerRecruitment } from './serverRecruitment';
 import type { MatePostDraft } from './types';
 
+const ID = '3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b';
+
 const base: ServerRecruitment = {
-  recruitmentId: 1,
+  recruitmentId: ID,
   title: '학식 같이',
   category: 'MEAL',
   status: 'OPEN',
@@ -24,10 +26,14 @@ const base: ServerRecruitment = {
 describe('toMatePost', () => {
   it('서버 글을 화면 모양으로 바꾸고 본문은 비운다', () => {
     expect(toMatePost(base)).toEqual({
-      recruitmentId: 1, category: 'MEAL', title: '학식 같이', content: '', status: 'OPEN', authorNickname: '민지',
+      recruitmentId: ID, category: 'MEAL', title: '학식 같이', content: '', status: 'OPEN', authorNickname: '민지',
       place: '로비', activityAt: '2026-11-30T18:00:00', deadlineAt: '2026-11-30T17:30:00', nowParticipants: 2,
       maxParticipants: 4, full: false, createdAt: '2026-11-29T10:00:00', participating: 'NONE', joinable: true, bookmarked: false,
     });
+  });
+
+  it('ID가 없는 글은 기본값으로 채우지 않고 오류로 본다', () => {
+    expect(() => toMatePost({ ...base, recruitmentId: undefined })).toThrow();
   });
 
   it('작성자가 탈퇴한 글은 탈퇴 표시를 남기고 비어 온 닉네임은 빈 글자로 둔다', () => {
@@ -36,7 +42,7 @@ describe('toMatePost', () => {
   });
 
   it('탈퇴 여부가 false거나 없으면 탈퇴 표시를 두지 않는다', () => {
-    expect(toMatePost({ ...base, authorWithdrawn: false } as ServerRecruitment)).not.toHaveProperty('authorWithdrawn');
+    expect(toMatePost({ ...base, authorWithdrawn: false })).not.toHaveProperty('authorWithdrawn');
     expect(toMatePost(base)).not.toHaveProperty('authorWithdrawn');
   });
 

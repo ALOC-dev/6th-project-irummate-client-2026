@@ -49,7 +49,7 @@ export function useMatePost(recruitmentId: string | null, enabled: boolean) {
 }
 
 // 저장해 둔 목록·상세 안의 같은 글을 한꺼번에 고친다(즐겨찾기를 누르자마자 보이게).
-function updateCachedPost(queryClient: QueryClient, recruitmentId: number, update: (post: MatePost) => MatePost) {
+function updateCachedPost(queryClient: QueryClient, recruitmentId: string, update: (post: MatePost) => MatePost) {
   queryClient.setQueriesData<InfiniteData<MatePage> | MatePost>({ queryKey: mateKeys.all }, (data) => {
     if (!data) return data;
     if ('pages' in data) {
