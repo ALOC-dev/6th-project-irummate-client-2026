@@ -21,8 +21,8 @@ jobs:
     steps:
       - name: Push branch to fork
         env:
-          # 포크 전용 fine-grained 토큰(포크 저장소 하나, Contents·Workflows 쓰기). test·main 모두에 쓴다.
-          TOKEN: ${{ secrets.TEST_DEPLOY_FORK_TOKEN }}
+          # 포크 전용 fine-grained 토큰 deploy-fork-mirror(포크 저장소 하나, Contents·Workflows 쓰기). test·main 모두에 쓴다.
+          TOKEN: ${{ secrets.DEPLOY_FORK_MIRROR_TOKEN }}
           FORK: iaruok/irummate-client
           SHA: ${{ github.sha }}
           # 브랜치 이름은 run 안에 직접 넣지 않고 환경변수로 넘긴다. 트리거가 test·main으로 한정된다.
