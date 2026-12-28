@@ -18,6 +18,7 @@ export const paths = {
   },
   home: '/home',
   notifications: '/notifications',
+  notices: '/notices',
   match: '/match',
   mateProfile: (mateId: string) => `/match/mates/${encodeURIComponent(mateId)}`,
   matchResult: (mateId: string) => `/match/mates/${encodeURIComponent(mateId)}/result`,

@@ -12,6 +12,7 @@ interface NoticeSectionProps {
   refreshing: boolean;
   onRefresh: () => void;
   onOpen: (notice: DormNotice) => void;
+  onShowAll: () => void;
   /** 공지가 없을 때 카드 안에 보일 문구(불러오는 중·실패·없음) */
   emptyText?: string;
   /** 빈 카드 모양: loading은 글자만, error는 빨간 아이콘 */
@@ -42,7 +43,7 @@ function useMarqueeTurns(ids: string[]) {
   return { activeId, turn, reportOverflow, passEnded };
 }
 
-export function NoticeSection({ notices, refreshing, onRefresh, onOpen, emptyText = '새 공지가 없어요', emptyTone = 'empty' }: NoticeSectionProps) {
+export function NoticeSection({ notices, refreshing, onRefresh, onOpen, onShowAll, emptyText = '새 공지가 없어요', emptyTone = 'empty' }: NoticeSectionProps) {
   const marquee = useMarqueeTurns(notices.map((notice) => notice.id));
   return (
     <section aria-labelledby="notice-heading">
@@ -63,7 +64,11 @@ export function NoticeSection({ notices, refreshing, onRefresh, onOpen, emptyTex
             <DormIcon name="refresh" className={['size-4', refreshing ? 'animate-spin motion-reduce:animate-none' : ''].join(' ')} />
           </button>
         </div>
-        <button type="button" className="rounded-pill text-[13px] font-semibold text-fg-link focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]">
+        <button
+          type="button"
+          className="rounded-pill text-[13px] font-semibold text-fg-link focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
+          onClick={onShowAll}
+        >
           전체보기
         </button>
       </div>

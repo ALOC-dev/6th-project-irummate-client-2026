@@ -45,7 +45,7 @@ afterEach(() => {
 const notice = (id: string, title: string): DormNotice => ({ id, title, postedAt: '11.29', url: `https://example.com/${id}` });
 
 function renderSection(notices: DormNotice[]) {
-  return render(<NoticeSection notices={notices} refreshing={false} onRefresh={() => {}} onOpen={() => {}} />);
+  return render(<NoticeSection notices={notices} refreshing={false} onRefresh={() => {}} onOpen={() => {}} onShowAll={() => {}} />);
 }
 
 /** 지금 움직이는(취소되지 않은 마지막) 애니메이션의 제목 */

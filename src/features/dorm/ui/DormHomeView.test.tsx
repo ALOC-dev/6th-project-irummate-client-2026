@@ -17,6 +17,7 @@ function renderHome(roomLabel?: string, hasUnreadNotifications?: boolean) {
   return renderWithQuery([
     { path: paths.home, element: <DormHomeView today={today} roomLabel={roomLabel} hasUnreadNotifications={hasUnreadNotifications} /> },
     { path: paths.notifications, element: <h1>알림 목록</h1> },
+    { path: paths.notices, element: <h1>전체 공지</h1> },
   ], paths.home);
 }
 
@@ -35,6 +36,12 @@ describe('DormHomeView', () => {
     expect(within(notices).getAllByRole('listitem')).toHaveLength(5);
     expect(screen.getByRole('heading', { name: '기숙사 일정' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '2026년 11월' })).toBeInTheDocument();
+  });
+
+  it('전체보기를 누르면 전체 공지로 간다', async () => {
+    renderHome();
+    await userEvent.click(screen.getByRole('button', { name: '전체보기' }));
+    expect(await screen.findByRole('heading', { name: '전체 공지' })).toBeInTheDocument();
   });
 
   it('호실을 모르면 호실 없이 생활관만 보여준다', () => {
