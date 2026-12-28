@@ -1,6 +1,7 @@
 // 환경 변수는 이 파일에서만 읽는다. 다른 파일은 import.meta.env를 직접 쓰지 않는다.
 // 필수 값 검사는 assertEnv로 앱 시작 시 한 번 한다(app/main.tsx). 빌드 때 검사하지 않는 이유:
 // CI는 .env 없이 빌드하므로, 빌드에서 막으면 CI가 깨진다.
+// 단, 출시 앱 빌드(--mode release)만은 저장소 루트의 releaseEnv.ts가 빌드 전에 검사한다(CI는 release 모드를 쓰지 않는다).
 
 export type BuildTarget = 'app' | 'admin-web';
 

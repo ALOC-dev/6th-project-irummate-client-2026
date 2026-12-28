@@ -6,6 +6,8 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import tsconfigPaths from 'vite-tsconfig-paths';
 
+import { assertReleaseEnv } from './releaseEnv';
+
 // MSW 워커(public/mockServiceWorker.js)는 로컬 개발과 명시적으로 켠 검수용 빌드에서만 쓴다.
 // Vite는 public/을 빌드 폴더에 그대로 복사하므로, 일반 빌드가 끝나면 이 파일만 지운다.
 function dropMswWorker(): Plugin {
@@ -26,6 +28,8 @@ function dropMswWorker(): Plugin {
 // 값은 VITE_BUILD_TARGET으로 넘기고, 코드에서는 shared/config/env.ts에서만 읽는다.
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
+  // 출시 앱 빌드(--mode release)는 가짜 서버(MSW)와 test 값으로 나가지 않게 여기서 먼저 멈춘다(releaseEnv.ts).
+  assertReleaseEnv({ mode, envDir: process.cwd(), merged: env });
   const buildTarget = mode === 'admin-web' ? 'admin-web' : 'app';
   const proxyTarget = env.VITE_API_PROXY_TARGET;
   const enableMsw = env.VITE_ENABLE_MSW === 'true';
@@ -50,8 +54,8 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
-      // middleware.test.ts: 저장소 루트의 Vercel 미들웨어 테스트
-      include: ['src/**/*.test.{ts,tsx}', 'middleware.test.ts'],
+      // middleware.test.ts: 저장소 루트의 Vercel 미들웨어 테스트, releaseEnv.test.ts: 출시 앱 빌드 검사 테스트
+      include: ['src/**/*.test.{ts,tsx}', 'middleware.test.ts', 'releaseEnv.test.ts'],
       restoreMocks: true,
     },
   };
