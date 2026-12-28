@@ -60,6 +60,22 @@ describe('useSubmitProof', () => {
     expect(getSessionScenario()).toEqual({ session: 'onboarding', stage: 'nickname' });
   });
 
+  it('주소 발급 요청에 올릴 파일의 바이트 크기(fileSize)를 담는다', async () => {
+    const { result } = setup({ session: 'onboarding', stage: 'certification' });
+    const photo = new File(['12345'], 'room.png', { type: 'image/png' });
+    const bodies: unknown[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (new URL(request.url).pathname === '/api/certifications/presigned-url') {
+        void request.clone().json().then((body: unknown) => bodies.push(body));
+      }
+    });
+
+    await act(() => result.current.submit(photo));
+
+    expect(bodies).toEqual([{ fileName: 'room.png', contentType: 'image/png', fileSize: 5 }]);
+    expect(result.current.errorMessage).toBeNull();
+  });
+
   it('허용되지 않는 사진은 통신 없이 문구를 보인다', async () => {
     const { result, onSubmitted, requests } = setup({ session: 'onboarding', stage: 'certification' });
 

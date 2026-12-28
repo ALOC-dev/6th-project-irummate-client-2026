@@ -9,6 +9,8 @@ import { fail, ok } from './envelope';
 
 export const MSW_UPLOAD_URL = 'https://msw-storage.test/certifications/upload';
 export const MSW_IMAGE_KEY = 'certifications/2026-2/1/proof.png';
+// 서버 S3Utils.MAX_IMAGE_SIZE_BYTES와 같은 값(5MB)
+const MSW_MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 function authorized(request: Request): boolean {
   return request.headers.get('Authorization') === `Bearer ${mswAccessToken}`;
@@ -28,8 +30,14 @@ export const verificationHandlers: HttpHandler[] = [
     return ok({ status: currentStatus(), adminComment: null });
   }),
 
-  http.post('*/api/certifications/presigned-url', ({ request }) => {
+  http.post('*/api/certifications/presigned-url', async ({ request }) => {
     if (!authorized(request)) return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
+    // 서버는 fileSize(1~5MB)가 없거나 범위를 벗어나면 400으로 거절한다.
+    const body = (await request.json().catch(() => null)) as { fileSize?: unknown } | null;
+    const fileSize = body?.fileSize;
+    if (typeof fileSize !== 'number' || fileSize < 1 || fileSize > MSW_MAX_FILE_SIZE) {
+      return fail(400, 'INVALID_INPUT', '입력값이 유효하지 않습니다.');
+    }
     if (currentStatus() !== 'NONE') return fail(409, 'CERTIFICATION_ALREADY_EXISTS', '이미 인증 요청이 존재합니다.');
     return ok({
       uploadUrl: MSW_UPLOAD_URL,
