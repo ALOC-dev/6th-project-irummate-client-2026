@@ -17,6 +17,8 @@ function readText(value: string | undefined): string {
 export const env = {
   buildTarget: readBuildTarget(import.meta.env.VITE_BUILD_TARGET),
   apiBaseUrl: readText(import.meta.env.VITE_API_BASE_URL),
+  // 채팅 소켓 서버 주소(예: wss://test-api.irummate.com). API 주소가 빈 웹에서만 쓴다. 선택 값이라 시작 검사에 넣지 않는다.
+  socketUrl: readText(import.meta.env.VITE_SOCKET_URL),
   kakaoClientId: readText(import.meta.env.VITE_KAKAO_CLIENT_ID),
   kakaoRedirectUri: readText(import.meta.env.VITE_KAKAO_REDIRECT_URI),
   // MY 문의·신고 오픈채팅 주소. 선택 값이라 시작 검사에 넣지 않는다(비면 MY가 안내 문구를 띄운다).

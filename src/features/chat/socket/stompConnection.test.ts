@@ -10,6 +10,14 @@ describe('chatSocketUrl', () => {
   ])('%s → %s', (apiBaseUrl, expected) => {
     expect(chatSocketUrl(apiBaseUrl)).toBe(expected);
   });
+
+  it.each([
+    ['웹: API 주소가 비면 소켓 서버로 붙는다', '', 'wss://test-api.irummate.com', 'wss://test-api.irummate.com/ws/chat/websocket'],
+    ['https로 적어도 wss로 바꾼다', '', 'https://test-api.irummate.com/', 'wss://test-api.irummate.com/ws/chat/websocket'],
+    ['앱: API 주소가 있으면 소켓 주소가 달라도 API 서버로 붙는다', 'https://api.irummate.com', 'wss://test-api.irummate.com', 'wss://api.irummate.com/ws/chat/websocket'],
+  ])('%s', (_name, apiBaseUrl, socketUrl, expected) => {
+    expect(chatSocketUrl(apiBaseUrl, socketUrl)).toBe(expected);
+  });
 });
 
 // 서명은 보지 않으므로 아무 값이나 둔다. base64url(+ → -, / → _, 끝 = 없음)로 만든다.
