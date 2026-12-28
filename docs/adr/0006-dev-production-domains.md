@@ -5,6 +5,7 @@
 - 상태: 결정됨 (2026-11-23, 백엔드의 DNS 연결·test 서버 redirect URI·카카오 콘솔 설정 완료)
 - 결정한 사람: iaruok (브랜치 분리(결정 5)는 uukdo와 합의, 테스트 배포의 빌드 종류(결정 6)는 uukdo 확인 필요), 도메인은 백엔드 확인
 - 바꾸는 결정: 0003 결정 1
+- 바뀐 결정: 결정 2의 `/api` 프록시 대상 → 0018(2026-12-28)
 
 ## 배경
 
@@ -38,7 +39,7 @@
    - Vercel은 프로젝트당 Production 브랜치가 하나라, 운영과 테스트는 Vercel 프로젝트를 나눈다.
    - `www.irummate.com`은 운영 쪽 Production에 붙이고 루트 도메인 리다이렉트 옵션을 켠다(`irummate.com` → `www`). 루트 도메인을 다른 곳에서 쓰지 않는지 백엔드에 확인하고, 루트는 Vercel이 안내하는 A 레코드를 쓴다.
    - 카카오 redirect URI와 앱 연결 도메인은 `www`만 쓴다. 앱 연결 파일이 `www`에서 리다이렉트 없이 200으로 오는지 확인한다.
-   - `/api` 프록시 대상은 `vercel.json` rewrite에 환경 변수를 쓸 수 없어, 환경마다 다르게 두려면 환경 변수를 읽어 넘기는 Vercel 함수가 필요하다. 출시 전까지는 test 서버 주소 하나만 둔다. 두 Vercel 프로젝트가 같은 `vercel.json`을 읽으므로, 운영 프로젝트를 만들 때 이 문제를 먼저 푼다.
+   - `/api` 프록시 대상은 `vercel.json` rewrite에 환경 변수를 쓸 수 없어, 환경마다 다르게 두려면 환경 변수를 읽어 넘기는 Vercel 함수가 필요하다. 출시 전까지는 test 서버 주소 하나만 둔다. 두 Vercel 프로젝트가 같은 `vercel.json`을 읽으므로, 운영 프로젝트를 만들 때 이 문제를 먼저 푼다. **→ 0018에서 바뀜:** 루트의 `middleware.ts`가 Vercel 프로젝트 환경 변수 `API_PROXY_TARGET`을 읽어 넘긴다. 테스트 프로젝트는 test 서버, 운영 프로젝트는 운영 서버를 가리킨다.
 3. **클라이언트는 빌드마다 다른 값을 쓴다.** 카카오 redirect URI는 이미 빌드 때 들어가는 환경 변수(`VITE_KAKAO_REDIRECT_URI`)라 코드 변경이 없다. Android `intent-filter`의 도메인은 빌드 종류(debug·release)별 값으로 두고, iOS Associated Domains도 빌드 설정별로 둔다(iOS는 uukdo).
 4. 앱 연결로 카카오 복귀가 실제로 되는지는 개발용 도메인에서 기기 시험으로 확인한다. Android Custom Tabs·iOS 앱 안 브라우저가 리다이렉트로 들어온 콜백 주소를 앱에 넘기지 않으면, 카카오 네이티브 로그인(백엔드 API 추가 필요)으로 바꾼다. 결과는 별도 ADR로 남긴다.
 
