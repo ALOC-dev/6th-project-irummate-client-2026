@@ -124,7 +124,8 @@ export default tseslint.config(
     },
   },
   {
-    files: ['*.config.ts', 'e2e/**/*.ts', 'middleware.ts', 'middleware.test.ts'],   // middleware.ts는 Vercel(Node.js)에서 돈다
+    // middleware.ts는 Vercel(Node.js)에서, releaseEnv.ts는 vite.config.ts와 함께 Node.js에서 돈다
+    files: ['*.config.ts', 'e2e/**/*.ts', 'middleware.ts', 'middleware.test.ts', 'releaseEnv.ts', 'releaseEnv.test.ts'],
     languageOptions: { globals: globals.node },
   },
   {

@@ -31,7 +31,13 @@ npm run dev
 - `npm run build`는 `.env`(개발·test 서버 값)로 빌드한다. Android debug 빌드와 짝을 맞춘다.
 - `npm run build:release`는 `release` 모드로 빌드한다. Vite는 `.env`를 먼저 읽고 `.env.release.local`로 덮어쓴다. Android release 빌드와 짝을 맞춘다(앱 연결 도메인이 debug는 `test.irummate.com`, release는 `www.irummate.com`).
 - **`.env.release.local`에 빠진 키는 `.env`의 값이 그대로 출시 앱에 들어간다.** `.env.example`의 `VITE_` 키를 빠짐없이 적고, 쓰지 않는 키도 빈 값으로 적는다.
-- 빌드한 뒤 `npx cap sync android`(iOS는 `npx cap sync ios`)로 앱 프로젝트에 반영한다.
+- `release` 모드는 빌드 전에 아래를 검사하고, 하나라도 걸리면 빌드를 멈춘다(`releaseEnv.ts`). 오류에는 키 이름만 나오고 값은 나오지 않는다. 일반 빌드·관리자 웹 빌드·CI는 검사하지 않는다.
+  - `.env.release.local`이 있음
+  - `VITE_API_BASE_URL`·`VITE_KAKAO_CLIENT_ID`·`VITE_KAKAO_REDIRECT_URI`가 `.env.release.local`(또는 셸 환경 변수)에 빈 값이 아닌 값으로 직접 적혀 있음. `.env`에서 넘어온 값은 인정하지 않음
+  - `VITE_API_BASE_URL`·`VITE_KAKAO_REDIRECT_URI`가 `https` 주소임
+  - `VITE_ENABLE_MSW`가 `true`가 아님(가짜 서버로 출시하지 않게 함). `.env`에 `true`로 적어 두었다면 `.env.release.local`에 `VITE_ENABLE_MSW=false`를 적는다
+- 빌드한 뒤 `npx cap sync android`로 앱 프로젝트에 반영한다.
+- **iOS는 아직 이 빌드로 출시할 수 없다.** `ios/App/App/App.entitlements`는 Debug·Release가 함께 쓰는 파일이고, 앱 연결 도메인이 `test.irummate.com`뿐이다. 운영 도메인 `www.irummate.com`의 `applinks`·`webcredentials`와 운영 도메인의 `apple-app-site-association`이 들어가기 전까지(ADR 0017 남은 일) 출시 빌드를 `npx cap sync ios`로 반영해도 카카오 로그인 복귀가 운영 주소로 동작하지 않는다.
 - `.env.release.local`은 `.gitignore`의 `.env.*` 규칙으로 커밋되지 않는다.
 
 ## 배포용 포크
