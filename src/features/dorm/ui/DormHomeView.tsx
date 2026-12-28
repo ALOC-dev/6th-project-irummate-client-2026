@@ -3,12 +3,11 @@ import { useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
 import { toDateKey } from '@shared/lib';
-import { externalBrowser } from '@shared/platform';
 import { IconButton, PageHeader, Toast } from '@shared/ui';
 
 import { useDormNotices } from '../hooks/useDormNotices';
 import { useDormSchedules } from '../hooks/useDormSchedules';
-import type { DormNotice } from '../model/types';
+import { useOpenNotice } from '../hooks/useOpenNotice';
 import { DormIcon } from './DormIcon';
 import { LatestNoticeCard } from './LatestNoticeCard';
 import { NoticeSection } from './NoticeSection';
@@ -52,10 +51,7 @@ export function DormHomeView({ roomLabel, today: todayProp, hasUnreadNotificatio
 
   const emptyTone = notices.isPending ? 'loading' : notices.isError ? 'error' : 'empty';
 
-  const openNotice = (notice: DormNotice) => {
-    showToast('원문 페이지로 이동해요');
-    if (notice.url) void externalBrowser.open(notice.url).catch(() => showToast('원문 주소를 열 수 없어요'));
-  };
+  const openNotice = useOpenNotice(showToast);
 
   return (
     <main className="relative isolate min-h-dvh pb-[var(--bottom-nav-clearance)]">
@@ -95,6 +91,7 @@ export function DormHomeView({ roomLabel, today: todayProp, hasUnreadNotificatio
             refreshing={notices.isFetching && !notices.isPending}
             onRefresh={refresh}
             onOpen={openNotice}
+            onShowAll={() => navigate(paths.notices)}
             emptyText={NOTICE_EMPTY_TEXT[emptyTone]}
             emptyTone={emptyTone}
           />
