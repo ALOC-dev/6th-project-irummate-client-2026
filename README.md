@@ -47,24 +47,25 @@ Vercel 프로젝트 설정:
 - Output Directory: `dist`
 - Production Branch: `test`
 - 도메인: `test.irummate.com`을 Production에 연결("Redirect apex domain to www"는 끔)
-- `/api` 프록시와 `X-Robots-Tag` 헤더는 `vercel.json`이 정한다.
+- `/api` 프록시는 루트의 `middleware.ts`가 `API_PROXY_TARGET` 값으로 넘긴다(`docs/adr/0018-api-proxy-env.md`). `X-Robots-Tag` 헤더는 `vercel.json`이 정한다.
 
 환경 변수(Production 환경에 넣는다. 값을 바꾸면 다시 배포해야 반영된다):
 
 | 키 | 값 | 비고 |
 | --- | --- | --- |
+| `API_PROXY_TARGET` | `https://test-api.irummate.com` | 필수. `/api` 요청을 넘길 서버. 비거나 틀리면 `/api`가 503을 돌려준다. 공개 주소라 민감 값(Sensitive)으로 두지 않는다 |
 | `VITE_KAKAO_CLIENT_ID` | 카카오 REST API 키 | 필수. test 서버의 `KAKAO_CLIENT_ID`와 같은 값 |
 | `VITE_KAKAO_REDIRECT_URI` | `https://test.irummate.com/oauth/kakao/callback` | 필수. test 서버의 `KAKAO_REDIRECT_URI`와 같은 값 |
 | `VITE_INQUIRY_OPENCHAT_URL` | 문의용 오픈채팅 주소 | MY 화면 문의 |
 | `VITE_SOCKET_URL` | test 서버의 채팅 소켓 주소 | Vercel 리라이트는 소켓을 넘기지 못하므로 서버 주소를 직접 쓴다 |
-| `VITE_API_BASE_URL` | 넣지 않음 | 비우면 같은 출처의 `/api`(Vercel 리라이트)를 쓴다 |
+| `VITE_API_BASE_URL` | 넣지 않음 | 비우면 같은 출처의 `/api`(Vercel 프록시)를 쓴다 |
 | `VITE_ENABLE_MSW` | 넣지 않음 | 넣으면 가짜 서버로 동작한다 |
 
 `VITE_API_PROXY_TARGET`·`OPENAPI_URL`은 개발 서버·`gen:api` 전용이라 넣지 않는다. 카카오 Client Secret은 서버에만 둔다(`VITE_` 변수는 빌드 결과에 그대로 들어간다).
 
 ## MSW 화면 검수 (Vercel Preview)
 
-서버 없이 가짜 데이터로 화면을 볼 때는 별도 Vercel 프로젝트의 Preview 배포를 쓴다. 설정은 테스트 배포와 같고, Preview 환경 변수에 `VITE_ENABLE_MSW=true`만 둔다.
+서버 없이 가짜 데이터로 화면을 볼 때는 별도 Vercel 프로젝트의 Preview 배포를 쓴다. 설정은 테스트 배포와 같고, Preview 환경 변수에 `VITE_ENABLE_MSW=true`만 둔다. `API_PROXY_TARGET`은 넣지 않아도 된다(화면의 API 요청은 브라우저의 MSW가 먼저 받는다).
 
 MSW 시나리오는 주소의 쿼리로 고른다.
 
@@ -74,7 +75,30 @@ MSW 시나리오는 주소의 쿼리로 고른다.
 - 인증 건너뜀: `?session=uncertified`
 - 인증 심사 중: `?session=pending`
 
-운영용 관리자 웹 Vercel 프로젝트(출시 때 만듦)는 `npm run build:admin-web`과 `dist-admin-web/`을 사용한다.
+## 운영 배포 (`www.irummate.com`)
+
+`main` 브랜치(출시 PR로만 바뀜)를 올리는 운영 관리자 웹이다. 사용자 서비스는 앱으로만 내므로, 운영 웹에는 관리자 웹 빌드를 올린다(`docs/adr/0006-dev-production-domains.md` 결정 6). 테스트 배포와 Vercel 프로젝트를 나눈다(Vercel은 프로젝트당 Production 브랜치가 하나다).
+
+Vercel 프로젝트 설정:
+
+- Framework Preset: `Vite`
+- Root Directory: 저장소 루트
+- Build Command: `npm run build:admin-web`
+- Output Directory: `dist-admin-web`
+- Production Branch: `main`
+- 도메인: `www.irummate.com`을 Production에 연결하고 "Redirect apex domain to www"를 켠다(`irummate.com` → `www`)
+
+환경 변수(Production 환경에만 넣는다. 값을 바꾸면 다시 배포해야 반영된다):
+
+| 키 | 값 | 비고 |
+| --- | --- | --- |
+| `API_PROXY_TARGET` | `https://api.irummate.com` | 필수. 운영 서버 |
+| `VITE_KAKAO_CLIENT_ID` | 운영 카카오 앱 REST API 키 | 필수. 운영 서버의 `KAKAO_CLIENT_ID`와 같은 값 |
+| `VITE_KAKAO_REDIRECT_URI` | `https://www.irummate.com/oauth/kakao/callback` | 필수. 운영 서버의 `KAKAO_REDIRECT_URI`와 같은 값 |
+| `VITE_INQUIRY_OPENCHAT_URL` | 문의용 오픈채팅 주소 | 선택 |
+| `VITE_API_BASE_URL`, `VITE_ENABLE_MSW`, `VITE_SOCKET_URL` | 넣지 않음 | 관리자 웹은 같은 출처 `/api`를 쓰고 채팅을 쓰지 않는다 |
+
+`www.irummate.com`에는 `X-Robots-Tag`가 붙지 않는다(검색 허용). 그 밖의 주소(`*.vercel.app` 등)에는 붙는다.
 
 ## 구조
 
