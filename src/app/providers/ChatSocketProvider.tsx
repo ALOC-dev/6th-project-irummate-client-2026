@@ -17,7 +17,12 @@ export function ChatSocketProvider() {
   const createConnection = useMemo(
     () => (env.enableMocks
       ? echoConnection(mockUserId)
-      : stompConnection({ apiBaseUrl: env.apiBaseUrl, getToken: getAccessToken, refreshToken: refreshAccessToken })),
+      : stompConnection({
+        apiBaseUrl: env.apiBaseUrl,
+        socketUrl: env.socketUrl,
+        getToken: getAccessToken,
+        refreshToken: refreshAccessToken,
+      })),
     [mockUserId],
   );
   return (

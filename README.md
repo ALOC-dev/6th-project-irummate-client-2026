@@ -66,7 +66,7 @@ Vercel 프로젝트 설정:
 | `VITE_KAKAO_CLIENT_ID` | 카카오 REST API 키 | 필수. test 서버의 `KAKAO_CLIENT_ID`와 같은 값 |
 | `VITE_KAKAO_REDIRECT_URI` | `https://test.irummate.com/oauth/kakao/callback` | 필수. test 서버의 `KAKAO_REDIRECT_URI`와 같은 값 |
 | `VITE_INQUIRY_OPENCHAT_URL` | 문의용 오픈채팅 주소 | MY 화면 문의 |
-| `VITE_SOCKET_URL` | test 서버의 채팅 소켓 주소 | Vercel 리라이트는 소켓을 넘기지 못하므로 서버 주소를 직접 쓴다 |
+| `VITE_SOCKET_URL` | `wss://test-api.irummate.com` | 채팅 실시간 연결용. Vercel 프록시는 소켓을 넘기지 못하므로 서버에 바로 붙는다. 경로 없이 적는다(`/ws/chat/websocket`은 코드가 붙임) |
 | `VITE_API_BASE_URL` | 넣지 않음 | 비우면 같은 출처의 `/api`(Vercel 프록시)를 쓴다 |
 | `VITE_ENABLE_MSW` | 넣지 않음 | 넣으면 가짜 서버로 동작한다 |
 

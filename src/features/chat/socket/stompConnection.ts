@@ -19,15 +19,21 @@ const RETRY_MAX_MS = 30_000;
 export interface StompConnectionOptions {
   /** API 주소(https://…). ws(s)://…/ws/chat/websocket으로 바꿔 쓴다. */
   apiBaseUrl: string;
+  /** 채팅 소켓 서버 주소(wss://… 또는 https://…). API 주소가 비어 있을 때만 쓴다. */
+  socketUrl?: string;
   /** 지금 접근 토큰(메모리). 없으면 null */
   getToken: () => Promise<string | null>;
   /** 재발급. 401·403이면 통신 계층이 로그아웃시킨다. */
   refreshToken: () => Promise<string>;
 }
 
-/** API 주소 → 채팅 WebSocket 주소. http는 ws, https는 wss. */
-export function chatSocketUrl(apiBaseUrl: string): string {
-  const base = apiBaseUrl.replace(/\/+$/, '').replace(/^http/i, 'ws');
+/**
+ * 채팅 WebSocket 주소. http는 ws, https는 wss로 바꾼다.
+ * API 주소가 있으면(앱) 늘 그 서버로 붙어 API와 소켓이 다른 서버로 갈리지 않게 한다.
+ * 웹은 API 주소를 비우고 Vercel 프록시를 쓰는데, 프록시는 WebSocket을 넘기지 못하므로 소켓 서버 주소로 바로 붙는다.
+ */
+export function chatSocketUrl(apiBaseUrl: string, socketUrl = ''): string {
+  const base = (apiBaseUrl || socketUrl).replace(/\/+$/, '').replace(/^http/i, 'ws');
   return `${base}/ws/chat/websocket`;
 }
 
@@ -53,7 +59,7 @@ export function stompConnection(options: StompConnectionOptions): CreateChatConn
     let expiryTimer: ReturnType<typeof setTimeout> | undefined;
 
     const client = new Client({
-      brokerURL: chatSocketUrl(options.apiBaseUrl),
+      brokerURL: chatSocketUrl(options.apiBaseUrl, options.socketUrl),
       reconnectDelay: RETRY_MIN_MS,
       maxReconnectDelay: RETRY_MAX_MS,
       reconnectTimeMode: ReconnectionTimeMode.EXPONENTIAL,
