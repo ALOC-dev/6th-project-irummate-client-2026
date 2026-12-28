@@ -56,7 +56,7 @@ Vercel 프로젝트 설정:
 - Output Directory: `dist`
 - Production Branch: `test`
 - 도메인: `test.irummate.com`을 Production에 연결("Redirect apex domain to www"는 끔)
-- `/api` 프록시는 루트의 `middleware.ts`가 `API_PROXY_TARGET` 값으로 넘긴다(`docs/adr/0018-api-proxy-env.md`). `X-Robots-Tag` 헤더는 `vercel.json`이 정한다.
+- `/api` 프록시는 루트의 `middleware.ts`가 `API_PROXY_TARGET` 값으로 넘긴다(`docs/adr/0018-api-proxy-env.md`). `X-Robots-Tag`·CSP 헤더는 `vercel.json`이 정한다(아래 "보안 헤더").
 
 환경 변수(Production 환경에 넣는다. 값을 바꾸면 다시 배포해야 반영된다):
 
@@ -107,7 +107,20 @@ Vercel 프로젝트 설정:
 | `VITE_INQUIRY_OPENCHAT_URL` | 문의용 오픈채팅 주소 | 선택 |
 | `VITE_API_BASE_URL`, `VITE_ENABLE_MSW`, `VITE_SOCKET_URL` | 넣지 않음 | 관리자 웹은 같은 출처 `/api`를 쓰고 채팅을 쓰지 않는다 |
 
-`www.irummate.com`에는 `X-Robots-Tag`가 붙지 않는다(검색 허용). 그 밖의 주소(`*.vercel.app` 등)에는 붙는다.
+`X-Robots-Tag: noindex, nofollow`는 `www.irummate.com`을 포함한 모든 주소에 붙는다(검색 노출 막음). 운영 웹에는 관리자 화면만 있어 검색에 노출할 내용이 없다(`docs/adr/0006-dev-production-domains.md` 결정 6).
+
+## 보안 헤더 (CSP)
+
+`vercel.json`이 도메인에 따라 CSP 헤더를 나눠 붙인다(`docs/adr/0019-admin-web-csp.md`).
+
+| 붙는 곳 | 헤더 | 동작 |
+| --- | --- | --- |
+| `www.irummate.com` | `Content-Security-Policy` | 명단에 없는 스크립트·연결·이미지를 막는다 |
+| 그 밖의 주소(테스트 배포, `*.vercel.app`) | `Content-Security-Policy-Report-Only` | 막지 않고 위반만 브라우저 Console에 `[Report Only]`로 표시한다 |
+
+- 두 명단은 S3 버킷 주소(test·운영)와 테스트 배포의 채팅 소켓(`wss://test-api.irummate.com`)만 다르다. `src/test/config/vercelCsp.test.ts`가 이 차이 말고는 같은지 검사한다.
+- 새 외부 주소(이미지, API, 소켓 등)를 쓰게 되면 두 명단을 함께 고친다. 테스트 배포에서 위반 메시지가 없는지 확인한 뒤 운영에 낸다.
+- 앱(Android·iOS)은 이 헤더를 받지 않는다(화면 파일이 앱 안에 있음).
 
 ## 구조
 
