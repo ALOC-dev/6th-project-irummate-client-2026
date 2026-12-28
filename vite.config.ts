@@ -50,7 +50,8 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
-      include: ['src/**/*.test.{ts,tsx}'],
+      // middleware.test.ts: 저장소 루트의 Vercel 미들웨어 테스트
+      include: ['src/**/*.test.{ts,tsx}', 'middleware.test.ts'],
       restoreMocks: true,
     },
   };

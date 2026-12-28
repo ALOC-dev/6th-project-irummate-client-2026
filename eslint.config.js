@@ -124,7 +124,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['*.config.ts', 'e2e/**/*.ts'],
+    files: ['*.config.ts', 'e2e/**/*.ts', 'middleware.ts', 'middleware.test.ts'],   // middleware.ts는 Vercel(Node.js)에서 돈다
     languageOptions: { globals: globals.node },
   },
   {
