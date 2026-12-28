@@ -2,8 +2,9 @@
 // 테스트·운영 Vercel 프로젝트가 같은 vercel.json을 읽으므로, 목적지는 파일이 아니라 프로젝트 환경변수로 정한다.
 // 이 파일은 목적지 주소만 계산한다. 본문·쿠키를 포함한 실제 전달은 Vercel 프록시가 한다.
 // 앱 빌드(Vite)와 로컬 개발 서버는 이 파일을 읽지 않는다. 로컬은 vite.config.ts의 개발 서버 프록시를 쓴다.
-// 결정 기록: docs/adr/0016-api-proxy-env.md
-import { rewrite } from '@vercel/functions';
+// 결정 기록: docs/adr/0018-api-proxy-env.md
+// rewrite는 미들웨어 전용 경로에서 가져온다. 패키지 첫 경로는 DB 연결·OIDC 등 쓰지 않는 코드까지 묶는다.
+import { rewrite } from '@vercel/functions/middleware';
 
 export const config = { matcher: '/api/:path*' };
 
