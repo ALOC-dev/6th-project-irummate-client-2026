@@ -2,10 +2,12 @@ import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
+import { ReportDialog } from '@features/report';
 import { MateProfileView, type ProfileTab, type RejectConfirm } from '@features/roommate';
 
 import { oneTimeToast } from '../oneTimeToast';
 import { CertificationGate } from '../CertificationGate';
+import { useReportOverlay } from '../useReportOverlay';
 import { readHasOrigin, type OriginState } from './originState';
 
 function readTab(value: string | null): ProfileTab {
@@ -24,6 +26,7 @@ export default function MateProfilePage() {
   const [params, setParams] = useSearchParams();
   const tab = readTab(params.get('tab'));
   const confirm = readConfirm(params.get('confirm'));
+  const { openReport, dialogProps } = useReportOverlay();
 
   const search = (next: { tab: ProfileTab; confirm?: RejectConfirm }) => {
     const query: Record<string, string> = {};
@@ -75,7 +78,9 @@ export default function MateProfilePage() {
           // v1.6: 좋아요하면 프로필을 결과 화면으로 바꾼다(뒤로가면 매칭 탭).
           onLiked={() => void navigate(paths.matchResult(mateId), { replace: true, state: originState })}
           onRejected={rejected}
+          onReport={(name) => openReport({ userId: mateId, sourceType: 'MATCHING_PROFILE', sourceId: mateId, preview: name })}
         />
+        <ReportDialog {...dialogProps} />
       </main>
     </CertificationGate>
   );

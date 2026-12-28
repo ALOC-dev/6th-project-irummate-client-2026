@@ -40,6 +40,8 @@ export interface ChatMessage {
   text: string;
   sentAt: string;
   from?: string;
+  /** 보낸 사람의 사용자 번호(서버가 준 암호화 글자). 남의 메시지에만 있고 신고에 쓴다. */
+  senderId?: string;
   /** 보낸 사람의 사람 번호. 프로필 색을 정한다. */
   fromId?: number;
   /** 아직 서버 확인(SEND_ACK)을 받지 못한 내 메시지. sending: 보내는 중, failed: 실패(다시 보낼 수 있음) */

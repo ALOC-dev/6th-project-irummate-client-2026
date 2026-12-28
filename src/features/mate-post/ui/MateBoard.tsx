@@ -27,6 +27,7 @@ import { MateIcon } from './MateIcon';
 import { MateCategoryIcon } from './MateCategoryIcon';
 import { MatePostCard } from './MatePostCard';
 import { MatePostSheet } from './MatePostSheet';
+import { SwipeToReport } from './SwipeToReport';
 
 const SORTS: Array<[MateSort, string]> = [['new', '최신순'], ['closing', '마감 임박순']];
 
@@ -35,7 +36,12 @@ function errorText(error: unknown, fallback: string) {
   return isAppError(error) && error.message ? error.message : fallback;
 }
 
-export function MateBoard() {
+interface MateBoardProps {
+  /** 카드를 밀어 신고를 눌렀을 때. 넘기지 않으면 밀리지 않는다. */
+  onReport?: (post: MatePost) => void;
+}
+
+export function MateBoard({ onReport }: MateBoardProps = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -197,14 +203,23 @@ export function MateBoard() {
           </GlassCard>
         ) : visiblePosts.length ? (
           <div className="flex flex-col gap-3">
-            {visiblePosts.map((post) => (
-              <MatePostCard
-                key={post.recruitmentId}
-                post={post}
-                onOpen={() => navigate(paths.matePost(post.recruitmentId), { state: { mateOverlay: true } })}
-                onBookmark={() => toggleBookmark(post)}
-              />
-            ))}
+            {visiblePosts.map((post) => {
+              const card = (
+                <MatePostCard
+                  key={post.recruitmentId}
+                  post={post}
+                  onOpen={() => navigate(paths.matePost(post.recruitmentId), { state: { mateOverlay: true } })}
+                  onBookmark={() => toggleBookmark(post)}
+                />
+              );
+              // 내 글과 작성자 번호가 없는 글(정지된 작성자)은 신고할 수 없다.
+              if (!onReport || !post.authorId || post.participating === 'MINE') return card;
+              return (
+                <SwipeToReport key={post.recruitmentId} label={`모집 글 신고: ${post.title}`} onReport={() => onReport(post)}>
+                  {card}
+                </SwipeToReport>
+              );
+            })}
           </div>
         ) : list.hasNextPage ? null : (
           <GlassCard padding="none">

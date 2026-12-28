@@ -3,9 +3,11 @@ import { useParams } from 'react-router';
 import { paths } from '@app/router/paths';
 import { getServiceAccess, useSession } from '@features/auth';
 import { ChatRoomView, type ChatRoomSummary } from '@features/chat';
+import { ReportDialog } from '@features/report';
 import { FinalConfirmPanel } from '@features/roommate';
 
 import { CertificationNotice } from '../CertificationNotice';
+import { useReportOverlay } from '../useReportOverlay';
 
 // 매칭 방에만 최종 확정 패널을 붙인다. 끝난 방(매칭 해제)에는 띄우지 않는다(#66).
 // 단, 둘 다 확정한 방은 닫혀 있어도 연락처를 계속 볼 수 있게 남긴다.
@@ -29,6 +31,7 @@ export default function ChatRoomPage() {
   const { roomId = '' } = useParams();
   const { user } = useSession();
   const access = getServiceAccess(user?.stage, 'matchChat');
+  const { openReport, dialogProps } = useReportOverlay();
 
   // 매칭 채팅방만 기숙사 인증을 마친 사용자가 쓴다. 매이트 방과 이룸봇은 그대로 연다(ADR 0004 결정 5).
   const renderLocked = (room: ChatRoomSummary) =>
@@ -37,11 +40,18 @@ export default function ChatRoomPage() {
     ) : null;
 
   return (
-    <ChatRoomView
-      key={roomId}
-      myUserId={user?.id ?? null}
-      renderBanner={renderConfirmBanner}
-      renderLocked={renderLocked}
-    />
+    <>
+      <ChatRoomView
+        key={roomId}
+        myUserId={user?.id ?? null}
+        renderBanner={renderConfirmBanner}
+        renderLocked={renderLocked}
+        onReportMessage={(message) => {
+          if (!message.senderId) return;
+          openReport({ userId: message.senderId, sourceType: 'CHAT_MESSAGE', sourceId: message.id, preview: message.text });
+        }}
+      />
+      <ReportDialog {...dialogProps} />
+    </>
   );
 }

@@ -122,6 +122,7 @@ export function toChatMessage(message: ServerChatMessage, roomId: string, myUser
   if (!mine) {
     const fromId = seedOf(message.senderId);
     if (fromId !== undefined) chat.fromId = fromId;
+    if (message.senderId) chat.senderId = message.senderId;
     if (message.senderName) chat.from = message.senderName;
   }
   return chat;

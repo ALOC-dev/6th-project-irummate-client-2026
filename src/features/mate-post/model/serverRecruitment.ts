@@ -45,6 +45,7 @@ export function toMatePost(server: ServerRecruitment | ServerRecruitmentDetail):
     participating: toParticipation(server.participating),
     bookmarked: server.bookmarked ?? false,
   };
+  if (server.authorId) post.authorId = server.authorId;
   if (server.place) post.place = server.place;
   if (server.amount !== undefined && server.amount !== null) post.estimatedFee = server.amount;
   if (server.priceType) post.priceType = server.priceType;
