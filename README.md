@@ -25,6 +25,16 @@ npm run dev
 | `npm run test:e2e` | Playwright |
 | `npm run gen:api` | 백엔드 OpenAPI에서 `src/shared/api/generated` 생성 (`OPENAPI_URL` 필요) |
 
+## 배포용 포크
+
+Vercel은 원본 저장소가 아니라 배포용 포크(`iaruok/irummate-client`)에 연결한다. 원본의 `test`·`main`에 push가 생기면 `.github/workflows/mirror-deploy-fork.yml`이 같은 커밋을 포크의 같은 이름 브랜치로 복사한다.
+
+- 강제 push를 하지 않는다. 포크 브랜치에 원본에 없는 커밋이 있으면 복사가 실패하고 멈춘다. 포크에 직접 커밋하거나 "Sync fork"로 병합 커밋을 만들지 않는다.
+- 원본 비밀값 `DEPLOY_FORK_MIRROR_TOKEN`에는 포크 저장소 하나에만 권한이 있는 fine-grained 토큰(Contents·Workflows 쓰기)을 넣는다. 워크플로 파일이 바뀐 커밋을 복사하려면 Workflows 쓰기가 필요하다. 만료되면 두 브랜치 모두 복사가 멈춘다.
+- 포크 하나에 두 브랜치가 있으므로, Vercel 프로젝트마다 자기 브랜치만 빌드하게 Settings → Git → Ignored Build Step에 아래 명령을 넣는다(명령이 성공하면 빌드를 건너뛴다).
+  - 테스트 프로젝트: `[ "$VERCEL_GIT_COMMIT_REF" != "test" ]`
+  - 운영 프로젝트: `[ "$VERCEL_GIT_COMMIT_REF" != "main" ]`
+
 ## 테스트 배포 (`test.irummate.com`)
 
 `test` 브랜치에 병합되면 자동으로 올라가는 확인용 배포다. 출시 앱과 같은 앱 빌드를 웹에 올려 사용자 화면과 관리자 화면을 모두 쓰고, test 서버에 연결한다. 운영 배포가 아니며 검색 노출은 막는다(`docs/adr/0006-dev-production-domains.md` 결정 6).
