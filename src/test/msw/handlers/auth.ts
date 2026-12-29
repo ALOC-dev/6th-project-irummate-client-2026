@@ -12,6 +12,8 @@ import { currentMswNickname } from './profile';
 function serverUser(scenario: Exclude<SessionScenario, { session: 'anonymous' }>) {
   const base = { ...serverUserBase, nickname: currentMswNickname() };
   if (scenario.session === 'certified') return { ...base, detailsCompleted: true, certificationStatus: 'APPROVED' };
+  // 관리자는 가입 단계를 보지 않는다(단계 판정 2번). 서버의 관리자 계정처럼 역할만 ADMIN이다.
+  if (scenario.session === 'admin') return { ...base, role: 'ADMIN', detailsCompleted: true };
   if (scenario.session === 'pending') return { ...base, detailsCompleted: true, certificationStatus: 'PENDING' };
   // 건너뛴 사용자는 서버에서 인증 요청이 없는 사용자와 같다.
   if (scenario.session === 'uncertified') return { ...base, detailsCompleted: true };
