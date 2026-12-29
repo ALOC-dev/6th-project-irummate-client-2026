@@ -20,7 +20,7 @@ export function MyMessageBubble({ message, className = '', onRetry, onDiscard }:
         <span className={['shrink-0 text-[10px]', failed ? 'font-semibold text-danger' : 'text-fg-subtle'].join(' ')}>
           {message.status === 'sending' ? '보내는 중' : failed ? '전송 실패' : message.sentAt}
         </span>
-        <p className={['m-0 max-w-[72%] break-keep rounded-[20px] rounded-tr-[6px] px-[15px] py-2.5 text-body leading-[22px] text-fg-strong shadow-xs ring-1 ring-inset', chatTone.bubble, message.status ? 'opacity-60' : ''].join(' ')}>
+        <p className={['m-0 max-w-[72%] break-keep rounded-[20px] rounded-tr-[6px] px-[15px] py-2.5 text-body leading-[22px] shadow-sm', chatTone.bubble, message.status ? 'opacity-60' : ''].join(' ')}>
           {message.text}
         </p>
       </div>

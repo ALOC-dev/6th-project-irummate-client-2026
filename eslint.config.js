@@ -7,7 +7,7 @@ import importPlugin from 'eslint-plugin-import';
 // ── 의존 규칙: AGENTS.md "계층 규칙"을 린트로 강제한다 ──
 // feature를 추가할 때 이 배열도 함께 고친다.
 const FEATURES = ['auth', 'terms', 'profile', 'verification', 'dorm',
-                  'roommate', 'mate-post', 'chat', 'notification', 'admin'];
+                  'roommate', 'mate-post', 'chat', 'notification', 'admin', 'report'];
 
 const featureEntryOnly = {
   group: ['@features/*/**', '**/features/*/**'],

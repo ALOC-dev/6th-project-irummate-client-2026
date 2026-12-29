@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useCallback, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
@@ -13,7 +13,9 @@ import type { ChatMessage, ChatRoomSummary } from '../model/types';
 import { useChatSocket } from '../socket/ChatSocketHost';
 import { ChatAvatar } from './ChatAvatar';
 import { ChatIcon } from './ChatIcon';
+import { MessageMenu, type PressedMessage } from './MessageMenu';
 import { MyMessageBubble } from './MyMessageBubble';
+import { OtherMessageBubble } from './OtherMessageBubble';
 
 function dayLabel(date: Date) {
   return `${date.getMonth() + 1}월 ${date.getDate()}일 ${'일월화수목금토'[date.getDay()]}요일`;
@@ -35,9 +37,26 @@ interface ChatRoomViewProps {
   renderBanner?: (room: ChatRoomSummary, refreshRoom: () => void) => ReactNode;
   /** 지금 이용할 수 없는 방이면 방 대신 그릴 화면. 이때는 대화를 불러오거나 읽음 처리하지 않는다. 이용할 수 있으면 null. */
   renderLocked?: (room: ChatRoomSummary) => ReactNode;
+  /** 상대 메시지를 꾹 눌러 신고하기를 골랐을 때. 넘기지 않으면 메뉴가 뜨지 않는다. */
+  onReportMessage?: (message: ChatMessage) => void;
+  /** 가장 최근의 상대 메시지 아래에 둘 신고 안내. 다른 feature 컴포넌트라 페이지가 넘긴다. */
+  reportHint?: ReactNode;
+  /** 그 말풍선이 눌리는 모습을 보여 줄지 */
+  reportDemo?: boolean;
+  /** 꾹 눌러 연 메뉴가 닫혔을 때 */
+  onReportMenuClosed?: () => void;
 }
 
-export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner, renderLocked }: ChatRoomViewProps) {
+export function ChatRoomView({
+  today = new Date(),
+  myUserId = null,
+  renderBanner,
+  renderLocked,
+  onReportMessage,
+  reportHint,
+  reportDemo = false,
+  onReportMenuClosed,
+}: ChatRoomViewProps) {
   const { roomId = '' } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -70,6 +89,18 @@ export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner
   const messages: ChatMessage[] = isBot ? bot.messages : [...history.messages, ...pending];
   const [draft, setDraft] = useState('');
   const [toast, setToast] = useState('');
+  const [pressed, setPressed] = useState<(PressedMessage & { message: ChatMessage }) | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = useCallback(() => {
+    setMenuOpen(false);
+    onReportMenuClosed?.();
+  }, [onReportMenuClosed]);
+  // 안내는 처음 붙은 메시지에 그대로 둔다. 새 메시지가 와도 옮겨 다니지 않는다.
+  const [hintMessageId, setHintMessageId] = useState<string | null>(null);
+  if (hintMessageId === null && reportHint && !isBot) {
+    const latest = messages.findLast((message) => message.sender !== 'me' && message.senderId);
+    if (latest) setHintMessageId(latest.id);
+  }
 
   if (!isBot && rooms.isPending) {
     return (
@@ -186,7 +217,7 @@ export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner
             </Button>
           </div>
         ) : null}
-        <p className="m-0 mb-2.5 self-center rounded-pill bg-glass-soft px-2.5 py-1 text-micro font-semibold text-fg-subtle ring-1 ring-inset ring-glass-edge">
+        <p className="m-0 mb-2.5 self-center rounded-pill bg-glass-soft px-2.5 py-1 text-micro font-semibold text-fg-subtle glass-bubble">
           {dayLabel(today)}
         </p>
         {!isBot && history.isError ? (
@@ -208,19 +239,27 @@ export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner
           }
 
           return (
-            <div key={message.id} className={['flex items-start gap-2', gap].join(' ')}>
-              {/* 서버 메시지에는 보낸 사람 이름이 없다. 단체방에서 이름을 모르면 방 이름 대신 '참여자'로 두고 이름 줄은 숨긴다. */}
-              {firstOfRun ? <Avatar name={message.from ?? (room.group ? '참여자' : room.name)} seed={message.fromId ?? room.peerId} size={32} decorative={showNames} /> : <span className="w-8 shrink-0" />}
-              <div className="flex max-w-[72%] flex-col gap-1">
-                {showNames && firstOfRun && (message.from || !room.group) ? <span className="text-caption font-semibold text-fg-muted">{message.from ?? room.name}</span> : null}
-                <div className="flex items-end gap-1.5">
-                  <p className="m-0 break-keep rounded-[20px] rounded-tl-[6px] bg-glass-input px-[15px] py-2.5 text-body leading-[22px] text-fg-strong shadow-xs ring-1 ring-inset ring-glass-edge [backdrop-filter:var(--glass-filter)]">
-                    {message.text}
-                  </p>
-                  <span className="shrink-0 text-[10px] text-fg-subtle">{message.sentAt}</span>
+            <Fragment key={message.id}>
+              <div className={['flex items-start gap-2', gap].join(' ')}>
+                {/* 서버 메시지에는 보낸 사람 이름이 없다. 단체방에서 이름을 모르면 방 이름 대신 '참여자'로 두고 이름 줄은 숨긴다. */}
+                {firstOfRun ? <Avatar name={message.from ?? (room.group ? '참여자' : room.name)} seed={message.fromId ?? room.peerId} size={32} decorative={showNames} /> : <span className="w-8 shrink-0" />}
+                <div className="flex max-w-[72%] flex-col gap-1">
+                  {showNames && firstOfRun && (message.from || !room.group) ? <span className="text-caption font-semibold text-fg-muted">{message.from ?? room.name}</span> : null}
+                  <div className="flex items-end gap-1.5">
+                    <OtherMessageBubble
+                      message={message}
+                      demo={reportDemo && message.id === hintMessageId}
+                      onLongPress={!isBot && onReportMessage && message.senderId ? (target, rect) => {
+                        setPressed({ message: target, text: target.text, rect });
+                        setMenuOpen(true);
+                      } : undefined}
+                    />
+                    <span className="shrink-0 text-[10px] text-fg-subtle">{message.sentAt}</span>
+                  </div>
                 </div>
               </div>
-            </div>
+              {message.id === hintMessageId ? reportHint : null}
+            </Fragment>
           );
         })}
       </div>
@@ -239,7 +278,7 @@ export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner
             type="text"
             enterKeyHint="send"
             autoComplete="off"
-            className="h-11 min-w-0 flex-1 rounded-pill bg-glass-input px-[18px] text-[16px] text-fg-strong ring-1 ring-inset ring-border-subtle placeholder:text-fg-subtle focus:outline-none focus:shadow-[var(--focus-ring)]"
+            className="h-11 min-w-0 flex-1 rounded-pill bg-glass-field px-[18px] text-[16px] text-fg-strong glass-bubble placeholder:text-fg-subtle focus:outline-none focus:shadow-[var(--focus-ring)]"
             placeholder="메시지를 입력하세요"
             maxLength={CHAT_MESSAGE_MAX_LENGTH}
             value={draft}
@@ -271,6 +310,15 @@ export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner
           <p className="m-0 text-caption text-fg-muted">동의는 이룸봇 질문에만 쓰여요. 한 번 동의하면 다음 질문부터는 묻지 않아요.</p>
         </BottomSheet>
       ) : null}
+      <MessageMenu
+        open={menuOpen}
+        pressed={pressed}
+        onClose={closeMenu}
+        onReport={() => {
+          closeMenu();
+          if (pressed) onReportMessage?.(pressed.message);
+        }}
+      />
       <Toast open={Boolean(toast)} onDismiss={() => setToast('')}>{toast}</Toast>
     </main>
   );

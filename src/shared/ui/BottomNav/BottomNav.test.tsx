@@ -17,4 +17,12 @@ describe('BottomNav', () => {
     await userEvent.click(screen.getByRole('button', { name: '매이트' }));
     expect(onSelect).toHaveBeenCalledWith('mate');
   });
+
+  it('처음에는 가만히 있고, 탭을 옮길 때만 렌즈가 늘어난다', () => {
+    const { container, rerender } = render(<BottomNav items={items} activeKey="home" onSelect={vi.fn()} />);
+    expect(container.querySelector('.nav-lens-moving')).toBeNull();
+    rerender(<BottomNav items={items} activeKey="mate" onSelect={vi.fn()} />);
+    expect(container.querySelector('.nav-lens-moving')).not.toBeNull();
+    expect(screen.getByRole('navigation').style.getPropertyValue('--nav-index')).toBe('1');
+  });
 });

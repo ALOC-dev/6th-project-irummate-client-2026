@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 
 import { isAppError } from '@shared/api';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
@@ -27,6 +27,7 @@ import { MateIcon } from './MateIcon';
 import { MateCategoryIcon } from './MateCategoryIcon';
 import { MatePostCard } from './MatePostCard';
 import { MatePostSheet } from './MatePostSheet';
+import { SwipeToReport } from './SwipeToReport';
 
 const SORTS: Array<[MateSort, string]> = [['new', '최신순'], ['closing', '마감 임박순']];
 
@@ -35,7 +36,20 @@ function errorText(error: unknown, fallback: string) {
   return isAppError(error) && error.message ? error.message : fallback;
 }
 
-export function MateBoard() {
+interface MateBoardProps {
+  /** 카드를 밀어 신고를 눌렀을 때. 넘기지 않으면 밀리지 않는다. */
+  onReport?: (post: MatePost) => void;
+  /** 신고할 수 있는 첫 글 바로 위에 둘 안내. 다른 feature 컴포넌트라 페이지가 넘긴다. */
+  reportHint?: ReactNode;
+  /** 그 글의 카드를 살짝 밀어 보여 줄지 */
+  reportDemo?: boolean;
+  onReportOpened?: () => void;
+}
+
+// 내 글과 작성자 번호가 없는 글(정지된 작성자)은 신고할 수 없다.
+const canReport = (post: MatePost) => Boolean(post.authorId) && post.participating !== 'MINE';
+
+export function MateBoard({ onReport, reportHint, reportDemo = false, onReportOpened }: MateBoardProps = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -68,6 +82,8 @@ export function MateBoard() {
     }
     return filtered;
   }, [bookmarkedOnly, category, posts, sort]);
+
+  const firstReportableId = visiblePosts.find(canReport)?.recruitmentId;
 
   const toggleBookmark = (target: MatePost) => {
     bookmark.mutate({ post: target }, {
@@ -197,14 +213,31 @@ export function MateBoard() {
           </GlassCard>
         ) : visiblePosts.length ? (
           <div className="flex flex-col gap-3">
-            {visiblePosts.map((post) => (
-              <MatePostCard
-                key={post.recruitmentId}
-                post={post}
-                onOpen={() => navigate(paths.matePost(post.recruitmentId), { state: { mateOverlay: true } })}
-                onBookmark={() => toggleBookmark(post)}
-              />
-            ))}
+            {visiblePosts.map((post) => {
+              const card = (
+                <MatePostCard
+                  key={post.recruitmentId}
+                  post={post}
+                  onOpen={() => navigate(paths.matePost(post.recruitmentId), { state: { mateOverlay: true } })}
+                  onBookmark={() => toggleBookmark(post)}
+                />
+              );
+              if (!onReport || !canReport(post)) return card;
+              const first = post.recruitmentId === firstReportableId;
+              return (
+                <Fragment key={post.recruitmentId}>
+                  {first ? reportHint : null}
+                  <SwipeToReport
+                    label={`모집 글 신고: ${post.title}`}
+                    demo={first && reportDemo}
+                    onReport={() => onReport(post)}
+                    onOpened={onReportOpened}
+                  >
+                    {card}
+                  </SwipeToReport>
+                </Fragment>
+              );
+            })}
           </div>
         ) : list.hasNextPage ? null : (
           <GlassCard padding="none">

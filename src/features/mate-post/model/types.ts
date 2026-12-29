@@ -21,6 +21,8 @@ export interface RecruitmentSummary {
   title: string;
   content: string;
   status: MateRecruitmentStatus;
+  /** 작성자의 사용자 번호(서버가 준 암호화 글자). 신고에 쓴다. 정지된 작성자는 서버가 비운다. */
+  authorId?: string;
   /** 작성자 닉네임. 작성자가 탈퇴하면 서버가 비워 보내 빈 글자다. */
   authorNickname: string;
   /** 작성자가 탈퇴했는지. 서버 authorWithdrawn이 true일 때만 채운다. */

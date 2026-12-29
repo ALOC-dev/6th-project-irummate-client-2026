@@ -18,18 +18,19 @@ export function StudentIdCard({ basicInfo, nickname, profileImageUrl }: StudentI
   return (
     <section
       aria-label="학생증 프로필"
-      className="relative aspect-[1.75] overflow-hidden rounded-[16px] bg-linear-150 from-(--color-blue-450) to-(--color-blue-600) text-fg-on-brand shadow-brand"
+      className="relative aspect-[1.75] min-h-50 overflow-hidden rounded-[16px] bg-linear-150 from-(--color-blue-450) to-(--color-blue-600) text-fg-on-brand shadow-brand"
     >
       <p className="absolute top-4.5 left-5 text-caption font-extrabold tracking-[0.08em]">UNIVERSITY OF SEOUL</p>
-      <SchoolLogo still className="absolute -bottom-[12%] left-[4%] w-[54%]" />
-      <div className="absolute right-5 bottom-5 flex flex-col items-end gap-2.5 text-right">
-        <div className="rounded-pill ring-3 ring-fg-on-brand/90">
-          <Avatar name={name} src={profileImageUrl ?? undefined} size={72} decorative />
-        </div>
+      {/* SchoolLogo는 스스로 relative라 absolute를 함께 주면 자리가 흐트러진다. 자리는 바깥 상자로 잡는다. */}
+      <div className="absolute -bottom-[10%] left-[4%] w-[40%]">
+        <SchoolLogo still />
+      </div>
+      <div className="absolute right-5 bottom-5 flex max-w-[50%] flex-col items-end gap-2.5 text-right">
+        <Avatar name={name} src={profileImageUrl ?? undefined} size={72} decorative />
         <div>
-          <p className="text-title-1 font-extrabold tracking-irum-tight">{name}</p>
+          <p className="text-title-1 font-extrabold tracking-irum-tight [overflow-wrap:anywhere]">{name}</p>
           {meta.length ? (
-            <p className="mt-0.5 flex flex-wrap justify-end gap-x-1.5 text-body font-semibold">
+            <p className="mt-0.5 flex flex-wrap justify-end gap-x-1.5 break-keep text-body font-semibold [overflow-wrap:anywhere]">
               {meta.map((part, index) => (
                 <span key={part} className={index === 0 ? 'text-fg-on-brand' : 'text-fg-on-brand/65'}>{part}</span>
               ))}

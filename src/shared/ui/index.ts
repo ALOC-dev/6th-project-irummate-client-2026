@@ -46,3 +46,5 @@ export { InlineEmpty } from './InlineEmpty/InlineEmpty';
 export type { InlineEmptyProps } from './InlineEmpty/InlineEmpty';
 export { Skeleton, SkeletonList } from './Skeleton/Skeleton';
 export type { SkeletonListProps, SkeletonListVariant, SkeletonProps } from './Skeleton/Skeleton';
+export { AlertDialog } from './AlertDialog/AlertDialog';
+export type { AlertDialogProps } from './AlertDialog/AlertDialog';

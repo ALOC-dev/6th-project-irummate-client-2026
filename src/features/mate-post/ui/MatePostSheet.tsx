@@ -60,7 +60,7 @@ export function MatePostSheet({ post, joining = false, onClose, onBookmark, onJo
             type="button"
             aria-pressed={post.bookmarked}
             className={[
-              'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-pill bg-glass-input px-4 text-body-sm font-bold ring-1 ring-inset ring-border-subtle',
+              'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-pill bg-glass-input px-4 text-body-sm font-bold ring-1 ring-inset ring-glass-edge',
               'focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]',
               post.bookmarked ? 'text-primary-strong' : 'text-fg-body',
             ].join(' ')}

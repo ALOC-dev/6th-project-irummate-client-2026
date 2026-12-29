@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { paths } from '@app/router/paths';
 import { useLogout, useWithdraw } from '@features/auth';
 import { StudentIdCard, useMyProfile } from '@features/profile';
+import { ReportGuideCard, ReportGuideSheet } from '@features/report';
 import { PrivacySettingsSheet, PUBLIC_POLICIES, PUBLIC_POLICY_KEYS } from '@features/terms';
 import { env } from '@shared/config/env';
 import { externalBrowser } from '@shared/platform';
@@ -28,7 +29,7 @@ function MenuCard({ children }: { children: ReactNode }) {
   );
 }
 
-// MY-01. 학생증 카드와 메뉴를 조립한다. 시트는 ?settings=privacy(개인정보 설정)·?confirm=withdraw(회원탈퇴)로 연다.
+// MY-01. 학생증 카드와 메뉴를 조립한다. 시트는 ?settings=privacy(개인정보 설정)·?confirm=withdraw(회원탈퇴)·?guide=report(신고 방법)로 연다.
 // 로그아웃·탈퇴 뒤 화면 이동은 가드가 한다(비로그인 → 로그인 화면).
 export default function MyPage() {
   const navigate = useNavigate();
@@ -37,6 +38,7 @@ export default function MyPage() {
   const { withdraw, isPending: isWithdrawing } = useWithdraw();
   const settings = useQueryOverlay('settings');
   const confirm = useQueryOverlay('confirm');
+  const guide = useQueryOverlay('guide');
   const [toast, setToast] = useState<string | null>(null);
   // 설문을 마치고 돌아오면 설문 화면이 남긴 안내를 한 번 띄운다.
   useEffect(() => {
@@ -70,6 +72,7 @@ export default function MyPage() {
         title={<img src="/brand/my-wordmark-blue.png" alt="MY" className="block h-[var(--wordmark-height)] w-auto" />}
       />
       <div className="mx-auto mt-4 flex w-full max-w-[480px] flex-col gap-4 px-5 pb-[var(--bottom-nav-clearance)]">
+        <ReportGuideCard onOpen={() => guide.open('report')} />
         <StudentIdCard
           basicInfo={profile.data?.basicInfo ?? null}
           nickname={profile.data?.nickname ?? ''}
@@ -110,6 +113,7 @@ export default function MyPage() {
         </MenuCard>
       </div>
 
+      <ReportGuideSheet open={guide.value === 'report'} onClose={guide.close} />
       <PrivacySettingsSheet open={settings.value === 'privacy'} onClose={settings.close} />
       <WithdrawConfirmSheet
         open={confirm.value === 'withdraw'}
