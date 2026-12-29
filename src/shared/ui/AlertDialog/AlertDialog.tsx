@@ -1,9 +1,11 @@
 import { useEffect, useId, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-import { usePresence } from '@shared/lib';
+import { attachLiquidGlass, usePresence } from '@shared/lib';
 
 import { Button, type ButtonVariant } from '../Button/Button';
+
+const refract = (element: HTMLElement | null) => (element ? attachLiquidGlass(element, { radius: 32 }) : undefined);
 
 export interface AlertDialogProps {
   open: boolean;
@@ -66,12 +68,13 @@ export function AlertDialog({
         onClick={onCancel}
       />
       <section
+        ref={refract}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         className={[
-          'relative z-10 max-h-[80dvh] w-full max-w-[340px] overflow-y-auto rounded-card bg-glass-sheet px-5 pb-5 pt-6 shadow-lg [backdrop-filter:var(--glass-filter)] motion-reduce:animate-none',
+          'relative z-10 max-h-[80dvh] w-full max-w-[340px] overflow-y-auto rounded-sheet glass-panel px-5 pb-5 pt-6 motion-reduce:animate-none',
           closing ? 'animate-irum-rise-out' : 'animate-irum-rise-in',
         ].join(' ')}
         onAnimationEnd={onAnimationEnd}

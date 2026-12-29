@@ -68,7 +68,7 @@ export function ReportDialog({ open, target, onClose, toastPosition = 'page' }: 
         onCancel={onClose}
         onConfirm={submit}
       >
-        <label htmlFor={reasonId} className="mb-2 block text-body-sm font-semibold text-fg-body">신고 사유</label>
+        <label htmlFor={reasonId} className="mb-2 block pl-4 text-body-sm font-bold text-fg-link">신고 사유</label>
         <textarea
           id={reasonId}
           rows={4}
@@ -76,7 +76,7 @@ export function ReportDialog({ open, target, onClose, toastPosition = 'page' }: 
           placeholder="어떤 점이 문제인지 적어 주세요"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className="block w-full resize-none rounded-control bg-glass-input px-4 py-3 text-[16px] leading-6 text-fg-strong ring-1 ring-inset ring-border-default placeholder:text-fg-subtle focus:outline-none focus:shadow-[var(--focus-ring)] focus:ring-border-focus"
+          className="block w-full resize-none rounded-control bg-glass-input px-4 py-3 text-[16px] leading-6 text-fg-strong ring-1 ring-inset ring-glass-edge placeholder:text-fg-disabled focus:outline-none focus:shadow-[var(--focus-ring)] focus:ring-border-focus"
           value={reason}
           onChange={(event) => setReason(event.target.value)}
         />

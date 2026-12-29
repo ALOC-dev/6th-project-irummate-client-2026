@@ -1,0 +1,40 @@
+/*
+ * 리퀴드 글래스. 값은 tokens.css에 있고 여기서는 묶어 쓰는 모양만 정한다.
+ * glass-panel: 떠 있는 창(확인창·시트·메뉴)의 유리 한 장
+ * glass-bubble: 채팅 입력란·날짜 표시처럼 작은 유리. 말풍선은 또렷하게 읽히도록 단색을 쓴다. 윤곽선이 없다.
+ */
+@layer components {
+  .glass-panel {
+    /* 뒤 화면이 비치는 만큼 글자색을 한 단계 진하게 쓴다. */
+    --color-fg-muted: var(--color-ink-700);
+    --color-fg-subtle: var(--color-ink-500);
+    --color-glass-input: var(--color-glass-field);
+    --color-glass-soft: var(--color-glass-field);
+    --color-surface-card: rgb(255 255 255 / 48%);
+    background-color: var(--color-glass-sheet);
+    box-shadow: var(--shadow-glass-panel);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+  }
+
+  .glass-bubble {
+    box-shadow: var(--shadow-glass-bubble);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .glass-panel {
+      --color-surface-card: var(--color-white);
+    }
+  }
+}
+
+/* 부품이 정한 포커스 그림자보다 우선하도록 utilities에 둔다. 오류가 있는 입력란은 빨간 선을 지킨다. */
+@layer utilities {
+  :is(textarea, input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'])) {
+    caret-color: var(--color-primary);
+
+    &:focus:not([aria-invalid='true']) {
+      box-shadow: var(--field-glow);
+    }
+  }
+}

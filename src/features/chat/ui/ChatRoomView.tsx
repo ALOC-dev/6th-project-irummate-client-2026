@@ -217,7 +217,7 @@ export function ChatRoomView({
             </Button>
           </div>
         ) : null}
-        <p className="m-0 mb-2.5 self-center rounded-pill bg-glass-soft px-2.5 py-1 text-micro font-semibold text-fg-subtle ring-1 ring-inset ring-glass-edge">
+        <p className="m-0 mb-2.5 self-center rounded-pill bg-glass-soft px-2.5 py-1 text-micro font-semibold text-fg-subtle glass-bubble">
           {dayLabel(today)}
         </p>
         {!isBot && history.isError ? (
@@ -278,7 +278,7 @@ export function ChatRoomView({
             type="text"
             enterKeyHint="send"
             autoComplete="off"
-            className="h-11 min-w-0 flex-1 rounded-pill bg-glass-input px-[18px] text-[16px] text-fg-strong ring-1 ring-inset ring-border-subtle placeholder:text-fg-subtle focus:outline-none focus:shadow-[var(--focus-ring)]"
+            className="h-11 min-w-0 flex-1 rounded-pill bg-glass-field px-[18px] text-[16px] text-fg-strong glass-bubble placeholder:text-fg-subtle focus:outline-none focus:shadow-[var(--focus-ring)]"
             placeholder="메시지를 입력하세요"
             maxLength={CHAT_MESSAGE_MAX_LENGTH}
             value={draft}

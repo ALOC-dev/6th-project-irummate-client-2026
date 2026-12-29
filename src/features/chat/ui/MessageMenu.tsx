@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
-import { usePresence } from '@shared/lib';
+import { attachLiquidGlass, usePresence } from '@shared/lib';
 import { Icon } from '@shared/ui';
 
 const MENU_HEIGHT = 52;
 const GAP = 8;
+const refract = (element: HTMLElement | null) => (element ? attachLiquidGlass(element, { radius: 18, bezel: 16 }) : undefined);
 
 export interface PressedMessage {
   text: string;
@@ -57,7 +58,7 @@ export function MessageMenu({ open, pressed, onClose, onReport }: MessageMenuPro
       <p
         aria-hidden="true"
         className={[
-          'pointer-events-none absolute m-0 break-keep rounded-[20px] rounded-tl-[6px] bg-[var(--color-white)] px-[15px] py-2.5 text-body leading-[22px] text-fg-strong shadow-lg',
+          'pointer-events-none absolute m-0 break-keep rounded-[20px] rounded-tl-[6px] bg-[var(--color-white)] px-[15px] py-2.5 text-body leading-[22px] text-fg-strong shadow-sm',
           closing ? 'animate-irum-fade-out' : '',
         ].join(' ')}
         style={{ top: rect.top, left: rect.left, width: Math.ceil(rect.width), minHeight: rect.height }}
@@ -65,10 +66,11 @@ export function MessageMenu({ open, pressed, onClose, onReport }: MessageMenuPro
         {text}
       </p>
       <div
+        ref={refract}
         role="menu"
         aria-label="메시지 메뉴"
         className={[
-          'absolute w-[168px] overflow-hidden rounded-[18px] bg-[var(--color-white)] shadow-lg motion-reduce:animate-none',
+          'absolute w-[168px] overflow-hidden rounded-control glass-panel glass-bubble motion-reduce:animate-none',
           closing ? 'animate-irum-rise-out' : 'animate-irum-rise-in',
         ].join(' ')}
         style={{ top, left: rect.left }}

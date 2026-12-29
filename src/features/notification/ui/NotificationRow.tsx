@@ -42,7 +42,7 @@ export function NotificationRow({ item, icon, now }: NotificationRowProps) {
           <button
             type="button"
             onClick={() => navigate(action.to)}
-            className="mt-2.5 flex min-h-10 items-center justify-center rounded-sm bg-surface-card text-body-sm font-semibold text-fg-strong ring-1 ring-inset ring-border-default transition-transform active:scale-[var(--press-scale)] focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
+            className="mt-2.5 flex min-h-10 items-center justify-center rounded-sm bg-surface-card text-body-sm font-semibold text-fg-strong ring-1 ring-inset ring-glass-edge transition-transform active:scale-[var(--press-scale)] focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
           >
             {action.label}
           </button>

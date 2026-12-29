@@ -1,7 +1,9 @@
 import { useEffect, useId, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-import { usePresence } from '@shared/lib';
+import { attachLiquidGlass, usePresence } from '@shared/lib';
+
+const refract = (element: HTMLElement | null) => (element ? attachLiquidGlass(element, { radius: 32, openBottom: true, afterMotion: true }) : undefined);
 
 export interface BottomSheetProps {
   open: boolean;
@@ -56,12 +58,13 @@ export function BottomSheet({
         onClick={onClose}
       />
       <section
+        ref={refract}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         className={[
-          'relative z-10 max-h-[88dvh] w-full max-w-[480px] overflow-hidden rounded-t-sheet bg-glass-sheet shadow-lg [backdrop-filter:var(--glass-filter)] motion-reduce:animate-none',
+          'relative z-10 max-h-[88dvh] w-full max-w-[480px] overflow-hidden rounded-t-sheet glass-panel motion-reduce:animate-none',
           closing ? 'animate-irum-sheet-out' : 'animate-irum-sheet-in',
         ].join(' ')}
         onAnimationEnd={onAnimationEnd}
@@ -89,7 +92,7 @@ export function BottomSheet({
         </header>
         <div className="max-h-[calc(88dvh-9rem)] overflow-y-auto px-5 pb-5">{children}</div>
         {footer ? (
-          <footer className="border-t border-border-subtle bg-glass-sheet px-5 pb-[calc(1rem+var(--safe-area-bottom))] pt-3">
+          <footer className="border-t border-border-subtle px-5 pb-[calc(1rem+var(--safe-area-bottom))] pt-3">
             {footer}
           </footer>
         ) : null}

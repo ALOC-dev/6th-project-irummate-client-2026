@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 
-import { usePresence } from '@shared/lib';
+import { attachLiquidGlass, usePresence } from '@shared/lib';
 import { Button, FilterChip, TextField } from '@shared/ui';
 
 import {
@@ -12,6 +12,8 @@ import {
 import { DateTimeField } from './DateTimeField';
 import { MateCategoryIcon } from './MateCategoryIcon';
 import { MateIcon } from './MateIcon';
+
+const refract = (element: HTMLElement | null) => (element ? attachLiquidGlass(element, { radius: 32, afterMotion: true }) : undefined);
 
 const INITIAL_DRAFT: MatePostDraft = {
   category: 'MEAL',
@@ -96,17 +98,19 @@ export function MateComposeOverlay({ open, submitting = false, onClose, onSubmit
         onClick={cancel}
       />
       <div
+        ref={refract}
         role="dialog"
         aria-modal="true"
         aria-labelledby="mate-compose-title"
+        // 유리는 움직이는 상자에 직접 준다. 안쪽 상자에 주면 열림 움직임 때문에 뒤 화면이 흐려지지 않는다.
         className={[
-          'absolute inset-x-2 bottom-[calc(12px+var(--safe-area-bottom))] top-[calc(8px+var(--safe-area-top))] mx-auto flex max-w-[464px] items-center',
+          'absolute inset-x-2 bottom-[calc(12px+var(--safe-area-bottom))] top-[calc(8px+var(--safe-area-top))] mx-auto flex max-w-[464px] items-center overflow-hidden rounded-sheet glass-panel',
           'motion-reduce:animate-none',
           closing ? 'animate-irum-rise-out' : 'animate-irum-rise-in',
         ].join(' ')}
         onAnimationEnd={onAnimationEnd}
       >
-        <div className="flex h-full w-full flex-col overflow-hidden rounded-[32px] bg-glass-sheet shadow-lg [backdrop-filter:var(--glass-filter)]">
+        <div className="flex h-full w-full flex-col">
           {/* 제목을 가운데 두려고 닫기 버튼과 같은 폭(44px)의 빈칸을 왼쪽에 둔다. */}
           <header className="grid h-[52px] shrink-0 grid-cols-[44px_1fr_44px] items-center px-1.5 pt-1">
             <span aria-hidden="true" />
@@ -198,7 +202,7 @@ export function MateComposeOverlay({ open, submitting = false, onClose, onSubmit
 
           <fieldset>
             <legend className="mb-2 text-body-sm font-semibold text-fg-body">추가로 모집할 인원</legend>
-            <div className="flex items-center justify-between rounded-control bg-glass-input p-2 ring-1 ring-inset ring-border-subtle">
+            <div className="flex items-center justify-between rounded-control bg-glass-input p-2 ring-1 ring-inset ring-glass-edge">
               <button
                 type="button"
                 className="size-11 rounded-pill bg-surface-card text-title-2 text-fg-body shadow-xs disabled:opacity-40"
