@@ -41,8 +41,10 @@ async function blockJiaFromRoom() {
   return { ...view, prompt: await screen.findByRole('alertdialog', { name: '지아 님을 차단했어요' }) };
 }
 
-function longPress(element: HTMLElement) {
-  fireEvent.pointerDown(element, { button: 0, clientX: 10, clientY: 10 });
+// 메시지 메뉴를 연다. 꾹 누르기(450ms 타이머)는 report.test가 확인하므로, 여기서는 바로 열리는 메뉴 키(contextmenu)로 연다.
+// 타이머를 기다리면 느린 CI에서 findByRole 기본 대기(1초)를 넘을 수 있다.
+function openMessageMenu(element: HTMLElement) {
+  fireEvent.contextMenu(element);
 }
 
 describe('차단', () => {
@@ -65,7 +67,7 @@ describe('차단', () => {
     await user.click(row);
     expect(await screen.findByText('차단한 사용자와는 대화할 수 없어요')).toBeInTheDocument();
     expect(screen.queryByLabelText('메시지')).not.toBeInTheDocument();
-    longPress(await screen.findByText('저도 11시면 불 꺼요 :)'));
+    openMessageMenu(await screen.findByText('저도 11시면 불 꺼요 :)'));
     expect(within(await screen.findByRole('menu')).getAllByRole('menuitem')).toHaveLength(1);
     await user.keyboard('{Escape}');
 
@@ -84,7 +86,7 @@ describe('차단', () => {
   it('단체방에서는 메시지를 꾹 눌러 차단하고, 방에 머물며 그 사람의 메시지를 접는다', async () => {
     const { user, router } = await openRoomFromList(/^매이트 채팅 오늘 저녁 학식/);
     expect(screen.queryByRole('button', { name: '더보기' })).not.toBeInTheDocument();
-    longPress(await screen.findByText('6시에 로비에서 봬요!'));
+    openMessageMenu(await screen.findByText('6시에 로비에서 봬요!'));
     await user.click(await screen.findByRole('menuitem', { name: '차단하기' }));
     await user.click(within(await screen.findByRole('dialog', { name: '이 사용자를 차단할까요?' })).getByRole('button', { name: '차단하기' }));
 
