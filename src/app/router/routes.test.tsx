@@ -41,8 +41,8 @@ const admin: SessionScenario = { session: 'admin' };
 // 관리자 화면 12개: [경로, 제목 패턴]. 상세는 목록 아래 중첩 화면이라 목록 제목과 함께 보인다.
 const adminScreens: Array<[string, RegExp]> = [
   [paths.admin.home, /^AD-01 관리자 홈$/],
-  [paths.admin.users, /^AD-02 /],
-  [paths.admin.user('12'), /^AD-03 /],
+  [paths.admin.users, /^가입 사용자$/],
+  [paths.admin.user('msw-member-12'), /^테스트12$/],
   [paths.admin.certifications, /^AD-04 기숙사 인증 관리$/],
   [paths.admin.certification('c-1'), /^AD-04 기숙사 인증 상세$/],
   [paths.admin.monitoring, /^AD-05 /],
@@ -77,9 +77,9 @@ describe('라우트 골격 (앱)', () => {
 
   it('상세 화면은 목록 아래에 함께 그린다', async () => {
     setSessionScenario(admin);
-    renderWithProviders({ route: paths.admin.user('12') });
-    expect(await screen.findByRole('heading', { name: /^AD-03 / })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /^AD-02 / })).toBeInTheDocument();
+    renderWithProviders({ route: paths.admin.user('msw-member-12') });
+    expect(await screen.findByRole('heading', { name: /^테스트12$/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^가입 사용자$/ })).toBeInTheDocument();
   });
 
   it('관리자 홈 허브의 메뉴를 누르면 그 화면으로 간다', async () => {
@@ -95,7 +95,7 @@ describe('라우트 골격 (앱)', () => {
   it('관리자 화면에는 하단 탭이 없다', async () => {
     setSessionScenario(admin);
     renderWithProviders({ route: paths.admin.users });
-    await screen.findByRole('heading', { name: /^AD-02 / });
+    await screen.findByRole('heading', { name: /^가입 사용자$/ });
     expect(screen.queryByRole('navigation', { name: '하단 탭' })).not.toBeInTheDocument();
   });
 
