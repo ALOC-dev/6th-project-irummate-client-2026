@@ -46,6 +46,11 @@ export function resetMswAdminOperations(): void {
   hiddenRecruitmentIds = new Set();
 }
 
+// FAQ 목록을 바꾼다. 빈 목록에서 기본 FAQ 넣기를 시험할 때 쓴다.
+export function setMswAdminFaqs(next: MswAdminFaq[]): void {
+  faqs = next;
+}
+
 // 관리자가 숨긴 모집글 ID
 export function getMswHiddenRecruitmentIds(): ReadonlySet<string> {
   return hiddenRecruitmentIds;
