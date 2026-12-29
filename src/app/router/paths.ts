@@ -31,8 +31,22 @@ export const paths = {
   survey: '/my/survey',
   policy: (policyKey: PolicyKey) => `/my/policies/${policyKey}`,
   notificationSettings: '/my/notifications',
+  // 관리자 화면(AD-01~10). 이름은 서버 관리자 API 경로에 맞춘다.
+  // 사용자·인증·신고 상세는 목록 아래 중첩 화면이다(넓은 화면은 목록 옆 패널, 좁은 화면은 전체 화면).
   admin: {
     home: '/admin',
+    users: '/admin/users',
+    user: (userId: string) => `/admin/users/${encodeURIComponent(userId)}`,
+    certifications: '/admin/certifications',
+    certification: (certificationId: string) => `/admin/certifications/${encodeURIComponent(certificationId)}`,
+    monitoring: '/admin/monitoring',
+    reports: '/admin/reports',
+    report: (reportId: string) => `/admin/reports/${encodeURIComponent(reportId)}`,
+    matchingConfig: '/admin/matching-config',
+    dormitorySchedules: '/admin/dormitory-schedules',
+    faqs: '/admin/faqs',
+    // 공지 알림 발송. 사용자 알림 목록(/notifications)과 헷갈리지 않게 이름을 다르게 둔다.
+    announcement: '/admin/announcement',
   },
 } as const;
 
@@ -44,6 +58,9 @@ export const routePatterns = {
   matchResult: '/match/mates/:mateId/result',
   chatRoom: '/chats/:roomId',
   policy: '/my/policies/:policyKey',
+  adminUser: '/admin/users/:userId',
+  adminCertification: '/admin/certifications/:certificationId',
+  adminReport: '/admin/reports/:reportId',
 } as const;
 
 // 하단 탭 4개의 루트. 뒤로가기 처리(앱 종료 확인)에 쓴다.
