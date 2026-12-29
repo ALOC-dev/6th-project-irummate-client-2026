@@ -48,7 +48,7 @@ const adminScreens: Array<[string, RegExp]> = [
   [paths.admin.monitoring, /^AD-05 /],
   [paths.admin.reports, /^AD-06 신고 관리$/],
   [paths.admin.report('5'), /^AD-06 신고 상세$/],
-  [paths.admin.matchingConfig, /^AD-07 /],
+  [paths.admin.matchingConfig, /^매칭 일정$/],
   [paths.admin.dormitorySchedules, /^AD-08 /],
   [paths.admin.faqs, /^AD-09 /],
   [paths.admin.announcement, /^AD-10 /],
