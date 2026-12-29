@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import { MSW_ADMIN_CERTIFICATION_IDS } from '@test/msw/fixtures/admin';
 import { setSessionScenario, type SessionScenario } from '@test/msw/scenarios/session';
 import { renderWithProviders } from '@test/renderWithProviders';
 import { screenHeading } from '@test/screenHeading';
@@ -43,8 +44,8 @@ const adminScreens: Array<[string, RegExp]> = [
   [paths.admin.home, /^AD-01 관리자 홈$/],
   [paths.admin.users, /^가입 사용자$/],
   [paths.admin.user('msw-member-12'), /^테스트12$/],
-  [paths.admin.certifications, /^AD-04 기숙사 인증 관리$/],
-  [paths.admin.certification('c-1'), /^AD-04 기숙사 인증 상세$/],
+  [paths.admin.certifications, /^기숙사 인증$/],
+  [paths.admin.certification(MSW_ADMIN_CERTIFICATION_IDS.pending), /^테스트10$/],
   [paths.admin.monitoring, /^AD-05 /],
   [paths.admin.reports, /^AD-06 신고 관리$/],
   [paths.admin.report('5'), /^AD-06 신고 상세$/],
@@ -141,8 +142,8 @@ describe('라우트 골격 (관리자 웹)', () => {
 
   it('관리자 하위 화면도 등록되어 있다', async () => {
     setSessionScenario(admin);
-    renderWithProviders({ route: paths.admin.certification('c-1'), target: 'admin-web' });
-    expect(await screen.findByRole('heading', { name: /^AD-04 기숙사 인증 상세$/ })).toBeInTheDocument();
+    renderWithProviders({ route: paths.admin.certification(MSW_ADMIN_CERTIFICATION_IDS.pending), target: 'admin-web' });
+    expect(await screen.findByRole('heading', { name: /^테스트10$/ })).toBeInTheDocument();
   });
 
   it('사용자 화면은 등록되지 않아 로그인으로 간다', async () => {
