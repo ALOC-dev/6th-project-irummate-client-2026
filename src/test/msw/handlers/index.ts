@@ -1,4 +1,6 @@
 import { adminHandlers } from './admin';
+import { adminOperationsHandlers } from './adminOperations';
+import { adminScheduleHandlers } from './adminSchedules';
 import { authHandlers } from './auth';
 import { chatHandlers } from './chat';
 import { dormHandlers } from './dorm';
@@ -18,6 +20,8 @@ export const handlers = [
   ...verificationHandlers,
   ...roommateHandlers,
   ...adminHandlers,
+  ...adminOperationsHandlers,
+  ...adminScheduleHandlers,
   ...dormHandlers,
   ...matePostHandlers,
   ...chatHandlers,
