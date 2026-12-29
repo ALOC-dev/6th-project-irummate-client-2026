@@ -11,6 +11,9 @@ describe('paths', () => {
     [paths.chatRoom('r 1'), '/chats/r%201'],
     [paths.policy('privacy'), '/my/policies/privacy'],
     [paths.policy('operation'), '/my/policies/operation'],
+    [paths.admin.user('12'), '/admin/users/12'],
+    [paths.admin.certification('a b'), '/admin/certifications/a%20b'],
+    [paths.admin.report('5'), '/admin/reports/5'],
   ])('%s', (actual, expected) => {
     expect(actual).toBe(expected);
   });
@@ -21,6 +24,9 @@ describe('paths', () => {
     [routePatterns.matchResult, paths.matchResult('7'), { mateId: '7' }],
     [routePatterns.chatRoom, paths.chatRoom('3'), { roomId: '3' }],
     [routePatterns.policy, paths.policy('tos'), { policyKey: 'tos' }],
+    [routePatterns.adminUser, paths.admin.user('12'), { userId: '12' }],
+    [routePatterns.adminCertification, paths.admin.certification('c-1'), { certificationId: 'c-1' }],
+    [routePatterns.adminReport, paths.admin.report('5'), { reportId: '5' }],
   ])('%s 패턴은 %s 주소와 맞는다', (pattern, url, params) => {
     expect(matchPath(pattern, url)?.params).toEqual(params);
   });

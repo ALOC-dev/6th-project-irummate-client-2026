@@ -1,12 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http } from 'msw';
 import { describe, expect, it } from 'vitest';
 
-import { serverUserBase } from '@test/msw/fixtures/session';
-import { ok } from '@test/msw/handlers/envelope';
 import { setSessionScenario, type SessionScenario } from '@test/msw/scenarios/session';
-import { server } from '@test/msw/server';
 import { renderWithProviders } from '@test/renderWithProviders';
 import { screenHeading } from '@test/screenHeading';
 
@@ -40,14 +36,23 @@ const screens: Array<[string, SessionScenario, string]> = [
   [paths.notificationSettings, certified, 'MY-05'],
 ];
 
-// 서버 인증 상태 응답 모양의 관리자. 관리자 시나리오는 나중에 scenarios/session.ts에 더한다.
-function useAdminSession() {
-  server.use(
-    http.get('*/api/auth/status', () =>
-      ok({ authenticated: true, user: { ...serverUserBase, id: 'msw-admin-1', nickname: '관리자', role: 'ADMIN' } }),
-    ),
-  );
-}
+const admin: SessionScenario = { session: 'admin' };
+
+// 관리자 화면 12개: [경로, 제목 패턴]. 상세는 목록 아래 중첩 화면이라 목록 제목과 함께 보인다.
+const adminScreens: Array<[string, RegExp]> = [
+  [paths.admin.home, /^AD-01 관리자 홈$/],
+  [paths.admin.users, /^AD-02 /],
+  [paths.admin.user('12'), /^AD-03 /],
+  [paths.admin.certifications, /^AD-04 기숙사 인증 관리$/],
+  [paths.admin.certification('c-1'), /^AD-04 기숙사 인증 상세$/],
+  [paths.admin.monitoring, /^AD-05 /],
+  [paths.admin.reports, /^AD-06 신고 관리$/],
+  [paths.admin.report('5'), /^AD-06 신고 상세$/],
+  [paths.admin.matchingConfig, /^AD-07 /],
+  [paths.admin.dormitorySchedules, /^AD-08 /],
+  [paths.admin.faqs, /^AD-09 /],
+  [paths.admin.announcement, /^AD-10 /],
+];
 
 describe('라우트 골격 (앱)', () => {
   it.each(screens)('%s → %s', async (route, scenario, screenId) => {
@@ -64,10 +69,41 @@ describe('라우트 골격 (앱)', () => {
     expect(router.state.location.pathname).toBe(paths.login);
   });
 
-  it('관리자 홈 → AD-01', async () => {
-    useAdminSession();
-    renderWithProviders({ route: paths.admin.home });
-    expect(await screen.findByRole('heading', { name: /^AD-01 / })).toBeInTheDocument();
+  it.each(adminScreens)('관리자 %s → %s', async (route, heading) => {
+    setSessionScenario(admin);
+    renderWithProviders({ route });
+    expect(await screen.findByRole('heading', { name: heading }, { timeout: 3000 })).toBeInTheDocument();
+  });
+
+  it('상세 화면은 목록 아래에 함께 그린다', async () => {
+    setSessionScenario(admin);
+    renderWithProviders({ route: paths.admin.user('12') });
+    expect(await screen.findByRole('heading', { name: /^AD-03 / })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^AD-02 / })).toBeInTheDocument();
+  });
+
+  it('관리자 홈 허브의 메뉴를 누르면 그 화면으로 간다', async () => {
+    const user = userEvent.setup();
+    setSessionScenario(admin);
+    const { router } = renderWithProviders({ route: paths.admin.home });
+    const hub = await screen.findByRole('navigation', { name: '관리자 메뉴' });
+    await user.click(within(hub).getByRole('button', { name: '공지 발송' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(paths.admin.announcement));
+    expect(await screen.findByRole('heading', { name: /^AD-10 / })).toBeInTheDocument();
+  });
+
+  it('관리자 화면에는 하단 탭이 없다', async () => {
+    setSessionScenario(admin);
+    renderWithProviders({ route: paths.admin.users });
+    await screen.findByRole('heading', { name: /^AD-02 / });
+    expect(screen.queryByRole('navigation', { name: '하단 탭' })).not.toBeInTheDocument();
+  });
+
+  it('인증 완료 사용자가 관리자 하위 화면을 열면 홈으로 간다', async () => {
+    setSessionScenario(certified);
+    const { router } = renderWithProviders({ route: paths.admin.certification('c-1') });
+    expect(await screen.findByRole('heading', { name: screenHeading('HM-01') })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(paths.home);
   });
 
   it('하단 탭은 탭 화면에서만 보인다', async () => {
@@ -97,10 +133,16 @@ describe('라우트 골격 (앱)', () => {
 
 describe('라우트 골격 (관리자 웹)', () => {
   it('관리자 화면은 열린다', async () => {
-    useAdminSession();
+    setSessionScenario(admin);
     const { router } = renderWithProviders({ route: paths.entry, target: 'admin-web' });
     expect(await screen.findByRole('heading', { name: /^AD-01 / })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(paths.admin.home);
+  });
+
+  it('관리자 하위 화면도 등록되어 있다', async () => {
+    setSessionScenario(admin);
+    renderWithProviders({ route: paths.admin.certification('c-1'), target: 'admin-web' });
+    expect(await screen.findByRole('heading', { name: /^AD-04 기숙사 인증 상세$/ })).toBeInTheDocument();
   });
 
   it('사용자 화면은 등록되지 않아 로그인으로 간다', async () => {

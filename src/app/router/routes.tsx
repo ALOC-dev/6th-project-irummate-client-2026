@@ -23,7 +23,23 @@ const page = (load: () => Promise<{ default: ComponentType }>) => async () => ({
 
 // 관리자 페이지는 AdminGate가 통과시킨 뒤에만 내려받도록 React.lazy로 그린다.
 // 라우트 lazy는 가드가 막기 전에 모듈을 받기 때문이다(docs/adr/0001).
+// 화면 틀(AdminLayout)도 관리자 메뉴를 담고 있어 같은 방식으로 불러온다.
+const AdminLayout = lazy(() => import('../layouts/AdminLayout'));
 const AdminHomePage = lazy(() => import('@pages/admin/AdminHomePage'));
+const AdminUsersPage = lazy(() => import('@pages/admin/AdminUsersPage'));
+const AdminUserDetailPage = lazy(() => import('@pages/admin/AdminUserDetailPage'));
+const AdminCertificationsPage = lazy(() => import('@pages/admin/AdminCertificationsPage'));
+const AdminCertificationDetailPage = lazy(() => import('@pages/admin/AdminCertificationDetailPage'));
+const AdminMonitoringPage = lazy(() => import('@pages/admin/AdminMonitoringPage'));
+const AdminReportsPage = lazy(() => import('@pages/admin/AdminReportsPage'));
+const AdminReportDetailPage = lazy(() => import('@pages/admin/AdminReportDetailPage'));
+const AdminMatchingConfigPage = lazy(() => import('@pages/admin/AdminMatchingConfigPage'));
+const AdminDormitorySchedulesPage = lazy(() => import('@pages/admin/AdminDormitorySchedulesPage'));
+const AdminFaqsPage = lazy(() => import('@pages/admin/AdminFaqsPage'));
+const AdminAnnouncementPage = lazy(() => import('@pages/admin/AdminAnnouncementPage'));
+
+// 지연 로딩한 관리자 화면을 Suspense로 감싼다. 목록 안의 상세(Outlet)도 각자 감싸서 상세를 받는 동안 목록이 사라지지 않는다.
+const adminElement = (Page: ComponentType) => <Suspense fallback={null}><Page /></Suspense>;
 
 const publicRoutes: RouteObject[] = [
   {
@@ -40,8 +56,31 @@ const adminRoute: RouteObject = {
   children: [{
     element: <AdminGate />,
     children: [{
-      path: paths.admin.home,
-      element: <Suspense fallback={null}><AdminHomePage /></Suspense>,
+      element: adminElement(AdminLayout),
+      children: [
+        { path: paths.admin.home, element: adminElement(AdminHomePage) },
+        // 사용자·인증·신고 상세는 목록 아래 중첩 화면이다(넓은 화면은 목록 옆 패널).
+        {
+          path: paths.admin.users,
+          element: adminElement(AdminUsersPage),
+          children: [{ path: routePatterns.adminUser, element: adminElement(AdminUserDetailPage) }],
+        },
+        {
+          path: paths.admin.certifications,
+          element: adminElement(AdminCertificationsPage),
+          children: [{ path: routePatterns.adminCertification, element: adminElement(AdminCertificationDetailPage) }],
+        },
+        {
+          path: paths.admin.reports,
+          element: adminElement(AdminReportsPage),
+          children: [{ path: routePatterns.adminReport, element: adminElement(AdminReportDetailPage) }],
+        },
+        { path: paths.admin.monitoring, element: adminElement(AdminMonitoringPage) },
+        { path: paths.admin.matchingConfig, element: adminElement(AdminMatchingConfigPage) },
+        { path: paths.admin.dormitorySchedules, element: adminElement(AdminDormitorySchedulesPage) },
+        { path: paths.admin.faqs, element: adminElement(AdminFaqsPage) },
+        { path: paths.admin.announcement, element: adminElement(AdminAnnouncementPage) },
+      ],
     }],
   }],
 };

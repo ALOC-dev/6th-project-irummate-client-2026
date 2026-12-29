@@ -21,9 +21,13 @@ function isExitScreen(pathname: string): boolean {
     pathname === paths.login ||
     pathname === paths.kakaoCallback ||
     pathname.startsWith('/onboarding/') ||
-    pathname === paths.admin.home ||
-    pathname.startsWith(`${paths.admin.home}/`)
+    pathname === paths.admin.home
   );
+}
+
+// 관리자 하위 화면(/admin/users 등). 앞 화면 기록이 없으면 관리자 홈으로 간다.
+function isAdminSubScreen(pathname: string): boolean {
+  return pathname.startsWith(`${paths.admin.home}/`);
 }
 
 export function backActionFor({ pathname, search, canGoBack }: BackContext): BackAction {
@@ -32,6 +36,8 @@ export function backActionFor({ pathname, search, canGoBack }: BackContext): Bac
   // 알림 등으로 시트가 열린 채 앱이 시작된 경우: 시트만 닫는다.
   if (search && (tabRoots as readonly string[]).includes(pathname)) return { type: 'navigate', to: pathname };
   if (isExitScreen(pathname)) return { type: 'exit-prompt' };
+  // 관리자 하위 화면: 관리자 홈으로(관리자는 사용자 홈에 들어갈 수 없다)
+  if (isAdminSubScreen(pathname)) return { type: 'navigate', to: paths.admin.home };
   // 다른 탭 루트, 딥링크로 바로 연 하위 화면: 홈으로
   return { type: 'navigate', to: paths.home };
 }
