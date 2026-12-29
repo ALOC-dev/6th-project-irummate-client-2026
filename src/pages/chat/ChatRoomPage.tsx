@@ -95,7 +95,7 @@ export default function ChatRoomPage() {
           onBlock: (room) => {
             if (!room.partnerId) return;
             setPartnerId(room.partnerId);
-            openBlock({ userId: room.partnerId, name: room.name });
+            openBlock({ userId: room.partnerId, name: room.name }, { sourceType: 'MATCHING_PROFILE', sourceId: room.partnerId });
           },
           onHide: (room) => {
             if (!room.partnerId) return;
@@ -106,7 +106,10 @@ export default function ChatRoomPage() {
         onBlockSender={(message, room) => {
           if (!message.senderId) return;
           setPartnerId(room.partnerId ?? null);
-          openBlock({ userId: message.senderId, name: message.from ?? (room.group ? undefined : room.name) });
+          openBlock(
+            { userId: message.senderId, name: message.from ?? (room.group ? undefined : room.name) },
+            { sourceType: 'CHAT_MESSAGE', sourceId: message.id },
+          );
         }}
         onReportMessage={(message, room) => {
           if (!message.senderId) return;

@@ -87,7 +87,7 @@ export default function MateProfilePage() {
           // v1.6: 좋아요하면 프로필을 결과 화면으로 바꾼다(뒤로가면 매칭 탭).
           onLiked={() => void navigate(paths.matchResult(mateId), { replace: true, state: originState })}
           onRejected={leave}
-          onBlock={(name) => openBlock({ userId: mateId, name })}
+          onBlock={(name) => openBlock({ userId: mateId, name }, { sourceType: 'MATCHING_PROFILE', sourceId: mateId })}
           onReport={(name) => openReport({ userId: mateId, sourceType: 'MATCHING_PROFILE', sourceId: mateId, preview: name })}
         />
         <ReportDialog

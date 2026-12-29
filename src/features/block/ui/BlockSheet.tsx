@@ -10,10 +10,12 @@ interface BlockSheetProps {
   target: BlockTarget | null;
   onClose: () => void;
   onBlocked: (target: BlockTarget) => void;
+  /** 차단한 뒤 운영팀에 알릴 신고. 결과를 기다리지 않고, 실패해도 차단은 그대로다. */
+  onReport?: ((target: BlockTarget) => Promise<unknown>) | undefined;
 }
 
 /** 차단 확인 시트. 채팅방 더보기·메시지 메뉴·매칭 프로필이 함께 쓴다. */
-export function BlockSheet({ open, target, onClose, onBlocked }: BlockSheetProps) {
+export function BlockSheet({ open, target, onClose, onBlocked, onReport }: BlockSheetProps) {
   const block = useBlockUser();
   const title = target?.name ? `${target.name} 님을 차단할까요?` : '이 사용자를 차단할까요?';
   const close = () => {
@@ -22,7 +24,12 @@ export function BlockSheet({ open, target, onClose, onBlocked }: BlockSheetProps
   };
   const submit = () => {
     if (!target || block.isPending) return;
-    block.mutate(target.userId, { onSuccess: () => onBlocked(target) });
+    block.mutate(target.userId, {
+      onSuccess: () => {
+        void onReport?.(target).catch(() => undefined);
+        onBlocked(target);
+      },
+    });
   };
   const error = block.isError
     ? isAppError(block.error) ? block.error.message : '차단하지 못했어요. 잠시 후 다시 시도해 주세요.'
