@@ -3,7 +3,7 @@ import { useParams } from 'react-router';
 import { paths } from '@app/router/paths';
 import { getServiceAccess, useSession } from '@features/auth';
 import { ChatRoomView, type ChatRoomSummary } from '@features/chat';
-import { ReportDialog } from '@features/report';
+import { ReportDialog, ReportHint, useReportHint } from '@features/report';
 import { FinalConfirmPanel } from '@features/roommate';
 
 import { CertificationNotice } from '../CertificationNotice';
@@ -32,6 +32,7 @@ export default function ChatRoomPage() {
   const { user } = useSession();
   const access = getServiceAccess(user?.stage, 'matchChat');
   const { openReport, dialogProps } = useReportOverlay();
+  const hint = useReportHint('chat', user?.id ?? null);
 
   // 매칭 채팅방만 기숙사 인증을 마친 사용자가 쓴다. 매이트 방과 이룸봇은 그대로 연다(ADR 0004 결정 5).
   const renderLocked = (room: ChatRoomSummary) =>
@@ -46,6 +47,9 @@ export default function ChatRoomPage() {
         myUserId={user?.id ?? null}
         renderBanner={renderConfirmBanner}
         renderLocked={renderLocked}
+        reportHint={hint.visible ? <ReportHint place="chat" {...hint.hintProps} /> : null}
+        reportDemo={hint.demo}
+        onReportMenuClosed={hint.close}
         onReportMessage={(message) => {
           if (!message.senderId) return;
           openReport({ userId: message.senderId, sourceType: 'CHAT_MESSAGE', sourceId: message.id, preview: message.text });

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useCallback, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
@@ -39,9 +39,24 @@ interface ChatRoomViewProps {
   renderLocked?: (room: ChatRoomSummary) => ReactNode;
   /** 상대 메시지를 꾹 눌러 신고하기를 골랐을 때. 넘기지 않으면 메뉴가 뜨지 않는다. */
   onReportMessage?: (message: ChatMessage) => void;
+  /** 가장 최근의 상대 메시지 아래에 둘 신고 안내. 다른 feature 컴포넌트라 페이지가 넘긴다. */
+  reportHint?: ReactNode;
+  /** 그 말풍선이 눌리는 모습을 보여 줄지 */
+  reportDemo?: boolean;
+  /** 꾹 눌러 연 메뉴가 닫혔을 때 */
+  onReportMenuClosed?: () => void;
 }
 
-export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner, renderLocked, onReportMessage }: ChatRoomViewProps) {
+export function ChatRoomView({
+  today = new Date(),
+  myUserId = null,
+  renderBanner,
+  renderLocked,
+  onReportMessage,
+  reportHint,
+  reportDemo = false,
+  onReportMenuClosed,
+}: ChatRoomViewProps) {
   const { roomId = '' } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -76,7 +91,16 @@ export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner
   const [toast, setToast] = useState('');
   const [pressed, setPressed] = useState<(PressedMessage & { message: ChatMessage }) | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const closeMenu = useCallback(() => {
+    setMenuOpen(false);
+    onReportMenuClosed?.();
+  }, [onReportMenuClosed]);
+  // 안내는 처음 붙은 메시지에 그대로 둔다. 새 메시지가 와도 옮겨 다니지 않는다.
+  const [hintMessageId, setHintMessageId] = useState<string | null>(null);
+  if (hintMessageId === null && reportHint && !isBot) {
+    const latest = messages.findLast((message) => message.sender !== 'me' && message.senderId);
+    if (latest) setHintMessageId(latest.id);
+  }
 
   if (!isBot && rooms.isPending) {
     return (
@@ -215,23 +239,27 @@ export function ChatRoomView({ today = new Date(), myUserId = null, renderBanner
           }
 
           return (
-            <div key={message.id} className={['flex items-start gap-2', gap].join(' ')}>
-              {/* 서버 메시지에는 보낸 사람 이름이 없다. 단체방에서 이름을 모르면 방 이름 대신 '참여자'로 두고 이름 줄은 숨긴다. */}
-              {firstOfRun ? <Avatar name={message.from ?? (room.group ? '참여자' : room.name)} seed={message.fromId ?? room.peerId} size={32} decorative={showNames} /> : <span className="w-8 shrink-0" />}
-              <div className="flex max-w-[72%] flex-col gap-1">
-                {showNames && firstOfRun && (message.from || !room.group) ? <span className="text-caption font-semibold text-fg-muted">{message.from ?? room.name}</span> : null}
-                <div className="flex items-end gap-1.5">
-                  <OtherMessageBubble
-                    message={message}
-                    onLongPress={!isBot && onReportMessage && message.senderId ? (target, rect) => {
-                      setPressed({ message: target, text: target.text, rect });
-                      setMenuOpen(true);
-                    } : undefined}
-                  />
-                  <span className="shrink-0 text-[10px] text-fg-subtle">{message.sentAt}</span>
+            <Fragment key={message.id}>
+              <div className={['flex items-start gap-2', gap].join(' ')}>
+                {/* 서버 메시지에는 보낸 사람 이름이 없다. 단체방에서 이름을 모르면 방 이름 대신 '참여자'로 두고 이름 줄은 숨긴다. */}
+                {firstOfRun ? <Avatar name={message.from ?? (room.group ? '참여자' : room.name)} seed={message.fromId ?? room.peerId} size={32} decorative={showNames} /> : <span className="w-8 shrink-0" />}
+                <div className="flex max-w-[72%] flex-col gap-1">
+                  {showNames && firstOfRun && (message.from || !room.group) ? <span className="text-caption font-semibold text-fg-muted">{message.from ?? room.name}</span> : null}
+                  <div className="flex items-end gap-1.5">
+                    <OtherMessageBubble
+                      message={message}
+                      demo={reportDemo && message.id === hintMessageId}
+                      onLongPress={!isBot && onReportMessage && message.senderId ? (target, rect) => {
+                        setPressed({ message: target, text: target.text, rect });
+                        setMenuOpen(true);
+                      } : undefined}
+                    />
+                    <span className="shrink-0 text-[10px] text-fg-subtle">{message.sentAt}</span>
+                  </div>
                 </div>
               </div>
-            </div>
+              {message.id === hintMessageId ? reportHint : null}
+            </Fragment>
           );
         })}
       </div>

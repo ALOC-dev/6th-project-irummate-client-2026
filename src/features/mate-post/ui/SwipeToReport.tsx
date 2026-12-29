@@ -12,16 +12,22 @@ interface SwipeToReportProps {
   /** 스크린리더용 이름 */
   label: string;
   onReport: () => void;
+  /** 처음 온 사람에게 살짝 밀렸다 돌아오는 모습을 보여 준다. 카드를 만지면 멈춘다. */
+  demo?: boolean;
+  /** 직접 밀어서(또는 키보드로) 신고 버튼을 열었을 때 */
+  onOpened?: (() => void) | undefined;
   children: ReactNode;
 }
 
 /** 카드를 왼쪽으로 밀면 오른쪽에 신고 버튼이 나온다. 키보드로는 신고 버튼에 초점이 가면 열린다. */
-export function SwipeToReport({ label, onReport, children }: SwipeToReportProps) {
+export function SwipeToReport({ label, onReport, demo = false, onOpened, children }: SwipeToReportProps) {
   const root = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number; from: number } | null>(null);
   const swiped = useRef(false);
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [touched, setTouched] = useState(false);
+  const demoing = demo && !touched;
   const opened = offset > 0 && !dragging;
 
   useEffect(() => {
@@ -35,6 +41,7 @@ export function SwipeToReport({ label, onReport, children }: SwipeToReportProps)
 
   const onPointerDown = (event: PointerEvent) => {
     swiped.current = false;
+    setTouched(true);
     if (event.button !== 0) return;
     start.current = { x: event.clientX, y: event.clientY, from: offset };
   };
@@ -66,7 +73,9 @@ export function SwipeToReport({ label, onReport, children }: SwipeToReportProps)
     setDragging(false);
     // 열 때는 1/3만 밀어도 열리고, 닫을 때는 1/3만 되밀어도 닫힌다.
     const threshold = from.from > 0 ? OPEN_OFFSET * (2 / 3) : OPEN_OFFSET / 3;
-    setOffset(offset > threshold ? OPEN_OFFSET : 0);
+    const opening = offset > threshold;
+    setOffset(opening ? OPEN_OFFSET : 0);
+    if (opening) onOpened?.();
   };
 
   // 밀고 난 손을 뗄 때와, 열린 카드를 누를 때는 상세가 열리지 않게 막는다.
@@ -83,7 +92,7 @@ export function SwipeToReport({ label, onReport, children }: SwipeToReportProps)
   return (
     <div ref={root} className="relative">
       <div
-        className={['touch-pan-y select-none transition-transform', dragging ? 'transition-none' : motion].join(' ')}
+        className={['touch-pan-y select-none transition-transform', dragging ? 'transition-none' : motion, demoing ? 'animate-irum-swipe-demo motion-reduce:animate-none' : ''].join(' ')}
         style={offset ? { transform: `translateX(${-offset}px)` } : undefined}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -102,9 +111,14 @@ export function SwipeToReport({ label, onReport, children }: SwipeToReportProps)
           'absolute inset-y-0 right-0 flex items-center justify-center overflow-hidden rounded-card bg-danger text-fg-on-brand transition-[width]',
           'active:bg-danger-pressed focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]',
           dragging ? 'transition-none' : motion,
+          demoing ? 'animate-irum-swipe-demo-action motion-reduce:animate-none' : '',
         ].join(' ')}
         style={{ width: Math.max(0, offset - GAP) }}
-        onFocus={() => setOffset(OPEN_OFFSET)}
+        onFocus={() => {
+          setTouched(true);
+          setOffset(OPEN_OFFSET);
+          onOpened?.();
+        }}
         onBlur={() => setOffset(0)}
         onClick={() => {
           setOffset(0);

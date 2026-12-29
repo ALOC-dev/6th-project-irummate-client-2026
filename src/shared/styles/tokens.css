@@ -99,6 +99,8 @@
   --color-primary-strong: var(--color-blue-600);
   --color-primary-soft: rgb(0 97 254 / 9%);
   --color-primary-soft-hover: rgb(0 97 254 / 15%);
+  /* 겹쳐도 진해지지 않는 옅은 주 색(꼬리가 있는 안내 말풍선) */
+  --color-primary-tint: color-mix(in srgb, var(--color-primary) 11%, var(--color-white));
 
   --color-fg-strong: var(--color-ink-900);
   --color-fg-body: var(--color-ink-700);
@@ -221,6 +223,44 @@
   --animate-irum-hop: irum-hop 450ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
   --animate-irum-hop-again: irum-hop-again 450ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
 
+  /* 신고 방법 안내의 시연. 0.7초 뒤 두 번: 360ms 움직임, 700ms 멈춤, 360ms 돌아옴 */
+  --animate-irum-swipe-demo: irum-swipe-demo 1420ms 700ms 2 backwards;
+  --animate-irum-swipe-demo-action: irum-swipe-demo-action 1420ms 700ms 2 backwards;
+  --animate-irum-press-demo: irum-press-demo 1420ms 700ms 2 backwards;
+  --animate-irum-art-card: irum-art-card 1420ms 700ms 2 backwards;
+  --animate-irum-art-action: irum-art-action 1420ms 700ms 2 backwards;
+  --animate-irum-art-finger: irum-art-finger 1420ms 700ms 2 backwards;
+  --animate-irum-art-ripple: irum-art-ripple 1420ms 700ms 2 backwards;
+
+  @keyframes irum-swipe-demo {
+    0%, 100% { transform: translateX(0); animation-timing-function: var(--ease-irum-out); }
+    25%, 75% { transform: translateX(-62px); animation-timing-function: var(--ease-irum-out); }
+  }
+  @keyframes irum-swipe-demo-action {
+    0%, 100% { width: 0; animation-timing-function: var(--ease-irum-out); }
+    25%, 75% { width: 52px; animation-timing-function: var(--ease-irum-out); }
+  }
+  @keyframes irum-press-demo {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgb(0 97 254 / 0%); }
+    25% { transform: scale(0.97); box-shadow: 0 0 0 0 rgb(0 97 254 / 0%); animation-timing-function: var(--ease-irum-out); }
+    50%, 75% { transform: scale(0.97); box-shadow: 0 0 0 4px rgb(0 97 254 / 26%); }
+  }
+  @keyframes irum-art-card {
+    0%, 100% { right: 0; animation-timing-function: var(--ease-irum-out); }
+    25%, 75% { right: 15px; animation-timing-function: var(--ease-irum-out); }
+  }
+  @keyframes irum-art-action {
+    0%, 100% { width: 0; animation-timing-function: var(--ease-irum-out); }
+    25%, 75% { width: 12px; animation-timing-function: var(--ease-irum-out); }
+  }
+  @keyframes irum-art-finger {
+    0%, 100% { transform: translateY(-4px); }
+    25%, 75% { transform: translateY(0); }
+  }
+  @keyframes irum-art-ripple {
+    0%, 16%, 100% { opacity: 0; transform: scale(0.3); }
+    40%, 75% { opacity: 1; transform: scale(1); }
+  }
   @keyframes irum-float {
     0%, 100% { transform: translate3d(0, 0, 0); }
     50% { transform: translate3d(0, -7px, 0); }
