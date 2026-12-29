@@ -8,6 +8,7 @@ import { setSessionScenario } from '@test/msw/scenarios/session';
 import { server } from '@test/msw/server';
 
 import { authClientBindings } from '../model/clientBindings';
+import { getOnboardingStage } from '../model/onboardingStage';
 import { tokenStorage } from '../model/tokenStorage';
 import { appleLogin, appleNonce, fetchAuthStatus, fetchRequiredConsentsAgreed, kakaoCallback, logout } from './authApi';
 
@@ -90,6 +91,16 @@ describe('authApi', () => {
     setSessionScenario({ session: 'pending' });
 
     await expect(fetchAuthStatus()).resolves.toMatchObject({ role: 'USER', certificationStatus: 'PENDING' });
+  });
+
+  it('fetchAuthStatus: 관리자 시나리오는 역할이 ADMIN이라 관리자 단계로 판정된다', async () => {
+    registerAuthHandlers(authClientBindings);
+    tokenStorage.set(mswAccessToken);
+    setSessionScenario({ session: 'admin' });
+
+    const user = await fetchAuthStatus();
+    expect(user).toMatchObject({ role: 'ADMIN', status: 'ACTIVE' });
+    expect(getOnboardingStage(user, { introCompleted: false, certificationSkipped: false })).toBe('admin');
   });
 
   it('fetchRequiredConsentsAgreed: 약관 단계 사용자는 미동의', async () => {
