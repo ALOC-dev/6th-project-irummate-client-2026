@@ -9,6 +9,13 @@ export {
 export { useAdminUser, useAdminUserPage, useBanUser, useUnbanUser } from './hooks/useAdminUsers';
 export { useMonitoringSummary, useMonitoringUsers, usePendingCertificationCount } from './hooks/useAdminMonitoring';
 export {
+  useAdminReport,
+  useAdminReportPage,
+  useHideRecruitment,
+  usePendingReportCount,
+  useReviewReport,
+} from './hooks/useAdminReports';
+export {
   ADMIN_CERTIFICATION_STATUS_LABELS,
   ADMIN_CERTIFICATION_TABS,
   certificationReviewFailure,
@@ -17,8 +24,18 @@ export {
 export type { AdminCertificationTab } from './model/adminCertificationDisplay';
 export { banFailureMessage } from './model/adminUserDisplay';
 export { chatMetrics, formatAdminDateTime, formatCount, matchingMetrics } from './model/adminMonitoringDisplay';
+export {
+  ADMIN_REPORT_STATUS_LABELS,
+  ADMIN_REPORT_TABS,
+  hideFailureMessage,
+  hideableRecruitmentId,
+  reportTabFrom,
+  reviewFailureMessage,
+} from './model/adminReportDisplay';
 export { AdminCertificationDetailCard } from './ui/AdminCertificationDetailCard';
 export { AdminCertificationList } from './ui/AdminCertificationList';
+export { AdminReportDetailCard } from './ui/AdminReportDetailCard';
+export { AdminReportList } from './ui/AdminReportList';
 export { AdminPagination } from './ui/AdminPagination';
 export type { AdminPaginationProps } from './ui/AdminPagination';
 export { AdminUserDetailCard } from './ui/AdminUserDetailCard';
@@ -27,6 +44,8 @@ export { MonitoringMetricGrid } from './ui/MonitoringMetricGrid';
 export { MonitoringUserTable } from './ui/MonitoringUserTable';
 export { BanUserSheet } from './ui/BanUserSheet';
 export { RejectCertificationSheet } from './ui/RejectCertificationSheet';
+export { ReviewReportSheet } from './ui/ReviewReportSheet';
 export type { AdminCertification, AdminCertificationDetail, AdminCertificationStatus } from './api/adminCertificationApi';
 export type { MonitoringSummary, MonitoringUser } from './api/adminMonitoringApi';
+export type { AdminReport, AdminReportReviewStatus, AdminReportStatus } from './api/adminReportApi';
 export type { AdminUser, AdminUserDetail, AdminUserStatus } from './api/adminUserApi';
