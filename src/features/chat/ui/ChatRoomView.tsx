@@ -269,9 +269,6 @@ export function ChatRoomView({
         onSubmit={send}
       >
         <div className="mx-auto flex w-full max-w-[480px] items-center gap-2 px-3 pb-[calc(12px+var(--safe-area-bottom))] pt-2.5">
-          <IconButton label="첨부" variant="ghost" size="sm">
-            <ChatIcon name="plus" className="size-6 text-fg-strong" />
-          </IconButton>
           <label className="sr-only" htmlFor="chat-message">메시지</label>
           <input
             id="chat-message"

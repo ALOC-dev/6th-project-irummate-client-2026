@@ -50,7 +50,7 @@ describe('MateBoard', () => {
   it('초안 구성대로 헤더·카테고리·정렬·모집 글을 보여준다', async () => {
     await renderBoard();
     expect(screen.getByRole('heading', { name: '매이트' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '검색' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '검색' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '채팅' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '밥' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('tab', { name: '최신순' })).toHaveAttribute('aria-selected', 'true');

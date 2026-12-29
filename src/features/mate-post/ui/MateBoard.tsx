@@ -135,14 +135,9 @@ export function MateBoard({ onReport, reportHint, reportDemo = false, onReportOp
       <PageHeader
         title={<img src="/brand/mate-wordmark-blue.png" alt="매이트" className="block h-[var(--wordmark-height)] w-auto" />}
         actions={(
-          <>
-            <IconButton label="검색" variant="ghost" size="sm" onClick={() => setToast('검색은 준비 중이에요')}>
-              <MateIcon name="search" className="size-[22px] text-fg-strong" />
-            </IconButton>
-            <IconButton label="채팅" variant="ghost" size="sm" onClick={() => navigate(paths.chats)}>
-              <MateIcon name="chat" className="size-[22px] text-fg-brand" />
-            </IconButton>
-          </>
+          <IconButton label="채팅" variant="ghost" size="sm" onClick={() => navigate(paths.chats)}>
+            <MateIcon name="chat" className="size-[22px] text-fg-brand" />
+          </IconButton>
         )}
       />
 

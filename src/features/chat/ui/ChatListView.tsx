@@ -44,11 +44,6 @@ export function ChatListView({ now: nowProp, lockedPreview }: ChatListViewProps 
             <ChatIcon name="arrow-left" className="size-6 text-fg-strong" />
           </IconButton>
         )}
-        actions={(
-          <IconButton label="검색" variant="ghost" size="sm" onClick={() => setToast('검색은 준비 중이에요')}>
-            <ChatIcon name="search" className="size-[22px] text-fg-strong" />
-          </IconButton>
-        )}
       />
 
       <div className="mx-auto flex w-full max-w-[480px] flex-col gap-4 px-5 pb-6 pt-4">
