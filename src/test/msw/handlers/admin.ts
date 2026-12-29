@@ -14,6 +14,7 @@ import { getSessionScenario } from '../scenarios/session';
 import { fail, ok } from './envelope';
 
 // admin 핸들러 (iaruok 담당). 이 feature 담당자만 이 파일을 고친다.
+// 신고·매칭 일정·생활관 일정·FAQ·공지 발송은 adminOperations.ts에 있고, 아래 공통 검사(denyUnlessAdmin·readPage 등)를 함께 쓴다.
 // 서버 AdminUserController·AdminCertificationController·AdminMonitoringController 흉내.
 // 관리자 세션(?session=admin)만 통과하고, 그 밖의 로그인 사용자는 서버처럼 403 FORBIDDEN을 받는다.
 
@@ -37,7 +38,7 @@ export function resetMswAdmin(): void {
   imageUrlCount = 0;
 }
 
-function denyUnlessAdmin(request: Request) {
+export function denyUnlessAdmin(request: Request) {
   if (request.headers.get('Authorization') !== `Bearer ${mswAccessToken}`) {
     return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
   }
@@ -45,19 +46,19 @@ function denyUnlessAdmin(request: Request) {
   return null;
 }
 
-function invalidInput(message = '입력값이 유효하지 않습니다.') {
+export function invalidInput(message = '입력값이 유효하지 않습니다.') {
   return fail(400, 'INVALID_INPUT', message);
 }
 
 // page·size 쿼리 읽기. 서버처럼 page는 0 이상, size는 1~100.
-function readPage(url: URL, defaultSize: number): { page: number; size: number } | null {
+export function readPage(url: URL, defaultSize: number): { page: number; size: number } | null {
   const page = Number(url.searchParams.get('page') ?? '0');
   const size = Number(url.searchParams.get('size') ?? String(defaultSize));
   if (!Number.isInteger(page) || !Number.isInteger(size) || page < 0 || size < 1 || size > MAX_PAGE_SIZE) return null;
   return { page, size };
 }
 
-function pageOf<T>(items: T[], page: number, size: number) {
+export function pageOf<T>(items: T[], page: number, size: number) {
   const start = page * size;
   return {
     content: items.slice(start, start + size),

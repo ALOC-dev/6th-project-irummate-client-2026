@@ -13,6 +13,7 @@ export function readCount(value: unknown): number {
 }
 
 // 서버 페이지 응답(목록 + page·size·totalElements·totalPages·hasNext)에서 페이지 정보만 꺼낸다.
+// 신고 목록처럼 hasNext가 없는 응답은 page·totalPages로 계산한다.
 export interface AdminPageInfo {
   page: number;
   size: number;
@@ -28,13 +29,19 @@ export function readPageInfo(data: {
   totalPages?: number;
   hasNext?: boolean;
 }): AdminPageInfo {
+  const page = readCount(data.page);
+  const totalPages = readCount(data.totalPages);
   return {
-    page: readCount(data.page),
+    page,
     size: readCount(data.size),
     totalElements: readCount(data.totalElements),
-    totalPages: readCount(data.totalPages),
-    hasNext: data.hasNext === true,
+    totalPages,
+    hasNext: typeof data.hasNext === 'boolean' ? data.hasNext : page + 1 < totalPages,
   };
+}
+
+export function readFlag(value: unknown): boolean {
+  return value === true;
 }
 
 export function pickKnown<T extends string>(value: unknown, known: readonly T[], fallback: T): T {

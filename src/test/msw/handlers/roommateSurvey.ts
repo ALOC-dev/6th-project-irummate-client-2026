@@ -64,11 +64,25 @@ let phase: MswMatchingPhase = 'matching';
 let survey: StoredSurvey | null = FIXTURE_SURVEY;
 // 룸메이트 최종 확정된 사용자(서버 isMatched): 설문을 고칠 수 없다.
 let userMatched = false;
+// 관리자가 일정 설정(PATCH /api/admin/match/config, handlers/adminOperations.ts)으로 저장한 기간.
+// 있으면 일정 조회가 이 값을 준다. 설문·매칭 가능 여부 판정은 계속 phase를 따른다.
+let savedPeriod: MswMatchingPeriod | null = null;
+
+export interface MswMatchingPeriod {
+  surveyStartDate: string;
+  matchStartDate: string;
+  matchEndDate: string;
+}
 
 export function resetMswRoommateSurvey(): void {
   phase = 'matching';
   survey = FIXTURE_SURVEY;
   userMatched = false;
+  savedPeriod = null;
+}
+
+export function setMswMatchingPeriod(next: MswMatchingPeriod): void {
+  savedPeriod = { ...next };
 }
 
 export function getMswMatchingPhase(): MswMatchingPhase {
@@ -81,6 +95,7 @@ export function hasMswSurvey(): boolean {
 
 export function setMswMatchingPhase(next: MswMatchingPhase): void {
   phase = next;
+  savedPeriod = null;
 }
 
 // 설문을 아직 내지 않은 사용자 흉내(false), 낸 사용자(true, 기본)
@@ -153,6 +168,7 @@ export const roommateSurveyHandlers: HttpHandler[] = [
     if (request.headers.get('Authorization') !== `Bearer ${mswAccessToken}`) {
       return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
     }
+    if (savedPeriod) return ok(savedPeriod);
     if (phase === 'unset') return fail(404, 'MATCH_DATE_NOT_FOUND', '매칭 날짜가 설정되어 있지 않습니다.');
     return ok(periodResponse(phase));
   }),
