@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { isAppError } from '@shared/api';
 import { AlertDialog, Toast } from '@shared/ui';
@@ -26,6 +26,11 @@ export function ReportDialog({ open, target, onClose, toastPosition = 'page' }: 
     mutationFn: ({ to, text }: { to: ReportTarget; text: string }) => reportUser(to.userId, toReportRequest(to, text)),
   });
 
+  const openRef = useRef(open);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
@@ -38,7 +43,8 @@ export function ReportDialog({ open, target, onClose, toastPosition = 'page' }: 
     if (!target || !reason.trim() || report.isPending) return;
     report.mutate({ to: target, text: reason }, {
       onSuccess: () => {
-        onClose();
+        // 보내는 중에 이미 닫았으면 다시 닫지 않는다(뒤로가기가 두 번 일어남).
+        if (openRef.current) onClose();
         setDone(true);
       },
     });
