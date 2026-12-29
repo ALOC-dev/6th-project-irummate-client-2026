@@ -30,6 +30,8 @@ async function openRoomFromList(name: RegExp) {
   const user = userEvent.setup();
   const view = renderWithProviders({ route: paths.chats });
   await user.click(await screen.findByRole('button', { name }));
+  // 방 화면이 뜰 때까지 기다린다. 넘어가기 전이면 목록 미리보기에 같은 글자가 있어 그쪽을 잡는다.
+  await screen.findByRole('heading', { name: 'CH-02 채팅방' });
   return { user, ...view };
 }
 
@@ -41,8 +43,7 @@ async function blockJiaFromRoom() {
   return { ...view, prompt: await screen.findByRole('alertdialog', { name: '지아 님을 차단했어요' }) };
 }
 
-// 메시지 메뉴를 연다. 꾹 누르기(450ms 타이머)는 report.test가 확인하므로, 여기서는 바로 열리는 메뉴 키(contextmenu)로 연다.
-// 타이머를 기다리면 느린 CI에서 findByRole 기본 대기(1초)를 넘을 수 있다.
+// 메시지 메뉴를 연다. 꾹 누르기(450ms 타이머)는 report.test가 확인하므로, 여기서는 타이머 없이 바로 열리는 메뉴 키(contextmenu)로 연다.
 function openMessageMenu(element: HTMLElement) {
   fireEvent.contextMenu(element);
 }

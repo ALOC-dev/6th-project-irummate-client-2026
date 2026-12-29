@@ -29,6 +29,8 @@ async function openRoom(name: RegExp) {
   const user = userEvent.setup();
   renderWithProviders({ route: paths.chats });
   await user.click(await screen.findByRole('button', { name }));
+  // 방 화면이 뜰 때까지 기다린다. 넘어가기 전이면 목록 미리보기에 같은 글자가 있어 그쪽을 잡는다.
+  await screen.findByRole('heading', { name: 'CH-02 채팅방' });
   return user;
 }
 
@@ -50,7 +52,7 @@ describe('차단하면 신고도 함께 남긴다', () => {
 
   it('단체방 메시지에서 차단하면 그 메시지 신고가 남는다', async () => {
     const user = await openRoom(/^매이트 채팅 오늘 저녁 학식/);
-    // 꾹 누르기 타이머(450ms) 대신 바로 열리는 메뉴 키로 연다(block.test와 같은 이유).
+    // 꾹 누르기 타이머(450ms) 없이 바로 열리는 메뉴 키로 연다(block.test와 같음).
     fireEvent.contextMenu(await screen.findByText('6시에 로비에서 봬요!'));
     await user.click(await screen.findByRole('menuitem', { name: '차단하기' }));
     await user.click(within(await screen.findByRole('dialog', { name: '이 사용자를 차단할까요?' })).getByRole('button', { name: '차단하기' }));
