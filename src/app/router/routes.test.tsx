@@ -35,6 +35,7 @@ const screens: Array<[string, SessionScenario, string]> = [
   [paths.survey, certified, 'MY-02'],
   [paths.policy('tos'), certified, 'MY-03'],
   [paths.notificationSettings, certified, 'MY-05'],
+  [paths.blockedUsers, certified, 'MY-06'],
 ];
 
 const admin: SessionScenario = { session: 'admin' };

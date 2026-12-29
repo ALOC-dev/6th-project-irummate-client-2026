@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { findMatchRoomId, formatMessageTime, formatRoomTime, seedOf, toChatMessage, toChatRoomSummary, type ServerChatRoom } from './serverChat';
+import { seedOf } from '@shared/lib';
+
+import { findMatchRoomId, formatMessageTime, formatRoomTime, toChatMessage, toChatRoomSummary, type ServerChatRoom } from './serverChat';
 
 const now = new Date(2026, 10, 29, 15, 0);
 

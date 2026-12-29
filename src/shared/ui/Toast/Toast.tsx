@@ -7,7 +7,7 @@ export interface ToastProps {
   children: ReactNode;
   onDismiss?: () => void;
   duration?: number;
-  position?: 'page' | 'above-nav';
+  position?: 'page' | 'above-nav' | 'above-input';
   /** 바탕색. neutral은 어두운 유리(기본), brand는 브랜드 파란색이다. */
   tone?: 'neutral' | 'brand';
 }
@@ -40,7 +40,9 @@ export function Toast({ open, children, onDismiss, duration = 2200, position = '
         closing ? 'animate-irum-rise-out' : 'animate-irum-rise-in',
         'motion-reduce:animate-none',
         tone === 'brand' ? 'bg-primary shadow-[var(--shadow-brand)]' : 'bg-glass-dark shadow-lg',
-        position === 'above-nav' ? 'bottom-[calc(var(--bottom-nav-clearance)+0.75rem)]' : 'bottom-[calc(1.25rem+var(--safe-area-bottom))]',
+        position === 'above-nav' ? 'bottom-[calc(var(--bottom-nav-clearance)+0.75rem)]'
+          : position === 'above-input' ? 'bottom-[calc(5rem+var(--safe-area-bottom))]'
+            : 'bottom-[calc(1.25rem+var(--safe-area-bottom))]',
       ].join(' ')}
       onAnimationEnd={onAnimationEnd}
     >

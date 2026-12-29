@@ -2,6 +2,7 @@ import { adminHandlers } from './admin';
 import { adminOperationsHandlers } from './adminOperations';
 import { adminScheduleHandlers } from './adminSchedules';
 import { authHandlers } from './auth';
+import { blockHandlers } from './block';
 import { chatHandlers } from './chat';
 import { dormHandlers } from './dorm';
 import { matePostHandlers } from './mate-post';
@@ -27,4 +28,5 @@ export const handlers = [
   ...chatHandlers,
   ...notificationHandlers,
   ...reportHandlers,
+  ...blockHandlers,
 ];
