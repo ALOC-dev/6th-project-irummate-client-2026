@@ -41,12 +41,12 @@ const admin: SessionScenario = { session: 'admin' };
 
 // 관리자 화면 12개: [경로, 제목 패턴]. 상세는 목록 아래 중첩 화면이라 목록 제목과 함께 보인다.
 const adminScreens: Array<[string, RegExp]> = [
-  [paths.admin.home, /^AD-01 관리자 홈$/],
+  [paths.admin.home, /^관리자 홈$/],
   [paths.admin.users, /^가입 사용자$/],
   [paths.admin.user('msw-member-12'), /^테스트12$/],
   [paths.admin.certifications, /^기숙사 인증$/],
   [paths.admin.certification(MSW_ADMIN_CERTIFICATION_IDS.pending), /^테스트10$/],
-  [paths.admin.monitoring, /^AD-05 /],
+  [paths.admin.monitoring, /^지표$/],
   [paths.admin.reports, /^AD-06 신고 관리$/],
   [paths.admin.report('5'), /^AD-06 신고 상세$/],
   [paths.admin.matchingConfig, /^AD-07 /],
@@ -136,7 +136,7 @@ describe('라우트 골격 (관리자 웹)', () => {
   it('관리자 화면은 열린다', async () => {
     setSessionScenario(admin);
     const { router } = renderWithProviders({ route: paths.entry, target: 'admin-web' });
-    expect(await screen.findByRole('heading', { name: /^AD-01 / })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^관리자 홈$/ })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(paths.admin.home);
   });
 
