@@ -27,9 +27,8 @@ import { MateIcon } from './MateIcon';
 import { MateCategoryIcon } from './MateCategoryIcon';
 import { MatePostCard } from './MatePostCard';
 import { MatePostSheet } from './MatePostSheet';
+import { MateSortTabs } from './MateSortTabs';
 import { SwipeToReport } from './SwipeToReport';
-
-const SORTS: Array<[MateSort, string]> = [['new', '최신순'], ['closing', '마감 임박순']];
 
 // 서버가 알려 준 이유가 있으면 그대로, 없으면 기본 문구를 보인다.
 function errorText(error: unknown, fallback: string) {
@@ -161,24 +160,7 @@ export function MateBoard({ onReport, reportHint, reportDemo = false, onReportOp
         </div>
 
         <div className="flex flex-col gap-2.5">
-          <div role="tablist" aria-label="정렬" className="flex h-11 gap-1 rounded-pill bg-glass-soft p-1 ring-1 ring-inset ring-glass-edge [backdrop-filter:var(--glass-filter)]">
-            {SORTS.map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={sort === key}
-                className={[
-                  'flex-1 rounded-pill text-body-sm transition-[background-color,box-shadow,color] duration-[var(--duration-base)]',
-                  'focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]',
-                  sort === key ? 'bg-surface-card font-bold text-fg-brand shadow-sm' : 'font-semibold text-fg-muted',
-                ].join(' ')}
-                onClick={() => setSort(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <MateSortTabs sort={sort} onChange={setSort} />
           <div className="flex items-center justify-between gap-2">
             <p className="m-0 text-[13px] font-semibold text-fg-muted">{bookmarkedOnly ? '저장한 글' : '모집 글'} {visiblePosts.length}개</p>
             <button

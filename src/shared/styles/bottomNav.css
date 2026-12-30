@@ -9,7 +9,7 @@
     backdrop-filter: blur(12px) saturate(180%);
   }
 
-  /* 선택 렌즈: 바깥은 옮기고 안쪽은 늘린다. */
+  /* 선택 렌즈: 바깥은 옮기고 안쪽은 늘린다. 매이트 정렬 탭(MateSortTabs)도 같이 쓴다. */
   .nav-lens {
     position: absolute;
     top: 4px;
