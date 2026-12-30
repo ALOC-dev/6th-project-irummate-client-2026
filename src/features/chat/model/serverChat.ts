@@ -1,4 +1,5 @@
 import type { components } from '@shared/api/generated/schema';
+import { seedOf } from '@shared/lib';
 
 import type { ChatMessage, ChatRoomIcon, ChatRoomSummary } from './types';
 
@@ -52,14 +53,6 @@ export function formatMessageTime(value: string | undefined): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-}
-
-// 아바타 색은 숫자 번호로 정한다. 서버 사용자 번호는 암호화된 글자라 글자로 숫자를 만든다.
-export function seedOf(value: string | undefined): number | undefined {
-  if (!value) return undefined;
-  let hash = 0;
-  for (const char of value) hash = (hash * 31 + char.charCodeAt(0)) % 100_000;
-  return hash;
 }
 
 /** 서버 채팅방 → 화면 목록 한 줄. 매칭 방은 상대 이름, 매이트 방은 모집 글 제목을 이름으로 쓴다. */

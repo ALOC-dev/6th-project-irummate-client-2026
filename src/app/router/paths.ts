@@ -31,6 +31,7 @@ export const paths = {
   survey: '/my/survey',
   policy: (policyKey: PolicyKey) => `/my/policies/${policyKey}`,
   notificationSettings: '/my/notifications',
+  blockedUsers: '/my/blocks',
   // 관리자 화면(AD-01~10). 이름은 서버 관리자 API 경로에 맞춘다.
   // 사용자·인증·신고 상세는 목록 아래 중첩 화면이다(넓은 화면은 목록 옆 패널, 좁은 화면은 전체 화면).
   admin: {

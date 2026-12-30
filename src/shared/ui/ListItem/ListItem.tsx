@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { Icon } from '../Icon/Icon';
 
-export type ListItemIconTone = 'brand' | 'sky' | 'mint' | 'sun' | 'peach';
+export type ListItemIconTone = 'brand' | 'sky' | 'mint' | 'sun' | 'peach' | 'ink';
 
 export interface ListItemProps {
   title: ReactNode;
@@ -28,6 +28,7 @@ const TONES: Record<ListItemIconTone, string> = {
   mint: 'bg-mint-100 text-mint-600',
   sun: 'bg-sun-100 text-sun-600',
   peach: 'bg-peach-100 text-coral-500',
+  ink: 'bg-surface-icon text-ink-700',
 };
 
 /** 목록 한 줄(IrumGlass.ListItem). 줄 사이 구분선은 감싸는 쪽에서 divide-y divide-border-subtle로 그린다. */

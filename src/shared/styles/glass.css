@@ -21,7 +21,23 @@
     box-shadow: var(--shadow-glass-bubble);
   }
 
+  /* 되돌리기 어려운 선택을 묻는 창. 뒤 화면을 더 어둡고 흐리게 해 창을 떼어 놓는다. */
+  .confirm-veil {
+    background-color: rgb(20 26 51 / 38%);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+  }
+
+  .confirm-panel {
+    background-color: rgb(255 255 255 / 72%);
+    box-shadow: 0 28px 64px rgb(20 26 51 / 34%), 0 4px 14px rgb(20 26 51 / 14%);
+  }
+
   @media (prefers-reduced-transparency: reduce) {
+    .confirm-panel {
+      background-color: var(--color-white);
+    }
+
     .glass-panel {
       --color-surface-card: var(--color-white);
     }

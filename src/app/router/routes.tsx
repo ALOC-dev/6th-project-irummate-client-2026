@@ -126,6 +126,7 @@ const userRoute: RouteObject = {
             { path: paths.survey, lazy: page(() => import('@pages/my/SurveyEditPage')) },
             { path: routePatterns.policy, lazy: page(() => import('@pages/my/PolicyPage')) },
             { path: paths.notificationSettings, lazy: page(() => import('@pages/my/NotificationSettingsPage')) },
+            { path: paths.blockedUsers, lazy: page(() => import('@pages/my/BlockedUsersPage')) },
           ],
         },
       ] }],

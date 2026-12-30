@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
 import { useGoBack } from '@shared/lib';
-import { Button, EmptyState, FilterChip, GlassCard, IconButton, InlineEmpty, PageHeader, SkeletonList, Toast } from '@shared/ui';
+import { AlertDialog, Button, EmptyState, FilterChip, GlassCard, IconButton, InlineEmpty, PageHeader, SkeletonList, Toast } from '@shared/ui';
 
 import { useChatRooms } from '../hooks/useChat';
 import { BOT_ROOM, previewOf } from '../model/fixtures';
@@ -18,9 +18,16 @@ interface ChatListViewProps {
   now?: Date;
   /** 지금 이용할 수 없는 방이면 미리보기 대신 보일 문구. 안 읽은 수도 숨긴다. 이용할 수 있으면 null. */
   lockedPreview?: (room: ChatRoomSummary) => string | null;
+  /** 내가 차단한 사람들. 아직 모르면 null. */
+  blockedUserIds?: ReadonlySet<string> | null;
+  /** 목록에서 지운 1:1 방의 상대. 차단한 동안만 숨긴다. */
+  hiddenPartnerIds?: readonly string[];
+  /** 방금 차단한 상대. 있으면 채팅방도 목록에서 지울지 묻는다. */
+  askHidePartnerId?: string | null;
+  onAnswerHide?: (partnerId: string, hide: boolean) => void;
 }
 
-export function ChatListView({ now: nowProp, lockedPreview }: ChatListViewProps = {}) {
+export function ChatListView({ now: nowProp, lockedPreview, blockedUserIds, hiddenPartnerIds, askHidePartnerId = null, onAnswerHide }: ChatListViewProps = {}) {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<ChatCategory>('all');
   const [toast, setToast] = useState('');
@@ -29,7 +36,9 @@ export function ChatListView({ now: nowProp, lockedPreview }: ChatListViewProps 
   // 이룸봇은 서버 채팅방이 아니라 챗봇 질문 화면이라 늘 맨 위에 둔다.
   const rooms = useMemo(() => [BOT_ROOM, ...server.rooms]
     .filter((room) => filter === 'all' || room.category === filter)
-    .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))), [filter, server.rooms]);
+    .filter((room) => !(room.partnerId && hiddenPartnerIds?.includes(room.partnerId) && (!blockedUserIds || blockedUserIds.has(room.partnerId))))
+    .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))), [filter, server.rooms, hiddenPartnerIds, blockedUserIds]);
+  const asked = askHidePartnerId ? server.rooms.find((room) => room.partnerId === askHidePartnerId) : undefined;
 
   const goBack = useGoBack(paths.home);
 
@@ -71,7 +80,8 @@ export function ChatListView({ now: nowProp, lockedPreview }: ChatListViewProps 
         ) : rooms.length ? (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {rooms.map((room) => {
-              const locked = lockedPreview?.(room) ?? null;
+              const blocked = Boolean(room.partnerId && blockedUserIds?.has(room.partnerId));
+              const locked = lockedPreview?.(room) ?? (blocked ? '차단한 사용자예요' : null);
               const unread = locked === null ? room.unread : 0;
               return (
                 <li key={room.id}>
@@ -92,7 +102,7 @@ export function ChatListView({ now: nowProp, lockedPreview }: ChatListViewProps 
                         {room.lastAt ? <span className="shrink-0 text-micro text-fg-muted">{room.lastAt}</span> : null}
                       </span>
                       <span className="flex items-center gap-2">
-                        <span className="min-w-0 flex-1 truncate text-[13px] text-fg-body">{locked ?? previewOf(room)}</span>
+                        <span className={`min-w-0 flex-1 truncate text-[13px] ${blocked ? 'text-fg-subtle' : 'text-fg-body'}`}>{locked ?? previewOf(room)}</span>
                         {unread ? (
                           <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-pill bg-primary px-1.5 text-micro font-bold text-fg-on-brand">{unread}</span>
                         ) : null}
@@ -113,6 +123,20 @@ export function ChatListView({ now: nowProp, lockedPreview }: ChatListViewProps 
           </GlassCard>
         )}
       </div>
+      <AlertDialog
+        open={asked !== undefined}
+        title={`${asked?.name ?? ''} 님을 차단했어요`}
+        description={<>채팅방도 목록에서 지울까요?<br />신고할 때 필요하면 남겨 두세요</>}
+        cancelLabel="남겨두기"
+        confirmLabel="지우기"
+        confirmVariant="danger"
+        onCancel={() => askHidePartnerId && onAnswerHide?.(askHidePartnerId, false)}
+        onConfirm={() => {
+          if (!askHidePartnerId) return;
+          onAnswerHide?.(askHidePartnerId, true);
+          setToast('채팅방을 지웠어요');
+        }}
+      />
       <Toast open={Boolean(toast)} onDismiss={() => setToast('')}>{toast}</Toast>
     </main>
   );
