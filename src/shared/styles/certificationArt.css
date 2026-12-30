@@ -1,0 +1,164 @@
+/*
+ * 기숙사 인증 안내 그림(pages/CertificationArt). 자물쇠가 덜컥거리고, 체크가 찍힌 창이 집 뒤로 들어가면 자물쇠가 열린다.
+ * 모두 같은 길이(--cert-duration)로 돌며 transform·opacity만 움직여 합성 단계에서 끝난다.
+ */
+@layer components {
+  .cert-art,
+  .cert-cta {
+    --cert-duration: 5.6s;
+    --cert-ease: cubic-bezier(0.37, 0, 0.63, 1);
+    --cert-ease-in: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+
+  .cert-art {
+    position: relative;
+    flex-shrink: 0;
+    width: 320px;
+    height: 196px;
+  }
+
+  .cert-art * {
+    position: absolute;
+  }
+
+  .cert-window,
+  .cert-check,
+  .cert-house,
+  .cert-lock,
+  .cert-shackle,
+  .cert-cta {
+    animation-duration: var(--cert-duration);
+    animation-iteration-count: infinite;
+  }
+
+  .cert-window {
+    top: 22px;
+    left: 34px;
+    width: 96px;
+    height: 60px;
+    border-radius: 18px;
+    background: var(--color-white);
+    box-shadow: 0 10px 24px rgb(0 45 130 / 16%);
+    animation-name: cert-window;
+  }
+
+  .cert-line {
+    left: 48px;
+    height: 8px;
+    border-radius: var(--radius-pill);
+  }
+
+  .cert-line-1 { top: 19px; width: 34px; background: var(--color-blue-200); }
+  .cert-line-2 { top: 33px; width: 24px; background: var(--color-ink-200); }
+
+  .cert-check {
+    top: 16px;
+    left: 12px;
+    width: 28px;
+    height: 28px;
+    color: var(--color-sky-500);
+    animation-name: cert-check;
+  }
+
+  .cert-house {
+    top: 40px;
+    left: 88px;
+    width: 144px;
+    height: 144px;
+    transform-origin: 50% 96%;
+    animation-name: cert-house;
+  }
+
+  .cert-house img {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 12px 18px rgb(0 97 254 / 18%));
+  }
+
+  .cert-lock {
+    top: 128px;
+    left: 188px;
+    width: 52px;
+    height: 60px;
+    color: var(--color-white);
+    transform-origin: 50% 60%;
+    filter: drop-shadow(0 3px 7px rgb(0 45 130 / 34%));
+    animation-name: cert-lock;
+  }
+
+  .cert-lock svg {
+    inset: 0;
+    width: 52px;
+    height: 60px;
+    overflow: visible;
+  }
+
+  .cert-shackle {
+    transform-origin: 37px 28px;
+    animation-name: cert-shackle;
+  }
+
+  .cert-keyhole { fill: var(--color-sky-500); }
+
+  .cert-cta { animation-name: cert-cta; }
+
+  @keyframes cert-window {
+    0%, 28% { opacity: 0; transform: translate(34px, 30px) rotate(4deg) scale(0.7); animation-timing-function: var(--ease-irum-spring); }
+    37%, 59% { opacity: 1; transform: rotate(-9deg); animation-timing-function: var(--cert-ease-in); }
+    65% { opacity: 1; transform: translate(96px, 84px) rotate(6deg) scale(0.5); animation-timing-function: linear; }
+    66%, 100% { opacity: 0; transform: translate(96px, 84px) rotate(6deg) scale(0.5); }
+  }
+
+  @keyframes cert-check {
+    0%, 39% { opacity: 0; transform: scale(0.3); animation-timing-function: var(--ease-irum-spring); }
+    47%, 100% { opacity: 1; transform: none; }
+  }
+
+  @keyframes cert-house {
+    0%, 12% { transform: none; }
+    14.5% { transform: scale(1.02, 0.98); }
+    18%, 65% { transform: none; animation-timing-function: var(--ease-irum-out); }
+    67.5% { transform: scale(1.04, 0.95); animation-timing-function: var(--ease-irum-out); }
+    73% { transform: translateY(-10px) scale(0.985, 1.025); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5); }
+    77.5% { transform: scale(1.03, 0.97); animation-timing-function: var(--ease-irum-out); }
+    82%, 100% { transform: none; }
+  }
+
+  @keyframes cert-lock {
+    0%, 12% { transform: none; }
+    14% { transform: rotate(-13deg) scale(1.08); }
+    16.5% { transform: rotate(11deg) scale(1.08); }
+    19% { transform: rotate(-8deg) scale(1.05); }
+    21.5% { transform: rotate(5deg) scale(1.02); }
+    24%, 64% { transform: none; animation-timing-function: var(--ease-irum-out); }
+    67% { transform: scale(1.14); animation-timing-function: var(--cert-ease); }
+    72%, 91% { transform: none; animation-timing-function: var(--ease-irum-out); }
+    93.5% { transform: scale(1, 0.93); animation-timing-function: var(--ease-irum-out); }
+    97%, 100% { transform: none; }
+  }
+
+  @keyframes cert-shackle {
+    0%, 65% { transform: none; animation-timing-function: var(--ease-irum-spring); }
+    71%, 90% { transform: translateY(-9px) rotate(14deg); animation-timing-function: var(--cert-ease-in); }
+    93%, 100% { transform: none; }
+  }
+
+  @keyframes cert-cta {
+    0%, 28% { transform: none; animation-timing-function: var(--cert-ease); }
+    34% { transform: scale(1.025); animation-timing-function: var(--cert-ease); }
+    40%, 100% { transform: none; }
+  }
+
+  /* 움직임 줄이기: 창 없이 잠긴 집만 둔다. */
+  @media (prefers-reduced-motion: reduce) {
+    .cert-check,
+    .cert-house,
+    .cert-lock,
+    .cert-shackle,
+    .cert-cta { animation: none; }
+
+    .cert-window { display: none; }
+  }
+}
