@@ -13,9 +13,11 @@ import type { ChatMessage, ChatRoomSummary } from '../model/types';
 import { useChatSocket } from '../socket/ChatSocketHost';
 import { ChatAvatar } from './ChatAvatar';
 import { ChatIcon } from './ChatIcon';
+import { BlockedMessage } from './BlockedMessage';
 import { MessageMenu, type PressedMessage } from './MessageMenu';
 import { MyMessageBubble } from './MyMessageBubble';
 import { OtherMessageBubble } from './OtherMessageBubble';
+import { RoomMenuSheet, type RoomMenuItem } from './RoomMenuSheet';
 
 function dayLabel(date: Date) {
   return `${date.getMonth() + 1}월 ${date.getDate()}일 ${'일월화수목금토'[date.getDay()]}요일`;
@@ -38,7 +40,13 @@ interface ChatRoomViewProps {
   /** 지금 이용할 수 없는 방이면 방 대신 그릴 화면. 이때는 대화를 불러오거나 읽음 처리하지 않는다. 이용할 수 있으면 null. */
   renderLocked?: (room: ChatRoomSummary) => ReactNode;
   /** 상대 메시지를 꾹 눌러 신고하기를 골랐을 때. 넘기지 않으면 메뉴가 뜨지 않는다. */
-  onReportMessage?: (message: ChatMessage) => void;
+  onReportMessage?: (message: ChatMessage, room: ChatRoomSummary) => void;
+  /** 상대 메시지를 꾹 눌러 차단하기를 골랐을 때 */
+  onBlockSender?: (message: ChatMessage, room: ChatRoomSummary) => void;
+  /** 1:1 방 더보기의 신고하기·차단하기·목록에서 지우기. 넘기지 않으면 더보기 버튼이 없다. */
+  partnerActions?: { onReport: (room: ChatRoomSummary) => void; onBlock: (room: ChatRoomSummary) => void; onHide: (room: ChatRoomSummary) => void };
+  /** 내가 차단한 사람들. 1:1 방은 입력란을 닫고, 단체방은 그 사람의 메시지를 접는다. 아직 모르면 null. */
+  blockedUserIds?: ReadonlySet<string> | null;
   /** 가장 최근의 상대 메시지 아래에 둘 신고 안내. 다른 feature 컴포넌트라 페이지가 넘긴다. */
   reportHint?: ReactNode;
   /** 그 말풍선이 눌리는 모습을 보여 줄지 */
@@ -56,6 +64,9 @@ export function ChatRoomView({
   reportHint,
   reportDemo = false,
   onReportMenuClosed,
+  onBlockSender,
+  partnerActions,
+  blockedUserIds,
 }: ChatRoomViewProps) {
   const { roomId = '' } = useParams();
   const location = useLocation();
@@ -67,7 +78,9 @@ export function ChatRoomView({
   const locked = room ? renderLocked?.(room) ?? null : null;
   const readable = Boolean(room) && !isBot && locked === null;
   const history = useChatMessages(roomId, myUserId, readable);
-  useMarkRoomRead(roomId, !readable ? null : history.newestId);
+  const partnerBlocked = Boolean(room?.partnerId && blockedUserIds?.has(room.partnerId));
+  // 차단한 방의 읽음 처리는 서버가 거절한다(403). 차단 목록을 알기 전에는 보내지 않는다.
+  useMarkRoomRead(roomId, !readable || partnerBlocked || (room?.partnerId && blockedUserIds === null) ? null : history.newestId);
   const bot = useChatbot(BOT_ROOM.id, [BOT_GREETING]);
   const socket = useChatSocket();
   // 확인을 기다리는 내 메시지는 서버 메시지 뒤에 붙인다. 확인을 받으면 서버 메시지로 바뀐다.
@@ -91,6 +104,7 @@ export function ChatRoomView({
   const [toast, setToast] = useState('');
   const [pressed, setPressed] = useState<(PressedMessage & { message: ChatMessage }) | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [roomMenuOpen, setRoomMenuOpen] = useState(false);
   const closeMenu = useCallback(() => {
     setMenuOpen(false);
     onReportMenuClosed?.();
@@ -151,6 +165,13 @@ export function ChatRoomView({
   const banner = renderBanner?.(room, () => void rooms.refetch());
   const showNames = Boolean(room.group) || room.category === 'admin' || room.category === 'bot';
 
+  const roomMenu: RoomMenuItem[] = room.category !== 'match' || !room.partnerId || !partnerActions ? [] : [
+    { icon: 'report', label: '신고하기', onSelect: () => partnerActions.onReport(room) },
+    partnerBlocked
+      ? { icon: 'trash', label: '목록에서 지우기', onSelect: () => partnerActions.onHide(room) }
+      : { icon: 'block', label: '차단하기', onSelect: () => partnerActions.onBlock(room) },
+  ];
+
   const goBack = () => {
     const pushedFromList = Boolean((location.state as { chatStack?: boolean } | null)?.chatStack);
     if (pushedFromList) navigate(-1);
@@ -198,12 +219,12 @@ export function ChatRoomView({
           </>
         )}
         title={room.name}
-        subtitle={room.subtitle ? <MetaLine items={splitMeta(room.subtitle)} /> : undefined}
-        actions={(
-          <IconButton label="더보기" variant="ghost" size="sm">
+        subtitle={partnerBlocked ? '차단한 사용자예요' : room.subtitle ? <MetaLine items={splitMeta(room.subtitle)} /> : undefined}
+        actions={roomMenu.length ? (
+          <IconButton label="더보기" variant="ghost" size="sm" onClick={() => setRoomMenuOpen(true)}>
             <ChatIcon name="more" className="size-6 text-fg-strong" />
           </IconButton>
-        )}
+        ) : undefined}
       />
 
       {/* 배너 컴포넌트가 아무것도 그리지 않으면(확정과 상관없는 상태) 자리도 비운다. */}
@@ -238,7 +259,7 @@ export function ChatRoomView({
             return <MyMessageBubble key={message.id} message={message} className={gap} onRetry={socket?.retry} onDiscard={socket?.discard} />;
           }
 
-          return (
+          const bubble = (
             <Fragment key={message.id}>
               <div className={['flex items-start gap-2', gap].join(' ')}>
                 {/* 서버 메시지에는 보낸 사람 이름이 없다. 단체방에서 이름을 모르면 방 이름 대신 '참여자'로 두고 이름 줄은 숨긴다. */}
@@ -261,10 +282,14 @@ export function ChatRoomView({
               {message.id === hintMessageId ? reportHint : null}
             </Fragment>
           );
+          const collapsed = room.group && message.senderId && blockedUserIds?.has(message.senderId);
+          return collapsed ? <BlockedMessage key={message.id}>{bubble}</BlockedMessage> : bubble;
         })}
       </div>
 
-      <form
+      {partnerBlocked ? (
+        <p className="sticky bottom-0 z-20 m-0 flex min-h-[66px] items-center justify-center bg-glass-bar px-5 pb-[var(--safe-area-bottom)] text-body-sm text-fg-muted [backdrop-filter:var(--glass-filter)]">차단한 사용자와는 대화할 수 없어요</p>
+      ) : <form
         className="sticky bottom-0 z-20 bg-glass-bar shadow-[inset_0_1px_0_var(--color-glass-edge)] [backdrop-filter:var(--glass-filter)]"
         onSubmit={send}
       >
@@ -292,7 +317,7 @@ export function ChatRoomView({
             <ChatIcon name="send" className="size-5" />
           </button>
         </div>
-      </form>
+      </form>}
       {isBot ? (
         <BottomSheet
           open={bot.consentOpen}
@@ -316,9 +341,14 @@ export function ChatRoomView({
         onClose={closeMenu}
         onReport={() => {
           closeMenu();
-          if (pressed) onReportMessage?.(pressed.message);
+          if (pressed) onReportMessage?.(pressed.message, room);
         }}
+        onBlock={onBlockSender && pressed?.message.senderId && !blockedUserIds?.has(pressed.message.senderId) ? () => {
+          closeMenu();
+          onBlockSender(pressed.message, room);
+        } : undefined}
       />
+      <RoomMenuSheet open={roomMenuOpen} items={roomMenu} onClose={() => setRoomMenuOpen(false)} />
       <Toast open={Boolean(toast)} onDismiss={() => setToast('')}>{toast}</Toast>
     </main>
   );

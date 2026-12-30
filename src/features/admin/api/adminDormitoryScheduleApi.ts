@@ -83,7 +83,13 @@ function readId(value: unknown): number | null {
   return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null;
 }
 
-function toSchedule(data: CalendarEventResponse | null | undefined): AdminDormitorySchedule {
+// 서버 일정 한 건. 사용자용 조회(dorm의 findDormitorySchedules)는 빈 값을 null로 준다.
+type CalendarEventLike = { [K in keyof CalendarEventResponse]?: CalendarEventResponse[K] | null };
+
+// 한 달 일정을 읽는 함수. 관리자 화면은 dorm 기능이 공개한 사용자용 조회를 넘겨받는다(feature끼리 직접 import하지 않는다).
+export type DormitoryScheduleSource = (from: string, to: string) => Promise<readonly CalendarEventLike[]>;
+
+function toSchedule(data: CalendarEventLike | null | undefined): AdminDormitorySchedule {
   const id = readId(data?.id);
   const category = pickKnown<AdminDormitoryScheduleCategory | 'UNKNOWN'>(
     data?.category,
@@ -105,6 +111,17 @@ function toSchedule(data: CalendarEventResponse | null | undefined): AdminDormit
     noticeId: readId(data?.noticeId),
     noticeUrl: readOptionalText(data?.noticeUrl),
   };
+}
+
+// 사용자용 조회 결과를 관리자 화면 모양으로 바꾼다. 번호·분류·시작 시각이 없어 읽을 수 없는 건은 뺀다.
+export function readDormitorySchedules(items: readonly CalendarEventLike[]): AdminDormitorySchedule[] {
+  return items.flatMap((item) => {
+    try {
+      return [toSchedule(item)];
+    } catch {
+      return [];
+    }
+  });
 }
 
 function toReview(data: ReviewItemResponse): AdminScheduleReview | null {

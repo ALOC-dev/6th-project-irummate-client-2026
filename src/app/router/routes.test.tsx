@@ -35,6 +35,7 @@ const screens: Array<[string, SessionScenario, string]> = [
   [paths.survey, certified, 'MY-02'],
   [paths.policy('tos'), certified, 'MY-03'],
   [paths.notificationSettings, certified, 'MY-05'],
+  [paths.blockedUsers, certified, 'MY-06'],
 ];
 
 const admin: SessionScenario = { session: 'admin' };
@@ -47,12 +48,12 @@ const adminScreens: Array<[string, RegExp]> = [
   [paths.admin.certifications, /^기숙사 인증$/],
   [paths.admin.certification(MSW_ADMIN_CERTIFICATION_IDS.pending), /^테스트10$/],
   [paths.admin.monitoring, /^지표$/],
-  [paths.admin.reports, /^AD-06 신고 관리$/],
-  [paths.admin.report('5'), /^AD-06 신고 상세$/],
-  [paths.admin.matchingConfig, /^AD-07 /],
-  [paths.admin.dormitorySchedules, /^AD-08 /],
+  [paths.admin.reports, /^신고$/],
+  [paths.admin.report('msw-report-05'), /^신고 상세$/],
+  [paths.admin.matchingConfig, /^매칭 일정$/],
+  [paths.admin.dormitorySchedules, /^생활관 일정$/],
   [paths.admin.faqs, /^이룸봇 FAQ$/],
-  [paths.admin.announcement, /^AD-10 /],
+  [paths.admin.announcement, /^공지 알림 발송$/],
 ];
 
 describe('라우트 골격 (앱)', () => {
@@ -90,7 +91,7 @@ describe('라우트 골격 (앱)', () => {
     const hub = await screen.findByRole('navigation', { name: '관리자 메뉴' });
     await user.click(within(hub).getByRole('button', { name: '공지 발송' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(paths.admin.announcement));
-    expect(await screen.findByRole('heading', { name: /^AD-10 / })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^공지 알림 발송$/ })).toBeInTheDocument();
   });
 
   it('관리자 화면에는 하단 탭이 없다', async () => {

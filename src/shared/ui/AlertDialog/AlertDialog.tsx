@@ -62,7 +62,7 @@ export function AlertDialog({
         tabIndex={-1}
         aria-label="확인창 닫기"
         className={[
-          'absolute inset-0 cursor-default bg-surface-overlay motion-reduce:animate-none',
+          'absolute inset-0 cursor-default confirm-veil motion-reduce:animate-none',
           closing ? 'animate-irum-fade-out' : 'animate-irum-fade-in',
         ].join(' ')}
         onClick={onCancel}
@@ -74,7 +74,7 @@ export function AlertDialog({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         className={[
-          'relative z-10 max-h-[80dvh] w-full max-w-[340px] overflow-y-auto rounded-sheet glass-panel px-5 pb-5 pt-6 motion-reduce:animate-none',
+          'relative z-10 max-h-[80dvh] w-full max-w-[340px] overflow-y-auto rounded-sheet glass-panel confirm-panel px-5 pb-5 pt-6 motion-reduce:animate-none',
           closing ? 'animate-irum-rise-out' : 'animate-irum-rise-in',
         ].join(' ')}
         onAnimationEnd={onAnimationEnd}

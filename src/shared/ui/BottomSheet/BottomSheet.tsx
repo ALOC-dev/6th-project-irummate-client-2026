@@ -12,6 +12,10 @@ export interface BottomSheetProps {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  /** 보이는 머리글과 닫기(×)를 뺀다. 제목은 화면 읽기 프로그램에만 알린다. */
+  hideHeader?: boolean;
+  /** confirm: 되돌리기 어려운 선택을 묻는 시트. 뒤 화면을 더 어둡고 흐리게 한다. */
+  tone?: 'default' | 'confirm';
 }
 
 export function BottomSheet({
@@ -21,6 +25,8 @@ export function BottomSheet({
   onClose,
   children,
   footer,
+  hideHeader = false,
+  tone = 'default',
 }: BottomSheetProps) {
   const titleId = useId();
   const descriptionId = useId();
@@ -51,7 +57,8 @@ export function BottomSheet({
       <button
         type="button"
         className={[
-          'absolute inset-0 cursor-default bg-surface-overlay motion-reduce:animate-none',
+          'absolute inset-0 cursor-default motion-reduce:animate-none',
+          tone === 'confirm' ? 'confirm-veil' : 'bg-surface-overlay',
           closing ? 'animate-irum-fade-out' : 'animate-irum-fade-in',
         ].join(' ')}
         aria-label="시트 닫기"
@@ -61,16 +68,18 @@ export function BottomSheet({
         ref={refract}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
+        aria-labelledby={hideHeader ? undefined : titleId}
+        aria-label={hideHeader ? title : undefined}
         aria-describedby={description ? descriptionId : undefined}
         className={[
           'relative z-10 max-h-[88dvh] w-full max-w-[480px] overflow-hidden rounded-t-sheet glass-panel motion-reduce:animate-none',
+          tone === 'confirm' ? 'confirm-panel' : '',
           closing ? 'animate-irum-sheet-out' : 'animate-irum-sheet-in',
         ].join(' ')}
         onAnimationEnd={onAnimationEnd}
       >
         <div className="mx-auto mt-2.5 h-1 w-10 rounded-pill bg-ink-200" aria-hidden="true" />
-        <header className="flex items-start justify-between gap-4 px-5 pb-3 pt-4">
+        {hideHeader ? null : <header className="flex items-start justify-between gap-4 px-5 pb-3 pt-4">
           <div>
             <h2 id={titleId} className="text-title-2 font-bold tracking-irum-tight text-fg-strong">
               {title}
@@ -89,8 +98,8 @@ export function BottomSheet({
           >
             <span aria-hidden="true">×</span>
           </button>
-        </header>
-        <div className="max-h-[calc(88dvh-9rem)] overflow-y-auto px-5 pb-5">{children}</div>
+        </header>}
+        <div className={['max-h-[calc(88dvh-9rem)] overflow-y-auto px-5', hideHeader ? 'pt-5 pb-[calc(1.25rem+var(--safe-area-bottom))]' : 'pb-5'].join(' ')}>{children}</div>
         {footer ? (
           <footer className="border-t border-border-subtle px-5 pb-[calc(1rem+var(--safe-area-bottom))] pt-3">
             {footer}

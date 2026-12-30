@@ -2,3 +2,4 @@ export { dateKey, monthCells, shiftMonth, toDateKey, WEEKDAY_LABELS, type YearMo
 export { useGoBack } from './useGoBack';
 export { usePresence } from './usePresence';
 export { attachLiquidGlass, type LiquidGlassOptions } from './liquidGlass';
+export { seedOf } from './seedOf';
