@@ -6,6 +6,7 @@ import {
   useMonitoringSummary,
   usePendingCertificationCount,
   usePendingReportCount,
+  useScheduleReviewCount,
   type MonitoringSummary,
 } from '@features/admin';
 import { GlassCard, ListItem, PageHeader } from '@shared/ui';
@@ -26,11 +27,11 @@ function summaryText(summary: MonitoringSummary | undefined, isError: boolean): 
 }
 
 // AD-01 관리자 홈: 처리할 일 요약과 메뉴 묶음. 줄을 누르면 해당 화면으로 간다.
-// 일정 추출 검토 건수는 생활관 일정 화면을 만들 때 더한다.
 export default function AdminHomePage() {
   const navigate = useNavigate();
   const pendingQuery = usePendingCertificationCount();
   const reportQuery = usePendingReportCount();
+  const reviewQuery = useScheduleReviewCount();
   const summaryQuery = useMonitoringSummary();
   const summary = summaryQuery.data;
 
@@ -52,6 +53,11 @@ export default function AdminHomePage() {
               title="신고 처리 대기"
               subtitle={countText(reportQuery.data, reportQuery.isError, '건') || undefined}
               onClick={() => void navigate(paths.admin.reports)}
+            />
+            <ListItem
+              title="일정 추출 검토"
+              subtitle={countText(reviewQuery.data?.count, reviewQuery.isError, reviewQuery.data?.more ? '건 이상' : '건') || undefined}
+              onClick={() => void navigate({ pathname: paths.admin.dormitorySchedules, search: '?tab=reviews' })}
             />
           </GlassCard>
         </section>

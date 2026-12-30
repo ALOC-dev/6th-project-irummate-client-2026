@@ -69,6 +69,7 @@ export function createMswAdminReports(): MswAdminReport[] {
 }
 
 // 공지에서 자동 추출했지만 사람이 확인해야 하는 일정 묶음(서버 ReviewItem)
+// schedules 항목은 서버 CalendarExtractionOutput.Candidate 모양(날짜·시각을 따로 둔다)
 export interface MswScheduleReview {
   id: number;
   noticeId: number;
@@ -91,9 +92,12 @@ export function createMswScheduleReviews(): MswScheduleReview[] {
         {
           title: '1학기 입사일',
           category: 'MOVE_IN',
-          allDay: true,
-          startAt: '2027-02-27T00:00:00+09:00',
-          endAt: null,
+          audience: '1학기 입사생',
+          startDate: '2027-02-27',
+          startTime: '09:00',
+          endDate: null,
+          endTime: null,
+          evidence: '입사일: 2027. 2. 27.(토) 09:00부터',
           reviewReason: '기존 일정과 중복되는지 확인해주세요.',
         },
       ],
@@ -109,9 +113,12 @@ export function createMswScheduleReviews(): MswScheduleReview[] {
         {
           title: '동계 잔류 기간',
           category: 'OTHER',
-          allDay: true,
-          startAt: '2026-12-22T00:00:00+09:00',
-          endAt: '2027-02-20T00:00:00+09:00',
+          audience: null,
+          startDate: '2026-12-22',
+          startTime: null,
+          endDate: '2027-02-20',
+          endTime: null,
+          evidence: '',
           reviewReason: '공지 근거 또는 일정 정보를 확인해주세요.',
         },
       ],

@@ -34,6 +34,27 @@ export function getMswAdminSchedules(): readonly ServerSchedule[] {
   return schedules;
 }
 
+// 검토 목록을 바꾼다(쪽 넘김 시험 등). 테스트가 끝나면 resetMswAdminSchedules가 되돌린다.
+export function setMswScheduleReviews(next: MswScheduleReview[]): void {
+  reviews = next.map((item) => ({ ...item }));
+  resolvedReviewIds = new Set();
+}
+
+// 관리자 화면 시험용: 사용자용 목록(GET /api/dormitory-schedules)이 관리자가 바꾼 일정을 주게 한다.
+// server.use(adminSchedulesAsUserList)로 쓴다. 기간 [from, to)와 겹치는 일정만 준다(dorm 핸들러와 같은 규칙).
+export const adminSchedulesAsUserList: HttpHandler = http.get('*/api/dormitory-schedules', ({ request }) => {
+  const url = new URL(request.url);
+  const fromAt = Date.parse(`${url.searchParams.get('from') ?? ''}T00:00:00+09:00`);
+  const toAt = Date.parse(`${url.searchParams.get('to') ?? ''}T00:00:00+09:00`);
+  if (Number.isNaN(fromAt) || Number.isNaN(toAt) || fromAt >= toAt) return invalidInput('from must be before to');
+  const items = schedules.filter((item) => {
+    const start = Date.parse(item.startAt);
+    const end = item.endAt ? Date.parse(item.endAt) : null;
+    return start < toAt && (end !== null ? end > fromAt : start >= fromAt);
+  });
+  return ok({ items });
+});
+
 const noContent = () => new HttpResponse(null, { status: 204 });
 const isOptionalText = (value: unknown, max: number) => value == null || (typeof value === 'string' && value.length <= max);
 

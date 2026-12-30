@@ -7,6 +7,15 @@ export {
   useRejectCertification,
 } from './hooks/useAdminCertifications';
 export { useMatchingConfig, useSetMatchingConfig } from './hooks/useAdminMatchingConfig';
+export {
+  useAdminDormitorySchedules,
+  useCreateDormitorySchedule,
+  useDeleteDormitorySchedule,
+  useResolveScheduleReview,
+  useScheduleReviewCount,
+  useScheduleReviews,
+  useUpdateDormitorySchedule,
+} from './hooks/useAdminDormitorySchedules';
 export { useAdminUser, useAdminUserPage, useBanUser, useUnbanUser } from './hooks/useAdminUsers';
 export { usePublishAnnouncement } from './hooks/useAdminAnnouncement';
 export { useMonitoringSummary, useMonitoringUsers, usePendingCertificationCount } from './hooks/useAdminMonitoring';
@@ -33,6 +42,13 @@ export {
   publishFailureMessage,
 } from './model/adminAnnouncementForm';
 export type { AnnouncementDraft } from './model/adminAnnouncementForm';
+export {
+  schedulePatchFrom,
+  scheduleDeleteFailureMessage,
+  scheduleSaveFailureMessage,
+} from './model/adminScheduleForm';
+export { resolveReviewFailureMessage } from './model/adminScheduleReview';
+export { currentKstMonth, monthFrom, monthLabel, shiftMonth } from './model/adminScheduleTime';
 export { chatMetrics, formatAdminDateTime, formatCount, matchingMetrics } from './model/adminMonitoringDisplay';
 export {
   ADMIN_REPORT_STATUS_LABELS,
@@ -46,6 +62,9 @@ export { AdminCertificationDetailCard } from './ui/AdminCertificationDetailCard'
 export { AdminCertificationList } from './ui/AdminCertificationList';
 export { AdminReportDetailCard } from './ui/AdminReportDetailCard';
 export { AdminReportList } from './ui/AdminReportList';
+export { AdminScheduleList } from './ui/AdminScheduleList';
+export { AdminScheduleReviewList } from './ui/AdminScheduleReviewList';
+export { ScheduleFormSheet } from './ui/ScheduleFormSheet';
 export { AdminPagination } from './ui/AdminPagination';
 export type { AdminPaginationProps } from './ui/AdminPagination';
 export { AdminUserDetailCard } from './ui/AdminUserDetailCard';
@@ -58,6 +77,7 @@ export { MatchingConfigForm } from './ui/MatchingConfigForm';
 export type { AdminMatchingConfig } from './api/adminMatchingConfigApi';
 export { RejectCertificationSheet } from './ui/RejectCertificationSheet';
 export { ReviewReportSheet } from './ui/ReviewReportSheet';
+export type { AdminDormitorySchedule, AdminScheduleReview } from './api/adminDormitoryScheduleApi';
 export type { AdminCertification, AdminCertificationDetail, AdminCertificationStatus } from './api/adminCertificationApi';
 export type { MonitoringSummary, MonitoringUser } from './api/adminMonitoringApi';
 export type { AdminReport, AdminReportReviewStatus, AdminReportStatus } from './api/adminReportApi';
