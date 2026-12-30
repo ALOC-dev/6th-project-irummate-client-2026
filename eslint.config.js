@@ -105,7 +105,7 @@ export default tseslint.config(
       'dist', 'dist-admin-web', 'coverage', 'playwright-report', 'test-results',
       'public', 'android', 'ios', 'draft', 'docs-private',
       'src/shared/api/generated',
-      // 옛 JS 뼈대 중 uukdo 영역 파일(정리는 uukdo가 판단). allowJs를 끄므로 빌드에도 들어가지 않는다.
+      // 옛 JS 뼈대 파일. allowJs를 끄므로 빌드에도 들어가지 않는다.
       'src/**/*.{js,jsx}',
     ],
   },

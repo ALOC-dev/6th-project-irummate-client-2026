@@ -70,24 +70,16 @@ React · TypeScript(strict) · Vite · TanStack Query · React Router(데이터 
 - 기숙사 인증이 필요한 기능(매칭, 매칭 채팅방)은 `features/auth`의 `getServiceAccess` 표로만 막는다. 이용 범위는 확정 전 임시 기준이다(ADR 0004 결정 5).
 - 가드는 화면을 나누는 용도다. 실제 권한은 서버가 검사한다.
 
-## 소유권 (CODEOWNERS와 같다)
+## 계약 파일과 공동 작업
 
-- **강현(iaruok)** (계정·룸메이트·관리자)
-  - feature: `auth`, `terms`, `profile`, `verification`, `roommate`, `admin`
-  - 공통 계층: `app`(`ChatSocketProvider` 제외), `shared/api`, `shared/platform`, `shared/config`
-  - 페이지: `pages/onboarding`, `pages/match`, `pages/my`(`NotificationSettingsPage.tsx` 제외), `pages/admin`
-- **지원(uukdo)** (디자인 시스템·커뮤니티)
-  - feature: `dorm`, `mate-post`, `chat`, `notification`
-  - 공통 계층: `shared/styles`, `shared/ui`, `shared/lib`, `shared/assets`, `app/providers/ChatSocketProvider.tsx`
-  - 페이지: `pages/home`, `pages/mate`, `pages/chat`, `pages/my/NotificationSettingsPage.tsx`
-- 네이티브 프로젝트(`android/`, `ios/`)와 `capacitor.config.ts`는 공동 담당이다. iOS의 플랫폼 코드(`shared/platform`)는 iaruok가 쓰고, `ios/` 생성·Xcode 설정·iOS 실기기 시험은 Mac을 쓰는 uukdo가 맡는다.
+- 모든 영역은 두 사람 모두 고칠 수 있다(ADR 0021).
+- `ios/` 생성·Xcode 설정·iOS 실기기 시험은 Mac을 쓰는 uukdo가 맡는다(ADR 0002).
 - 계약 파일은 바꿀 때 상대의 리뷰가 필요하다: `app/router/paths.ts`, `features/auth/index.ts`, `shared/api/index.ts`, `shared/platform/index.ts`, `shared/ui/index.ts`, `package.json`
 - 계약을 바꿀 때는 선택 필드만 추가하는 것을 기본으로 한다. 기존 이름은 바꾸지 않는다. 호환이 깨지는 변경이 불가피하면 구현 전에 상대와 합의하고, PR에 영향 범위와 마이그레이션 방안을 적는다.
-- 상대가 소유한 폴더는 고치지 않는다. 필요하면 PR 설명에 요청을 적는다.
 
 ## 공통 UI
 
-**uukdo**가 shared/ui/index.ts에 공개한 공통 컴포넌트만 사용한다. 컴포넌트 목록과 사용 규칙은 uukdo가 관리한다.
+`shared/ui/index.ts`에 공개한 공통 컴포넌트만 사용한다.
 
 ## 작업 방식
 
@@ -141,16 +133,14 @@ React · TypeScript(strict) · Vite · TanStack Query · React Router(데이터 
 다음 항목은 **필수 검토 대상**이다. 상대 개발자의 승인 없이 병합할 수 없고, 문제가 해결되기 전까지 병합할 수 없다.
 
 1. **공통 계약 변경:** API, 라우팅, 공개 인터페이스 및 데이터 모델 변경
-2. **소유권 변경:** 상대 개발자의 담당 영역을 수정하는 경우
-3. **보안 변경:** 인증, 권한, 토큰 관리 및 민감정보 처리 로직 변경
-4. **아키텍처 변경:** 프로젝트 구조, 전역 상태 관리, 핵심 라이브러리 변경
-5. **기존 기능 영향:** 변경으로 기존 동작이 깨지거나 호환성이 손상되는 경우
-6. **검증 실패:** 빌드, 타입 검사, 필수 테스트 및 CI 실패
+2. **보안 변경:** 인증, 권한, 토큰 관리 및 민감정보 처리 로직 변경
+3. **아키텍처 변경:** 프로젝트 구조, 전역 상태 관리, 핵심 라이브러리 변경
+4. **기존 기능 영향:** 변경으로 기존 동작이 깨지거나 호환성이 손상되는 경우
+5. **검증 실패:** 빌드, 타입 검사, 필수 테스트 및 CI 실패
 
 ### 변경 및 승인 절차
 
 - 공통 계약 및 아키텍처 변경은 **구현 전에 상대 개발자와 합의**한다.
-- 상대 개발자의 소유 영역을 수정해야 할 경우 사전에 협의한다.
 - Breaking Change는 위 계약 규칙에 따라 상대와 합의한 뒤에만 진행하고, 영향 범위와 마이그레이션 방안을 PR에 명시한다.
 - 검토자가 Blocking Comment를 남기면 해결 및 재확인 전까지 병합하지 않는다.
 - 구조적 의사결정은 `docs/adr/`에 기록한다.
