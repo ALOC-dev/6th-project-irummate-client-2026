@@ -54,7 +54,8 @@ describe('차단하면 신고도 함께 남긴다', () => {
     const user = await openRoom(/^매이트 채팅 오늘 저녁 학식/);
     // 꾹 누르기 타이머(450ms) 없이 바로 열리는 메뉴 키로 연다(block.test와 같음).
     fireEvent.contextMenu(await screen.findByText('6시에 로비에서 봬요!'));
-    await user.click(await screen.findByRole('menuitem', { name: '차단하기' }));
+    // 병렬 실행에서 방 화면이 늦게 그려지면 기본 대기(1초)를 넘길 수 있어 report.test와 같이 길게 둔다.
+    await user.click(await screen.findByRole('menuitem', { name: '차단하기' }, { timeout: 3000 }));
     await user.click(within(await screen.findByRole('dialog', { name: '이 사용자를 차단할까요?' })).getByRole('button', { name: '차단하기' }));
     await screen.findByText('이 사용자를 차단했어요');
     await waitFor(() => expect(getMswReports()).toHaveLength(1));
