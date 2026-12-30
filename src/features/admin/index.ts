@@ -6,6 +6,7 @@ export {
   useApproveCertification,
   useRejectCertification,
 } from './hooks/useAdminCertifications';
+export { useMatchingConfig, useSetMatchingConfig } from './hooks/useAdminMatchingConfig';
 export { useAdminUser, useAdminUserPage, useBanUser, useUnbanUser } from './hooks/useAdminUsers';
 export { usePublishAnnouncement } from './hooks/useAdminAnnouncement';
 export { useMonitoringSummary, useMonitoringUsers, usePendingCertificationCount } from './hooks/useAdminMonitoring';
@@ -24,6 +25,7 @@ export {
 } from './model/adminCertificationDisplay';
 export type { AdminCertificationTab } from './model/adminCertificationDisplay';
 export { banFailureMessage } from './model/adminUserDisplay';
+export { EMPTY_MATCHING_CONFIG, formatMatchDate, matchingConfigFailureMessage } from './model/adminMatchingConfigForm';
 export {
   announcementRequestKey,
   announcementTargetLabel,
@@ -52,6 +54,8 @@ export { AnnouncementForm } from './ui/AnnouncementForm';
 export { MonitoringMetricGrid } from './ui/MonitoringMetricGrid';
 export { MonitoringUserTable } from './ui/MonitoringUserTable';
 export { BanUserSheet } from './ui/BanUserSheet';
+export { MatchingConfigForm } from './ui/MatchingConfigForm';
+export type { AdminMatchingConfig } from './api/adminMatchingConfigApi';
 export { RejectCertificationSheet } from './ui/RejectCertificationSheet';
 export { ReviewReportSheet } from './ui/ReviewReportSheet';
 export type { AdminCertification, AdminCertificationDetail, AdminCertificationStatus } from './api/adminCertificationApi';
