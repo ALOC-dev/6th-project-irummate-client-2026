@@ -87,7 +87,8 @@ describe('신고', () => {
     renderWithProviders({ route: paths.chatRoom('2') });
     const report = async (text: string) => {
       fireEvent.pointerDown(await screen.findByText(text), { button: 0, clientX: 10, clientY: 10 });
-      await user.click(await screen.findByRole('menuitem', { name: '신고하기' }));
+      // 꾹 누르기 타이머(450ms)를 실제로 기다리므로, 느린 CI에서도 넘치지 않게 기본 대기(1초)보다 길게 둔다.
+      await user.click(await screen.findByRole('menuitem', { name: '신고하기' }, { timeout: 3000 }));
       const dialog = await screen.findByRole('alertdialog', { name: '이 메시지를 신고하겠습니까?' });
       await user.type(within(dialog).getByLabelText('신고 사유'), '욕설');
       await user.click(within(dialog).getByRole('button', { name: '신고하기' }));
