@@ -3,6 +3,7 @@ import { http, HttpResponse, type HttpHandler } from 'msw';
 import { mockRecruitmentId } from '../fixtures/recruitmentId';
 import { mswUserId } from '../fixtures/session';
 import { MINUTE, serverTimeFromNow } from '../fixtures/serverTime';
+import { isMswBlocked } from './block';
 import { fail, ok } from './envelope';
 import { getMswCardStatus } from './roommate';
 
@@ -138,6 +139,7 @@ function faqAnswer(question: string): string {
 // 매칭 방의 확정 값은 가짜 매칭 서버(roommate) 카드 상태를 따른다. 패널에서 확정하면 방 정보도 바뀐다.
 function withMatchState(item: ServerChatRoom): ServerChatRoom {
   if (item.type !== 'MATCH' || !item.partnerId) return item;
+  if (isMswBlocked(item.partnerId) && item.matchStatus !== 'FINAL_CONFIRMED') return { ...item, matchStatus: 'CLOSED', canConfirm: false };
   const status = getMswCardStatus(item.partnerId);
   if (!status || status === item.matchStatus) return item;
   if (status === 'CONFIRM_PENDING' || status === 'FINAL_CONFIRMED') {
@@ -180,6 +182,7 @@ export const chatHandlers: HttpHandler[] = [
     const roomId = Number(params.roomId);
     const { lastReadMessageId } = (await request.json()) as { lastReadMessageId?: number };
     if (!store().messages.has(roomId)) return fail(403, 'CHAT_ROOM_ACCESS_DENIED', '채팅방에 참여하지 않았습니다.');
+    if (isMswBlocked(store().rooms.find((item) => item.roomId === roomId)?.partnerId)) return fail(403, 'USER_BLOCKED', '해당 사용자와의 상호작용이 제한되어 있습니다.');
     if (!lastReadMessageId || lastReadMessageId < 1) return fail(400, 'INVALID_INPUT', '잘못된 요청입니다.');
     store().read.set(roomId, Math.max(store().read.get(roomId) ?? 0, lastReadMessageId));
     return ok({ success: true });

@@ -35,6 +35,8 @@ export interface MateProfileViewProps {
   onRejected(toast: string): void;
   // 머리글의 신고 버튼. 넘기지 않으면 버튼이 없다. 이름은 확인창에 보여 줄 값이다.
   onReport?(name: string): void;
+  // 머리글의 차단하기. 넘기지 않으면 버튼이 없다.
+  onBlock?(name: string): void;
 }
 
 const TAB_ITEMS = [
@@ -94,7 +96,7 @@ function Actions({ reaction, busy, onLike, onOpenConfirm }: ActionsProps) {
 
 // 메이트 프로필(v1.6 MC-02): 사람 정보, 생활 궁합, 생활 패턴·소개 탭, 하단 버튼, 제외·거절 확인 시트.
 export function MateProfileView(props: MateProfileViewProps) {
-  const { mateId, tab, onTabChange, confirm, onOpenConfirm, onCloseConfirm, onBack, onGoMatch, onLiked, onRejected, onReport } = props;
+  const { mateId, tab, onTabChange, confirm, onOpenConfirm, onCloseConfirm, onBack, onGoMatch, onLiked, onRejected, onReport, onBlock } = props;
   const profile = useMateProfile(mateId);
   const mySurvey = useMySurvey();
   const react = useMatchReaction();
@@ -106,7 +108,16 @@ export function MateProfileView(props: MateProfileViewProps) {
         <RoommateIcon name="chevron-left" className="size-6 text-fg-strong" />
       </IconButton>
       {onReport && profile.status === 'found' ? (
-        <span className="ml-auto">
+        <span className="ml-auto flex items-center">
+          {onBlock ? (
+            <button
+              type="button"
+              className="h-11 rounded-pill px-2 text-body-sm font-semibold text-danger active:opacity-60 focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
+              onClick={() => onBlock(profile.card.displayName)}
+            >
+              차단하기
+            </button>
+          ) : null}
           <IconButton label="프로필 신고" variant="ghost" size="sm" onClick={() => onReport(profile.card.displayName)}>
             <Icon name="report" className="size-[22px] text-fg-strong" />
           </IconButton>

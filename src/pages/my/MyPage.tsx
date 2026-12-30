@@ -94,6 +94,12 @@ export default function MyPage() {
             title="알림 설정"
             onClick={() => void navigate(paths.notificationSettings)}
           />
+          <ListItem
+            icon={<MyMenuIcon name="blocked" />}
+            iconTone="ink"
+            title="차단한 사용자"
+            onClick={() => void navigate(paths.blockedUsers)}
+          />
         </MenuCard>
 
         <MenuCard>

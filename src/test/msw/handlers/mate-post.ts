@@ -3,6 +3,7 @@ import { http, type HttpHandler } from 'msw';
 import { isUuid, mockRecruitmentId } from '../fixtures/recruitmentId';
 import { mswUserId } from '../fixtures/session';
 import { DAY, HOUR, MINUTE, serverTimeFromNow, toServerDateTime } from '../fixtures/serverTime';
+import { isMswBlocked } from './block';
 import { fail, ok } from './envelope';
 
 // mate-post 핸들러 (uukdo 담당). 이 feature 담당자만 이 파일을 고친다.
@@ -174,7 +175,7 @@ export const matePostHandlers: HttpHandler[] = [
     const size = Number(url.searchParams.get('size') ?? 10);
     const cursorId = url.searchParams.get('cursorId') ?? '';
     if (badSize(size) || (cursorId && !isUuid(cursorId))) return fail(400, 'INVALID_INPUT', '잘못된 요청입니다.');
-    const visible = store().filter((item) => item.visibility === 'VISIBLE' && (!category || item.category === category));
+    const visible = store().filter((item) => item.visibility === 'VISIBLE' && !isMswBlocked(item.authorId) && (!category || item.category === category));
 
     if (sort === 'CLOSING_SOON') {
       const now = serverTimeFromNow(0);
