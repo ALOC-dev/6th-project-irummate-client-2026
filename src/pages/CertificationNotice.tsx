@@ -6,6 +6,7 @@ import { ChatIcon } from '@features/chat';
 import { useGoBack } from '@shared/lib';
 import { Button, IconButton, PageHeader } from '@shared/ui';
 
+import { CertificationArt } from './CertificationArt';
 import { ReviewStatus } from './ReviewStatus';
 
 export interface CertificationNoticeProps {
@@ -49,19 +50,28 @@ export function CertificationNotice({ screenId, name, feature, access, back = fa
           </IconButton>
         ) : undefined}
       />
-      <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-between gap-8 px-5 pb-6 pt-10">
-        <section aria-labelledby="certification-notice-title" className="flex flex-col items-center text-center">
-          <img
-            src="/brand/irumae.webp"
-            alt=""
-            width={104}
-            height={104}
-            className="block size-[104px] object-contain drop-shadow-[0_12px_20px_var(--color-primary-soft-hover)]"
-          />
-          <h3 id="certification-notice-title" className="m-0 mt-4 text-title-1 font-extrabold tracking-irum-tight text-fg-strong">
+      <div className={['mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-between gap-8 px-5 pb-6', reviewing ? 'pt-10' : ''].join(' ')}>
+        {/* 인증 전 안내는 그림과 글을 머리글과 버튼 사이 가운데에 둔다. 그림 위쪽 빈 자리(40px)의 절반만큼 올려 눈에 보이는 가운데를 맞춘다. */}
+        <section
+          aria-labelledby="certification-notice-title"
+          className={['flex flex-col items-center text-center', reviewing ? '' : 'my-auto -translate-y-5'].join(' ')}
+        >
+          {reviewing ? (
+            <img
+              src="/brand/irumae.webp"
+              alt=""
+              width={104}
+              height={104}
+              className="block size-[104px] object-contain drop-shadow-[0_12px_20px_var(--color-primary-soft-hover)]"
+            />
+          ) : <CertificationArt />}
+          <h3
+            id="certification-notice-title"
+            className={['m-0 font-extrabold tracking-irum-tight text-fg-strong', reviewing ? 'mt-4 text-title-1' : 'mt-5 text-title-2'].join(' ')}
+          >
             {reviewing ? '기숙사 인증을 확인하고 있어요' : '기숙사 인증이 필요해요'}
           </h3>
-          <p className="m-0 mt-2 break-keep text-body text-fg-muted">
+          <p className={['m-0 break-keep text-fg-muted', reviewing ? 'mt-2 text-body' : 'mt-1.5 text-body-sm'].join(' ')}>
             {reviewing ? `인증이 끝나면 바로 ${feature}을 시작할 수 있어요.` : `인증을 마치면 ${feature}을 이용할 수 있어요.`}
           </p>
           {reviewing ? <ReviewStatus /> : null}
@@ -69,7 +79,10 @@ export function CertificationNotice({ screenId, name, feature, access, back = fa
         {reviewing ? (
           <Button size="lg" fullWidth onClick={() => navigate(paths.home)}>홈으로</Button>
         ) : (
-          <Button size="lg" fullWidth onClick={() => navigate(paths.onboarding.certification)}>기숙사 인증하기</Button>
+          // 누를 때 줄어드는 효과를 막지 않게 움직임은 버튼 바깥에 준다.
+          <div className="cert-cta">
+            <Button size="lg" fullWidth onClick={() => navigate(paths.onboarding.certification)}>기숙사 인증하기</Button>
+          </div>
         )}
       </div>
     </main>
