@@ -11,29 +11,38 @@ export interface StudentIdCardProps {
 }
 
 // MY 학생증 카드(v1.6 MY-01 앞면). 조회만 한다: 수정 버튼과 뒷면은 두지 않는다(ADR 0011 결정 7).
+// 크기는 모두 카드 폭 기준(cqw)이다. 기기 폭이 달라도 같은 비율로 보인다(시안 기준 카드 폭 350px에서 1cqw = 3.5px).
+// 칸 나누기: 로고는 왼쪽 아래 42%, 사진·글자는 오른쪽 44cqw 안에 둔다. 학과는 2줄까지, 이름은 1줄까지 보이고 넘치면 말줄임한다.
 export function StudentIdCard({ basicInfo, nickname, profileImageUrl }: StudentIdCardProps) {
   const name = basicInfo?.realName || nickname;
-  const meta = basicInfo ? studentMetaLabel(basicInfo.department, basicInfo.studentId) : [];
+  const { department, admissionYear } = basicInfo
+    ? studentMetaLabel(basicInfo.department, basicInfo.studentId)
+    : { department: null, admissionYear: null };
 
   return (
     <section
       aria-label="학생증 프로필"
-      className="relative aspect-[1.75] min-h-50 overflow-hidden rounded-[16px] bg-linear-150 from-(--color-blue-450) to-(--color-blue-600) text-fg-on-brand shadow-brand"
+      className="@container relative aspect-[1.75] overflow-hidden rounded-[16px] bg-linear-150 from-(--color-blue-450) to-(--color-blue-600) text-fg-on-brand shadow-brand"
     >
-      <p className="absolute top-4.5 left-5 text-caption font-extrabold tracking-[0.08em]">UNIVERSITY OF SEOUL</p>
+      <p className="absolute top-[5.1cqw] left-[5.7cqw] text-[3.4cqw] leading-none font-extrabold tracking-[0.08em]">UNIVERSITY OF SEOUL</p>
       {/* SchoolLogo는 스스로 relative라 absolute를 함께 주면 자리가 흐트러진다. 자리는 바깥 상자로 잡는다. */}
-      <div className="absolute -bottom-[10%] left-[4%] w-[40%]">
+      {/* 실제 학생증 배치: 로고는 왼쪽 아래, 아래는 카드 경계에서 조금(높이의 5%) 잘린다.
+          이 카드는 실제 학생증보다 가로가 길어서, 로고를 라벨보다 조금 왼쪽에 두고 가로로만 1.08배 늘린다(왼쪽 끝 기준). */}
+      <div className="absolute -bottom-[5%] left-[3.5cqw] w-[42%] origin-left scale-x-[1.08]">
         <SchoolLogo still />
       </div>
-      <div className="absolute right-5 bottom-5 flex max-w-[50%] flex-col items-end gap-2.5 text-right">
-        <Avatar name={name} src={profileImageUrl ?? undefined} size={72} decorative />
-        <div>
-          <p className="text-title-1 font-extrabold tracking-irum-tight [overflow-wrap:anywhere]">{name}</p>
-          {meta.length ? (
-            <p className="mt-0.5 flex flex-wrap justify-end gap-x-1.5 break-keep text-body font-semibold [overflow-wrap:anywhere]">
-              {meta.map((part, index) => (
-                <span key={part} className={index === 0 ? 'text-fg-on-brand' : 'text-fg-on-brand/65'}>{part}</span>
-              ))}
+      <div className="absolute top-[5.1cqw] right-[5.7cqw] bottom-[5.7cqw] flex w-[44cqw] flex-col items-end justify-end gap-[2.8cqw] text-right">
+        {/* 흰 테두리는 흰 바탕 + 안쪽 여백으로 만든다. ring(바깥 그림자)으로 두르면 사진 가장자리와 테두리 사이로 파란 바탕이 비친다. */}
+        <span className="size-[20.5cqw] shrink-0 rounded-avatar bg-fg-on-brand p-[0.85cqw]">
+          <Avatar name={name} src={profileImageUrl ?? undefined} decorative className="size-full!" />
+        </span>
+        <div className="w-full min-w-0">
+          <p className="truncate text-[6.85cqw] leading-[1.2] font-extrabold tracking-irum-tight">{name}</p>
+          {department || admissionYear ? (
+            <p className="mt-[0.6cqw] line-clamp-2 text-[3.9cqw] leading-[1.3] font-semibold break-keep">
+              {department ? <span className="text-fg-on-brand">{department}</span> : null}
+              {department && admissionYear ? ' ' : null}
+              {admissionYear ? <span className="whitespace-nowrap text-fg-on-brand/65">{admissionYear}</span> : null}
             </p>
           ) : null}
         </div>

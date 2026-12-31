@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 
-import { LOGO_BARS } from './logoBars';
+import { LOGO_PATHS, LOGO_VIEWBOX } from './logoPaths';
 
 export interface SchoolLogoProps {
   /** 보조 기술이 읽는 이름. 비우면 꾸밈으로 숨긴다. */
@@ -18,7 +18,7 @@ export interface SchoolLogoProps {
 /** 학교 로고를 흰색으로 그리고 아주 옅은 파란 빛을 두른다. 천천히 떠다닌다. */
 export function SchoolLogo({ label, active = true, still = false, className }: SchoolLogoProps) {
   const motion: CSSProperties | undefined = active ? undefined : { animationPlayState: 'paused' };
-  const bars = LOGO_BARS.map((bar) => <path key={bar.d} d={bar.d} />);
+  const shapes = LOGO_PATHS.map((shape) => <path key={shape.transform} d={shape.d} transform={shape.transform} />);
 
   return (
     <div
@@ -28,21 +28,21 @@ export function SchoolLogo({ label, active = true, still = false, className }: S
       className={['relative', className].filter(Boolean).join(' ')}
     >
       <svg
-        viewBox="0 0 810 405"
+        viewBox={LOGO_VIEWBOX}
         className={[
           'absolute inset-0 size-full overflow-visible blur-[22px]',
           still ? 'opacity-10' : 'animate-irum-neon motion-reduce:animate-none motion-reduce:opacity-10',
         ].join(' ')}
         style={motion}
       >
-        <g style={{ fill: 'var(--color-primary)' }}>{bars}</g>
+        <g style={{ fill: 'var(--color-primary)' }}>{shapes}</g>
       </svg>
       <svg
-        viewBox="0 0 810 405"
+        viewBox={LOGO_VIEWBOX}
         className={['relative block w-full overflow-visible', still ? '' : 'animate-irum-float will-change-transform motion-reduce:animate-none'].join(' ')}
         style={{ ...motion, filter: 'var(--logo-neon-edge)' }}
       >
-        <g style={{ fill: 'var(--color-white)' }}>{bars}</g>
+        <g style={{ fill: 'var(--color-white)' }}>{shapes}</g>
       </svg>
     </div>
   );

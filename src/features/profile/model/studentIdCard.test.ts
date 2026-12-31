@@ -17,10 +17,10 @@ describe('admissionYearLabel', () => {
 
 describe('studentMetaLabel', () => {
   it.each([
-    ['컴퓨터과학부', '2026920000', ['컴퓨터과학부', '26학번']],
-    ['컴퓨터과학부', '', ['컴퓨터과학부']],
-    ['', '2026920000', ['26학번']],
-    ['', '', []],
+    ['컴퓨터과학부', '2026920000', { department: '컴퓨터과학부', admissionYear: '26학번' }],
+    ['컴퓨터과학부', '', { department: '컴퓨터과학부', admissionYear: null }],
+    ['  ', '2026920000', { department: null, admissionYear: '26학번' }],
+    ['', '', { department: null, admissionYear: null }],
   ])('%s, %s → %o', (department, studentId, expected) => {
     expect(studentMetaLabel(department, studentId)).toEqual(expected);
   });
