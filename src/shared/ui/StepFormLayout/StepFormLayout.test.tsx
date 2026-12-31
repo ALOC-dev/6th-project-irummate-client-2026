@@ -30,4 +30,19 @@ describe('StepFormLayout', () => {
     await userEvent.click(screen.getByRole('button', { name: '저장' }));
     expect(onSubmit).toHaveBeenCalledOnce();
   });
+
+  // jsdom은 배치를 계산하지 않아 높이는 볼 수 없다. 남은 높이를 채우는 클래스가 켜질 때만 붙는지만 본다.
+  it.each([
+    [true, true],
+    [false, false],
+  ])('fillBody=%s이면 본문이 남은 높이를 채운다: %s', (fillBody, fills) => {
+    render(
+      <StepFormLayout title="닉네임" fillBody={fillBody} footer={<button type="button">다음</button>}>
+        <p>본문</p>
+      </StepFormLayout>,
+    );
+    const body = screen.getByText('본문').parentElement;
+    expect(body?.classList.contains('flex-1')).toBe(fills);
+    expect(body?.parentElement?.classList.contains('flex-col')).toBe(fills);
+  });
 });
