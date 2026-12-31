@@ -151,6 +151,6 @@ export function findPublicPolicy(key: string | null | undefined): PolicyDoc | nu
 // 체크 문장은 원문의 ☐ 줄이다. 확인 값과 버전은 auth의 AGE_CONFIRMATION으로 로그인 요청에 보낸다.
 export const LOGIN_NOTICE_DOC: PolicyDoc = {
   title: '로그인 전 안내',
-  body: `## 이용 연령 확인\n\n${ageConfirmationV1}\n${socialLoginNotice}`,
+  body: `### 이용 연령 확인\n\n${ageConfirmationV1}\n${socialLoginNotice}`,
 };
 export const AGE_CONFIRMATION_TEXT = '[가입 필수] 저는 만 14세 이상입니다.';

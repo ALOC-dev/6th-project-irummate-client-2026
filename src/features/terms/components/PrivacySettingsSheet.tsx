@@ -98,7 +98,7 @@ function OptionalConsentRow({ consentKey, consent }: { consentKey: ConsentKey; c
         </p>
       ) : null}
       {docOpen && item ? (
-        <div id={docId} className="rounded-control bg-surface-sunken p-4">
+        <div id={docId}>
           <PolicyDocument doc={item.doc} />
         </div>
       ) : null}
