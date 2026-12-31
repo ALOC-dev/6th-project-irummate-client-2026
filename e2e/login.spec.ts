@@ -28,7 +28,7 @@ test('로그인 → 새로 고침해도 로그인 유지 → 로그아웃 → �
 
   await page.getByRole('button', { name: '로그아웃' }).click();
 
-  await expect(page.getByRole('heading', { name: /나와 결이 맞는/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /서울시립대 학생들의/ })).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);
 
   // 로그아웃 뒤에는 새로 고침해도 재발급되지 않는다.

@@ -242,6 +242,8 @@
   --animate-irum-rise-out: irum-rise-out var(--duration-exit) var(--ease-irum-exit) both;
   --animate-irum-hop: irum-hop 450ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
   --animate-irum-hop-again: irum-hop-again 450ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  /* 로그인 화면 캐릭터: 3.2초마다 한 번 살짝 튀어오른다(앞 약 0.8초만 움직이고 나머지는 쉼). 처음 0.6초는 기다렸다 시작한다. */
+  --animate-irum-jump: irum-jump 3.2s 600ms infinite backwards;
 
   /* 신고 방법 안내의 시연. 0.7초 뒤 두 번: 360ms 움직임, 700ms 멈춤, 360ms 돌아옴 */
   --animate-irum-swipe-demo: irum-swipe-demo 1420ms 700ms 2 backwards;
@@ -351,6 +353,14 @@
   @keyframes irum-hop-again {
     0%, 100% { transform: translate3d(0, 0, 0); }
     40% { transform: translate3d(0, -14px, 0); }
+  }
+  /* 웅크림 → 올라감(감속) → 내려옴(가속) → 착지 눌림 → 원래 모양. 아래쪽 기준으로 늘고 줄어야 바닥에 붙어 보인다(transform-origin: bottom). */
+  @keyframes irum-jump {
+    0% { transform: translate3d(0, 0, 0) scale(1, 1); animation-timing-function: ease-out; }
+    5% { transform: translate3d(0, 0, 0) scale(1.04, 0.94); animation-timing-function: var(--ease-irum-out); }
+    13% { transform: translate3d(0, -14px, 0) scale(0.98, 1.03); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+    20% { transform: translate3d(0, 0, 0) scale(1.03, 0.96); animation-timing-function: ease-out; }
+    26%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
   }
   @keyframes irum-pop {
     0% { opacity: 0; transform: scale(0.4); }
