@@ -11,7 +11,7 @@ import { resetMswAdminSchedules } from './msw/handlers/adminSchedules';
 import { resetMswBlocks } from './msw/handlers/block';
 import { resetMswNickname, resetMswProfileImage } from './msw/handlers/profile';
 import { resetMswRoommate } from './msw/handlers/roommate';
-import { resetMswAiConsent, resetMswRequiredConsents } from './msw/handlers/terms';
+import { resetMswAiConsent, resetMswRequiredConsents, resetMswUsageAnalyticsConsent } from './msw/handlers/terms';
 import { resetSessionScenario } from './msw/scenarios/session';
 import { server } from './msw/server';
 
@@ -68,6 +68,7 @@ afterEach(() => {
   resetMswRequiredConsents();
   // MY에서 바꾼 AI 학습 동의(가짜 서버 기록)도 가입 때 값으로 돌린다.
   resetMswAiConsent();
+  resetMswUsageAnalyticsConsent();
   // 매칭 카드 상태(좋아요·제외로 바뀐 가짜 서버 기록)도 테스트마다 되돌린다.
   resetMswRoommate();
   // 가입 중 바꾼 닉네임(가짜 서버 기록)도 되돌린다.

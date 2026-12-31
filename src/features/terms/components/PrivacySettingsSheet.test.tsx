@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -7,13 +7,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { registerAuthHandlers } from '@shared/api';
 import { mswAccessToken } from '@test/msw/fixtures/session';
 import { fail } from '@test/msw/handlers/envelope';
-import { resetMswAiConsent } from '@test/msw/handlers/terms';
+import { getMswUsageAnalyticsConsent, resetMswAiConsent, setMswUsageAnalyticsConsent } from '@test/msw/handlers/terms';
 import { setSessionScenario } from '@test/msw/scenarios/session';
 import { server } from '@test/msw/server';
 
 import { PrivacySettingsSheet } from './PrivacySettingsSheet';
 
 const LABEL = '인증 사진 AI 학습 활용 동의';
+const USAGE_LABEL = '서비스 이용 기록 분석 동의';
 
 function renderSheet() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -95,11 +96,61 @@ describe('PrivacySettingsSheet', () => {
 
   it('보기를 누르면 동의서 본문을 펼친다', async () => {
     const { user } = renderSheet();
-    const view = await screen.findByRole('button', { name: '보기' });
+    const [aiView] = await screen.findAllByRole('button', { name: '보기' });
 
-    await user.click(view);
+    await user.click(aiView!);
 
     expect(screen.getByRole('button', { name: '접기' })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText(/본문을 준비하고 있어요/)).toBeInTheDocument();
+  });
+
+  describe('서비스 이용 기록 분석 동의', () => {
+    it('AI 동의 아래에 꺼진 채로 보이고, 켜면 동의·끄면 철회가 서버에 남는다', async () => {
+      const { user } = renderSheet();
+      const switches = await screen.findAllByRole('switch');
+      expect(switches.map((item) => item.getAttribute('aria-label') ?? item.textContent)).toEqual([LABEL, USAGE_LABEL]);
+      const toggle = screen.getByRole('switch', { name: USAGE_LABEL });
+      await waitFor(() => expect(toggle).toBeEnabled());
+      expect(toggle).toHaveAttribute('aria-checked', 'false');
+
+      await user.click(toggle);
+      await waitFor(() => expect(getMswUsageAnalyticsConsent()).toBe('AGREED'));
+      await waitFor(() => expect(toggle).toBeEnabled());
+      expect(toggle).toHaveAttribute('aria-checked', 'true');
+
+      await user.click(toggle);
+      await waitFor(() => expect(getMswUsageAnalyticsConsent()).toBe('WITHDRAWN'));
+      await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'));
+      expect(screen.getByRole('switch', { name: LABEL })).toHaveAttribute('aria-checked', 'false');
+    });
+
+    it('서버가 거절하면 스위치를 되돌리고 문구를 보인다', async () => {
+      setMswUsageAnalyticsConsent('AGREED');
+      server.use(
+        http.put('*/api/privacy/consents/USAGE_ANALYTICS', () => fail(500, 'INTERNAL_SERVER_ERROR', '서버 오류')),
+      );
+      const { user } = renderSheet();
+      const toggle = await screen.findByRole('switch', { name: USAGE_LABEL });
+      await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'));
+      await waitFor(() => expect(toggle).toBeEnabled());
+
+      await user.click(toggle);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('설정을 바꾸지 못했어요');
+      await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'));
+      expect(getMswUsageAnalyticsConsent()).toBe('AGREED');
+    });
+
+    it('보기를 누르면 수집 항목과 끄는 방법을 보여 준다', async () => {
+      const { user } = renderSheet();
+      const views = await screen.findAllByRole('button', { name: '보기' });
+
+      await user.click(views[1]!);
+
+      const doc = document.getElementById(views[1]!.getAttribute('aria-controls') ?? '');
+      expect(doc).not.toBeNull();
+      expect(within(doc!).getByText(/화면 방문 기록/)).toBeInTheDocument();
+      expect(within(doc!).getByText(/MY > 개인정보 설정에서 언제든 끌 수 있어요/)).toBeInTheDocument();
+    });
   });
 });

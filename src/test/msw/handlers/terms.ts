@@ -12,13 +12,13 @@ export const mswConsentDocumentVersion = '1.0';
 
 type ConsentStatus = 'NOT_DECIDED' | 'AGREED' | 'DECLINED' | 'WITHDRAWN';
 
-type ConsentType = 'TERMS_OF_SERVICE' | 'PROFILE_COLLECTION' | 'AI_CERT_TRAINING';
+type ConsentType = 'TERMS_OF_SERVICE' | 'PROFILE_COLLECTION' | 'AI_CERT_TRAINING' | 'USAGE_ANALYTICS';
 
 function consentView(type: ConsentType, status: ConsentStatus) {
   const decided = status !== 'NOT_DECIDED';
   return {
     type,
-    required: type !== 'AI_CERT_TRAINING',
+    required: type === 'TERMS_OF_SERVICE' || type === 'PROFILE_COLLECTION',
     status,
     documentVersion: decided ? mswConsentDocumentVersion : null,
     currentDocumentVersion: mswConsentDocumentVersion,
@@ -53,6 +53,21 @@ let aiConsentOverride: ConsentStatus | null = null;
 
 export function resetMswAiConsent(): void {
   aiConsentOverride = null;
+}
+
+// 서비스 이용 기록 분석 동의(가짜 서버 기록). 가입 동의 제출에 들어가지 않아 처음에는 늘 고르지 않음이다.
+let usageAnalyticsStatus: ConsentStatus = 'NOT_DECIDED';
+
+export function setMswUsageAnalyticsConsent(status: ConsentStatus): void {
+  usageAnalyticsStatus = status;
+}
+
+export function getMswUsageAnalyticsConsent(): ConsentStatus {
+  return usageAnalyticsStatus;
+}
+
+export function resetMswUsageAnalyticsConsent(): void {
+  usageAnalyticsStatus = 'NOT_DECIDED';
 }
 
 interface ChangeBody {
@@ -101,12 +116,13 @@ export const termsHandlers: HttpHandler[] = [
     }
     const profile = profileConsentStatus();
     const ai: ConsentStatus = profile === 'AGREED' ? (aiConsentOverride ?? 'DECLINED') : 'NOT_DECIDED';
-    // 서버는 동의 종류 3개(TERMS_OF_SERVICE·PROFILE_COLLECTION·AI_CERT_TRAINING)를 모두 돌려준다.
+    // 서버는 동의 종류를 모두 돌려준다. 여기서는 terms가 쓰는 종류만 흉내 낸다(FAQ 동의는 없음).
     return ok({
       consents: [
         consentView('TERMS_OF_SERVICE', termsConsentStatus()),
         consentView('PROFILE_COLLECTION', profile),
         consentView('AI_CERT_TRAINING', ai),
+        consentView('USAGE_ANALYTICS', usageAnalyticsStatus),
       ],
     });
   }),
@@ -124,6 +140,24 @@ export const termsHandlers: HttpHandler[] = [
       return fail(409, 'CONSENT_VERSION_CONFLICT', '현재 동의서를 다시 확인해 주세요.');
     }
     aiConsentOverride = body.action === 'AGREE' ? 'AGREED' : 'WITHDRAWN';
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  // 서버 규칙: 이용 기록 분석은 AGREE·WITHDRAW만(DECLINE 400), 동의는 현재 버전이어야 함(409),
+  // 동의하지 않은 상태의 철회는 기록 없이 204, 성공 204.
+  http.put('*/api/privacy/consents/USAGE_ANALYTICS', async ({ request }) => {
+    if (request.headers.get('Authorization') !== `Bearer ${mswAccessToken}`) {
+      return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
+    }
+    const body = (await request.json()) as ChangeBody;
+    if (body.action !== 'AGREE' && body.action !== 'WITHDRAW') {
+      return fail(400, 'INVALID_INPUT', '입력값이 유효하지 않습니다.');
+    }
+    if (body.action === 'AGREE' && body.documentVersion !== mswConsentDocumentVersion) {
+      return fail(409, 'CONSENT_VERSION_CONFLICT', '현재 동의서를 다시 확인해 주세요.');
+    }
+    if (body.action === 'AGREE') usageAnalyticsStatus = 'AGREED';
+    else if (usageAnalyticsStatus === 'AGREED') usageAnalyticsStatus = 'WITHDRAWN';
     return new HttpResponse(null, { status: 204 });
   }),
 

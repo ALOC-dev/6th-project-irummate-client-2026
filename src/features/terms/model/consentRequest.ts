@@ -18,6 +18,7 @@ export const SERVER_CONSENT_TYPE = {
   termsOfService: 'TERMS_OF_SERVICE',
   profileCollection: 'PROFILE_COLLECTION',
   aiCertTraining: 'AI_CERT_TRAINING',
+  usageAnalytics: 'USAGE_ANALYTICS',
 } as const satisfies Record<ConsentKey, string>;
 
 export type RequiredConsentType = 'TERMS_OF_SERVICE' | 'PROFILE_COLLECTION';
@@ -43,6 +44,15 @@ export function toOnboardingConsentRequest(
     profileCollection: { agreed: state.profileCollection, documentVersion: versionOf(items, 'profileCollection') },
     aiCertTraining: { agreed: state.aiCertTraining, documentVersion: versionOf(items, 'aiCertTraining') },
   };
+}
+
+// 이용 기록 분석 동의는 가입 동의 제출에 넣지 않고, 제출이 성공한 뒤 켜져 있을 때만 따로 보낸다.
+// 꺼져 있으면 보내지 않는다(서버가 DECLINE을 받지 않는다).
+export function toUsageAnalyticsAgreement(
+  state: AgreementState,
+  items: readonly ConsentItem[] = CONSENT_ITEMS,
+): { documentVersion: string } | null {
+  return state.usageAnalytics ? { documentVersion: versionOf(items, 'usageAnalytics') } : null;
 }
 
 // 이미 가입 동의를 낸 사용자가 약관 화면에 다시 온 경우(필수 동의가 빠졌거나 예전 버전) 다시 받을 항목.

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { registerAuthHandlers } from '@shared/api';
 import { mswAccessToken } from '@test/msw/fixtures/session';
 import { fail } from '@test/msw/handlers/envelope';
-import { setMswTermsRecordMissing } from '@test/msw/handlers/terms';
+import { getMswUsageAnalyticsConsent, setMswTermsRecordMissing } from '@test/msw/handlers/terms';
 import { setSessionScenario } from '@test/msw/scenarios/session';
 import { server } from '@test/msw/server';
 
@@ -25,6 +25,16 @@ function setup() {
   const onSubmitted = vi.fn(() => Promise.resolve(true));
   const view = renderHook(() => useTermsAgreement({ onSubmitted }));
   return { ...view, onSubmitted };
+}
+
+// 동의 요청 순서(메서드와 경로)를 모은다.
+function recordConsentRequests() {
+  const calls: string[] = [];
+  server.events.on('request:start', ({ request }) => {
+    const path = new URL(request.url).pathname;
+    if (path.startsWith('/api/privacy/consents/') && request.method !== 'GET') calls.push(`${request.method} ${path}`);
+  });
+  return calls;
 }
 
 function countSubmits() {
@@ -150,5 +160,70 @@ describe('useTermsAgreement', () => {
     await act(() => result.current.submit());
 
     expect(result.current.error).toBeNull();
+  });
+
+  describe('서비스 이용 기록 분석 동의(선택)', () => {
+    it('체크하지 않으면 가입 동의만 내고 따로 보내지 않는다', async () => {
+      const { result, onSubmitted } = setup();
+      const calls = recordConsentRequests();
+      act(() => result.current.toggle('termsOfService'));
+      act(() => result.current.toggle('profileCollection'));
+
+      await act(() => result.current.submit());
+
+      expect(calls).toEqual(['POST /api/privacy/consents/onboarding']);
+      expect(onSubmitted).toHaveBeenCalledTimes(1);
+      expect(getMswUsageAnalyticsConsent()).toBe('NOT_DECIDED');
+      server.events.removeAllListeners('request:start');
+    });
+
+    it('체크하면 가입 동의가 접수된 뒤 동의를 보내고, 가입 요청 본문에는 넣지 않는다', async () => {
+      const { result, onSubmitted } = setup();
+      const calls = recordConsentRequests();
+      let onboardingBody: Record<string, unknown> = {};
+      server.events.on('request:start', async ({ request }) => {
+        if (request.url.includes('/onboarding')) onboardingBody = (await request.clone().json()) as Record<string, unknown>;
+      });
+      act(() => result.current.toggleAll());
+      expect(result.current.state.usageAnalytics).toBe(true);
+
+      await act(() => result.current.submit());
+
+      expect(calls).toEqual(['POST /api/privacy/consents/onboarding', 'PUT /api/privacy/consents/USAGE_ANALYTICS']);
+      expect(onboardingBody).not.toHaveProperty('usageAnalytics');
+      expect(getMswUsageAnalyticsConsent()).toBe('AGREED');
+      expect(onSubmitted).toHaveBeenCalledTimes(1);
+      server.events.removeAllListeners('request:start');
+    });
+
+    it('동의 전송이 실패해도 가입은 계속한다', async () => {
+      const { result, onSubmitted } = setup();
+      server.use(
+        http.put('*/api/privacy/consents/USAGE_ANALYTICS', () => fail(500, 'INTERNAL_SERVER_ERROR', '서버 오류')),
+      );
+      act(() => result.current.toggleAll());
+
+      await act(() => result.current.submit());
+
+      expect(result.current.error).toBeNull();
+      expect(onSubmitted).toHaveBeenCalledTimes(1);
+      expect(result.current.isSubmitting).toBe(false);
+    });
+
+    it('가입 동의가 실패하면 보내지 않는다', async () => {
+      const { result } = setup();
+      const calls = recordConsentRequests();
+      server.use(
+        http.post('*/api/privacy/consents/onboarding', () =>
+          fail(409, 'CONSENT_VERSION_CONFLICT', '현재 동의서를 다시 확인해 주세요.'),
+        ),
+      );
+      act(() => result.current.toggleAll());
+
+      await act(() => result.current.submit());
+
+      expect(calls).toEqual(['POST /api/privacy/consents/onboarding']);
+      server.events.removeAllListeners('request:start');
+    });
   });
 });
