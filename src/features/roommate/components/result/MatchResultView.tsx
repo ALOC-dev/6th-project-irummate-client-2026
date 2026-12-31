@@ -17,6 +17,8 @@ export interface MatchResultViewProps {
   chatLoading?: boolean;
   // 결과를 보여 줄 상태가 아니면(좋아요 전·없는 사람 등) 프로필로 보낸다.
   onNotResult(): void;
+  // 내 사진 자리. 페이지가 내 프로필에서 넘긴다. 없으면 기본 이루매.
+  me?: { name: string; profileImageUrl: string | null };
 }
 
 const HEART = 'M12 20.5C7 17.2 2.5 13.3 2.5 8.6 2.5 5.7 4.8 3.5 7.6 3.5c1.8 0 3.4.9 4.4 2.4 1-1.5 2.6-2.4 4.4-2.4 2.8 0 5.1 2.2 5.1 5.1 0 4.7-4.5 8.6-9.5 11.9Z';
@@ -48,7 +50,7 @@ function Between({ matched }: { matched: boolean }) {
 }
 
 // 매칭 결과(v1.6 MC-03): 매칭 성사 / 좋아요 보냄 두 모양. 모양은 카드 상태 표시(relation)로만 고른다.
-export function MatchResultView({ mateId, onBack, onStartChat, chatLoading = false, onNotResult }: MatchResultViewProps) {
+export function MatchResultView({ mateId, onBack, onStartChat, chatLoading = false, onNotResult, me }: MatchResultViewProps) {
   const profile = useMateProfile(mateId);
   const mySurvey = useMySurvey();
   const relation = profile.status === 'found' ? profile.reaction.relation : null;
@@ -79,7 +81,7 @@ export function MatchResultView({ mateId, onBack, onStartChat, chatLoading = fal
       <div className="flex flex-1 flex-col justify-center pt-[136px]">
         <section className="flex flex-col items-center px-5 pb-7 text-center text-fg-strong">
           <div role="img" aria-label={RESULT_COPY.avatarsLabel(name)} className="mb-3.5 flex items-center gap-2.5">
-            <Avatar size={72} decorative className="ring-4 ring-fg-on-brand" />
+            <Avatar name={me?.name} src={profileAvatarSrc(me?.profileImageUrl)} size={72} decorative className="ring-4 ring-fg-on-brand" />
             <Between matched={matched} />
             <Avatar name={name} src={profileAvatarSrc(card.imageUrl)} size={72} decorative className="ring-4 ring-fg-on-brand" />
           </div>

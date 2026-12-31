@@ -45,6 +45,15 @@ describe('매칭 성사', () => {
     expect(await screen.findByText('채팅방 화면')).toBeInTheDocument();
   });
 
+  it('내 사진 자리에 내가 고른 이루매를 보인다', async () => {
+    server.use(http.get('*/api/users/me', () => ok({ nickname: '이룸', profileImageUrl: 'profile-avatar-5.png', detail: null })));
+    open('mate-prev-1');
+    const avatars = await screen.findByRole('img', { name: RESULT_COPY.avatarsLabel(NAME) });
+    await waitFor(() =>
+      expect(avatars.querySelector('img')).toHaveAttribute('src', '/brand/profile-avatars/profile-avatar-5.webp'),
+    );
+  });
+
   it('채팅방 목록을 불러오는 동안 채팅 시작은 눌리지 않음', async () => {
     server.use(
       http.get('*/api/chat/rooms', async () => {
