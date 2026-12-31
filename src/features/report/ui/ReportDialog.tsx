@@ -51,6 +51,13 @@ export function ReportDialog({ open, target, onClose, toastPosition = 'page', on
   useEffect(() => {
     openRef.current = open;
   }, [open]);
+  // 닫기는 뒤로가기라 open이 false로 바뀌기까지 시간이 걸린다. 그 사이에 다시 닫으면 뒤로가기가 두 번 일어난다.
+  // 보내는 중에 닫은 뒤 응답이 오거나, 응답으로 닫히는 중(사라지는 애니메이션)에 바깥을 눌러도 한 번만 닫는다.
+  const close = () => {
+    if (!openRef.current) return;
+    openRef.current = false;
+    onClose();
+  };
 
   if (open !== wasOpen) {
     setWasOpen(open);
@@ -69,8 +76,7 @@ export function ReportDialog({ open, target, onClose, toastPosition = 'page', on
           onBlocked(target);
           return;
         }
-        // 보내는 중에 이미 닫았으면 다시 닫지 않는다(뒤로가기가 두 번 일어남).
-        if (openRef.current) onClose();
+        close();
         setDone(DONE_COPY[result]);
       },
     });
@@ -91,7 +97,7 @@ export function ReportDialog({ open, target, onClose, toastPosition = 'page', on
         confirmVariant="danger"
         confirmDisabled={!reason.trim()}
         loading={report.isPending}
-        onCancel={onClose}
+        onCancel={close}
         onConfirm={submit}
       >
         <label htmlFor={reasonId} className="mb-2 block pl-4 text-body-sm font-bold text-fg-link">신고 사유</label>
