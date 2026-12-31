@@ -18,6 +18,7 @@ export default function NicknamePage() {
   const { save, isSaving, error, clearError } = useSaveNickname({ onSaved: advance });
   const ready = isNicknameReady(value) && !error;
   const nickname = normalizeNickname(value);
+  const confirmTitle = `‘${nickname}’${roParticle(nickname)} 정할까요?`;
 
   // 다음(또는 Enter): 보낼 수 있으면 한 번 더 묻고, 아니면 입력칸을 흔든다.
   const submit = () => {
@@ -35,6 +36,7 @@ export default function NicknamePage() {
       eyebrow="닉네임"
       title="이룸매이트에서 쓸 이름을 정해 주세요"
       description={LOCKED_NOTICE}
+      fillBody
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -56,25 +58,27 @@ export default function NicknamePage() {
           if (error) clearError();
         }}
       />
+      {/* 머리글(왼쪽 정렬 제목·×)을 빼고 제목·안내를 가운데에 둔다. 닫기는 "다시 입력"과 바깥 영역 누르기. */}
       <BottomSheet
         open={confirming}
-        title={`‘${nickname}’${roParticle(nickname)} 정할까요?`}
-        description={LOCKED_NOTICE}
+        title={confirmTitle}
+        hideHeader
         onClose={() => {
           if (!isSaving) setConfirming(false);
         }}
-        footer={
-          <div className="grid grid-cols-[1fr_1.4fr] gap-2">
-            <Button size="lg" variant="secondary" disabled={isSaving} onClick={() => setConfirming(false)}>
-              다시 입력
-            </Button>
-            <Button size="lg" loading={isSaving} loadingLabel="저장하는 중" onClick={() => void confirm()}>
-              좋아요
-            </Button>
-          </div>
-        }
       >
-        <img src="/brand/avatars/origin.webp" alt="" width={84} height={83} className="mx-auto block h-auto w-[84px] select-none" draggable={false} />
+        <div className="text-center">
+          <h2 className="m-0 text-title-2 font-bold tracking-irum-tight break-keep text-fg-strong">{confirmTitle}</h2>
+          <p className="m-0 mt-1.5 text-body-sm text-fg-muted">{LOCKED_NOTICE}</p>
+        </div>
+        <div className="mt-5 grid grid-cols-[1fr_1.4fr] gap-2">
+          <Button size="lg" variant="secondary" disabled={isSaving} onClick={() => setConfirming(false)}>
+            다시 입력
+          </Button>
+          <Button size="lg" loading={isSaving} loadingLabel="저장하는 중" onClick={() => void confirm()}>
+            좋아요
+          </Button>
+        </div>
       </BottomSheet>
     </StepFormLayout>
   );

@@ -19,6 +19,11 @@ export interface StepFormLayoutProps {
   footer: ReactNode;
   /** 넘기면 본문과 하단을 form으로 감싼다. 하단 버튼을 type="submit"으로 두면 키보드의 완료 키로도 제출된다. */
   onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
+  /**
+   * 켜면 본문(children)이 제목 아래 남은 높이를 정확히 채운다. 키보드가 열려 화면이 줄면 본문도 같이 준다.
+   * 본문 안에서 남은 높이에 맞춰 배치할 때 쓴다(예: 닉네임 화면의 가운데 정렬). 넘치는 내용은 본문이 직접 맞춘다.
+   */
+  fillBody?: boolean;
   children: ReactNode;
 }
 
@@ -35,6 +40,7 @@ export function StepFormLayout({
   headerAction,
   footer,
   onSubmit,
+  fillBody = false,
   children,
 }: StepFormLayoutProps) {
   const [kb, setKb] = useState<KeyboardState>(CLOSED);
@@ -45,7 +51,12 @@ export function StepFormLayout({
 
   const body = (
     <>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-2 [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,transparent,black_12px,black_calc(100%-24px),transparent)]">
+      <div
+        className={[
+          'min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-2 [scrollbar-width:none] [mask-image:linear-gradient(to_bottom,transparent,black_12px,black_calc(100%-24px),transparent)]',
+          fillBody ? 'flex flex-col' : '',
+        ].join(' ')}
+      >
         <div className="mb-7 pt-2">
           {eyebrow ? (
             <p className="text-[13px] font-medium tracking-irum-normal text-fg-brand">{eyebrow}</p>
@@ -56,7 +67,7 @@ export function StepFormLayout({
           ].join(' ')}>{title}</h1>
           {description ? <p className="mt-2 text-body-sm leading-5.5 break-keep text-fg-muted">{description}</p> : null}
         </div>
-        <div className="flex flex-col gap-6">{children}</div>
+        <div className={['flex flex-col gap-6', fillBody ? 'min-h-0 flex-1' : ''].join(' ')}>{children}</div>
       </div>
       <div
         className="shrink-0 px-5 pt-2"

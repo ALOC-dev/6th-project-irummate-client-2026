@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 
 import { Icon } from '@shared/ui';
 
+import { useBubbleStageFit } from '../hooks/useBubbleStageFit';
 import { checkNickname, NICKNAME_MAX, type NicknameState } from '../model/nicknameSchema';
 
 export interface NicknameInputProps {
@@ -16,12 +17,14 @@ export interface NicknameInputProps {
 }
 
 const CHARACTER_SRC = '/brand/avatars/origin.webp';
+const ASK = '반가워요!';
 const CHEERS = ['좋은 이름이에요!', '마음에 들어요!', '부르기 쉬워요!'];
+const RETRY = '음… 다시 볼까요?';
 
-const LABEL_TONE: Record<NicknameState, string> = {
-  idle: 'text-fg-muted group-focus-within/field:text-fg-brand',
-  composing: 'text-fg-muted group-focus-within/field:text-fg-brand',
-  ok: 'text-fg-muted group-focus-within/field:text-fg-brand',
+const SPEECH_TONE: Record<NicknameState, string> = {
+  idle: 'text-fg-strong',
+  composing: 'text-fg-strong',
+  ok: 'text-fg-brand',
   error: 'text-danger',
 };
 
@@ -32,8 +35,9 @@ const MESSAGE_TONE: Record<NicknameState, string> = {
   error: 'text-danger',
 };
 
-// 닉네임 입력(ON-06): 큰 밑줄 입력칸과 아래 캐릭터. 캐릭터는 입력 결과에 말풍선으로 반응한다.
-// 말풍선은 아래 문구와 같은 내용이라 스크린리더는 건너뛴다(문구는 입력칸에 aria-describedby로 이어 둠).
+// 닉네임 입력(ON-06): 아래 캐릭터(이루매)가 말하는 말풍선 안에 입력칸을 둔다.
+// 말풍선 첫 줄은 이루매의 말이고 입력 결과에 따라 바뀐다. 아래 안내 문구와 같은 내용이라 스크린리더는 건너뛴다
+// (안내 문구는 입력칸에 aria-describedby로 이어 둠).
 export function NicknameInput({ value, onChange, serverError = null, disabled = false, shakeCount = 0, onEnter }: NicknameInputProps) {
   const id = useId();
   const check = checkNickname(value);
@@ -47,24 +51,37 @@ export function NicknameInput({ value, onChange, serverError = null, disabled = 
   const [hop, setHop] = useState({ value, count: 0, playing: false });
   if (hop.value !== value) setHop({ value, count: hop.count + 1, playing: true });
   const hopClass = hop.playing ? (hop.count % 2 ? 'animate-irum-hop' : 'animate-irum-hop-again') : '';
-  const bubble = state === 'ok' ? CHEERS[length % CHEERS.length] : state === 'error' ? '음… 다시 볼까요?' : null;
+  const speech = state === 'ok' ? CHEERS[length % CHEERS.length] : state === 'error' ? RETRY : ASK;
+  const { stageRef, bubbleRef, fit } = useBubbleStageFit<HTMLDivElement, HTMLDivElement>();
+  // 키보드가 열리고 닫힐 때 위치와 이루매 크기가 미끄러지듯 바뀐다. 동작 줄이기 설정에서는 바로 바뀐다.
+  const glide = (property: string) => (fit.animate ? `${property} duration-[var(--duration-base)] ease-irum-glide motion-reduce:transition-none` : '');
 
   return (
-    // 남는 높이를 채워 캐릭터가 화면 아래(다음 버튼 위)에 오게 한다.
-    // 20rem은 위쪽 진행 막대·제목·설명과 아래 버튼이 차지하는 높이다. 화면이 낮거나 키보드가 열리면 내용 높이만큼만 쓴다.
-    <div className="flex min-h-[calc(100dvh-20rem)] flex-col">
+    // 남은 높이를 채우는 무대(StepFormLayout fillBody). 위쪽 여백으로 말풍선과 이루매를 가운데에 둔다.
+    <div ref={stageRef} className={['flex min-h-0 flex-1 flex-col items-center', glide('transition-[padding-top]')].join(' ')} style={{ paddingTop: fit.top }}>
+      {/* 말풍선. 꼬리는 같은 색의 돌린 사각형으로, 아래 이루매를 가리킨다. */}
       <div
-        className={['group/field mt-6', shaking ? 'animate-irum-shake motion-reduce:animate-none' : ''].join(' ')}
+        ref={bubbleRef}
+        className={[
+          'group/field relative w-full shrink-0 rounded-card bg-[var(--color-white)] px-5 pb-4 pt-5 shadow-md',
+          shaking ? 'animate-irum-shake motion-reduce:animate-none' : '',
+        ].join(' ')}
         onAnimationEnd={() => setShakenAt(shakeCount)}
       >
-        <label htmlFor={id} className={['block text-caption font-semibold transition-colors', LABEL_TONE[state]].join(' ')}>
+        <span aria-hidden="true" className="absolute -bottom-2 left-1/2 size-5 -translate-x-1/2 rotate-45 rounded-[4px] bg-[var(--color-white)]" />
+        <p aria-hidden="true" className={['m-0 text-body font-semibold transition-colors', SPEECH_TONE[state]].join(' ')}>
+          {speech}
+        </p>
+        <label htmlFor={id} className="sr-only">
           닉네임
         </label>
         <div
           className={[
-            'relative flex items-center gap-2 border-b-2 border-border-subtle pb-2.5 pt-2',
-            // 밑줄은 왼쪽에서 오른쪽으로 채워진다(transform만 움직임).
-            'after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:transition-transform after:duration-[var(--duration-slow)]',
+            'relative mt-3 flex items-center gap-2 pb-[13px]',
+            // 밑줄은 끝이 둥근 막대 두 개다(border는 끝을 둥글게 할 수 없음). before는 회색 바닥, after는 색이 채워지는 막대.
+            "before:absolute before:inset-x-0 before:bottom-0 before:h-[3px] before:rounded-pill before:bg-border-subtle before:content-['']",
+            // 색 막대는 왼쪽에서 오른쪽으로 채워진다(transform만 움직임).
+            'after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-pill after:origin-left after:transition-transform after:duration-[var(--duration-slow)]',
             state === 'error' ? 'after:scale-x-100 after:bg-danger' : 'after:scale-x-0 after:bg-primary group-focus-within/field:after:scale-x-100',
           ].join(' ')}
         >
@@ -74,11 +91,11 @@ export function NicknameInput({ value, onChange, serverError = null, disabled = 
             maxLength={NICKNAME_MAX + 5}
             autoComplete="off"
             enterKeyHint="done"
-            placeholder="뭐라고 불러 드릴까요?"
+            placeholder="닉네임"
             disabled={disabled}
             aria-invalid={state === 'error' || undefined}
             aria-describedby={`${id}-message`}
-            className="min-w-0 flex-1 bg-transparent p-0 text-[24px] font-semibold tracking-irum-tight text-fg-strong caret-primary outline-none placeholder:font-medium placeholder:text-fg-subtle disabled:opacity-60"
+            className="min-w-0 flex-1 bg-transparent p-0 text-[24px] font-semibold tracking-irum-tight text-fg-strong caret-primary outline-none focus:shadow-none! placeholder:font-medium placeholder:text-fg-subtle disabled:opacity-60"
             onChange={(event) => onChange(event.target.value)}
             onKeyDown={(event) => {
               if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
@@ -99,6 +116,10 @@ export function NicknameInput({ value, onChange, serverError = null, disabled = 
           >
             <Icon name="x" className="size-3" />
           </button>
+          {/* 이루매가 부르는 말투. 입력값에는 들어가지 않는다. */}
+          <span aria-hidden="true" className="shrink-0 text-[24px] font-semibold tracking-irum-tight text-fg-muted">
+            님
+          </span>
         </div>
         <div className="mt-2 flex min-h-5 justify-between gap-3 text-caption">
           <span id={`${id}-message`} role={state === 'error' ? 'alert' : undefined} className={['transition-colors', MESSAGE_TONE[state]].join(' ')}>
@@ -110,18 +131,11 @@ export function NicknameInput({ value, onChange, serverError = null, disabled = 
         </div>
       </div>
 
-      <div className="relative mx-auto mt-auto w-[168px] pt-14">
-        <span
-          aria-hidden="true"
-          className={[
-            'absolute left-1/2 top-0 -translate-x-1/2 whitespace-nowrap rounded-[14px] bg-primary-soft px-3.5 py-2 text-body-sm font-semibold text-fg-brand transition-[opacity,translate] duration-[var(--duration-base)]',
-            // 꼬리
-            "after:absolute after:left-1/2 after:top-full after:-ml-1.5 after:border-[6px] after:border-b-0 after:border-transparent after:border-t-primary-soft after:content-['']",
-            bubble ? 'opacity-100' : 'translate-y-1.5 opacity-0',
-          ].join(' ')}
-        >
-          {bubble}
-        </span>
+      <div
+        aria-hidden="true"
+        className={['relative shrink-0', fit.characterWidth ? 'mt-5 opacity-100' : 'mt-0 opacity-0', glide('transition-[width,margin-top,opacity]')].join(' ')}
+        style={{ width: fit.characterWidth }}
+      >
         {/* float(img)와 hop(감싸는 div)을 다른 요소에 두어 transform이 겹치지 않게 한다. */}
         <div
           className={['relative z-[1]', hopClass, 'motion-reduce:animate-none'].join(' ')}
@@ -132,8 +146,8 @@ export function NicknameInput({ value, onChange, serverError = null, disabled = 
           <img
             src={CHARACTER_SRC}
             alt=""
-            width={168}
-            height={165}
+            width={128}
+            height={126}
             draggable={false}
             className="block h-auto w-full select-none animate-irum-float motion-reduce:animate-none"
           />
