@@ -25,7 +25,7 @@ export function MateDeviceMock() {
             <img src="/brand/mate-wordmark-blue.png" alt="" className="block h-[var(--wordmark-height)] w-auto" />
             <span className="flex gap-4">
               <MateIcon name="search" className="size-[22px] text-fg-strong" />
-              <MateIcon name="chat" className="size-[22px] text-fg-brand" />
+              <MateIcon name="mail" className="size-[22px] text-fg-brand" />
             </span>
           </div>
           <div className="absolute inset-x-0 top-[126px] flex flex-col gap-4 px-5">

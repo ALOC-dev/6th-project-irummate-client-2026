@@ -30,7 +30,7 @@ export function BottomNav<Key extends string>({
   if (lens.index !== activeIndex) setLens({ index: activeIndex, moved: true });
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(var(--bottom-nav-gap)+var(--safe-area-bottom))]">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[var(--bottom-nav-offset)]">
       <nav
         aria-label={label}
         className="pointer-events-auto relative mx-auto flex h-[var(--bottom-nav-height)] w-full max-w-[448px] rounded-pill p-1 shadow-[0_8px_24px_rgb(17_24_39/8%)]"

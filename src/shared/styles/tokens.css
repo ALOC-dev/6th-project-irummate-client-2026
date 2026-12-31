@@ -185,7 +185,14 @@
   --safe-area-right: env(safe-area-inset-right, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --safe-area-left: env(safe-area-inset-left, 0px);
-  --bottom-nav-clearance: calc(var(--bottom-nav-height) + var(--bottom-nav-gap) + 22px + var(--safe-area-bottom));
+  --bottom-nav-offset: calc(var(--bottom-nav-gap) + var(--safe-area-bottom));
+  --bottom-nav-clearance: calc(var(--bottom-nav-height) + var(--bottom-nav-offset) + 22px);
+}
+
+@supports (-webkit-touch-callout: none) {
+  :root {
+    --bottom-nav-offset: max(var(--bottom-nav-gap), calc(var(--safe-area-bottom) - 14px));
+  }
 }
 
 @media (prefers-reduced-transparency: reduce) {
