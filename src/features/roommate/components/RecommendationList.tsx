@@ -1,3 +1,4 @@
+import { profileAvatarSrc } from '@shared/lib';
 import { Avatar, FilterChip, GlassCard, MetaLine, splitMeta } from '@shared/ui';
 
 import { MATCH_COPY } from '../config/matchCopy';
@@ -64,7 +65,7 @@ export function RecommendationList({ cards, filter, onFilterChange, onOpen }: Re
                     className="flex min-h-[72px] w-full items-center gap-5 px-4 py-4 text-left focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
                   >
                     <span className="relative inline-flex shrink-0">
-                      <Avatar name={card.displayName} src={card.imageUrl ?? undefined} size={48} decorative />
+                      <Avatar name={card.displayName} src={profileAvatarSrc(card.imageUrl)} size={48} decorative />
                       <RowMarks card={card} />
                     </span>
                     <span className="min-w-0 flex-1">

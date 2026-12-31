@@ -37,10 +37,11 @@ export async function updateDetails(request: DetailsUpdateRequest): Promise<void
   await apiClient.patch('/api/users/details', request);
 }
 
-// PATCH /api/users/me (operationId: updateProfile). 닉네임만 보낸다(프로필 이미지는 그대로).
-// 서버 규칙: 한글·영문·숫자 2~10자(위반 400), 다른 사람이 쓰는 닉네임(대소문자 무시) 409 DUPLICATE_NICKNAME,
+// PATCH /api/users/me (operationId: updateProfile). 보낸 칸만 바뀐다.
+// nickname: 한글·영문·숫자 2~10자(위반 400), 다른 사람이 쓰는 닉네임(대소문자 무시) 409 DUPLICATE_NICKNAME,
 // 이미 정했으면 409 NICKNAME_ALREADY_SET. 닉네임은 한 번만 정할 수 있다.
-export async function updateProfile(request: { nickname: string }): Promise<void> {
+// profileImageUrl: 이루매 파일 이름(profile-avatar-1.png ~ profile-avatar-53.png)만 받는다(위반 400). 몇 번이든 바꿀 수 있다.
+export async function updateProfile(request: { nickname?: string; profileImageUrl?: string }): Promise<void> {
   await apiClient.patch('/api/users/me', request);
 }
 

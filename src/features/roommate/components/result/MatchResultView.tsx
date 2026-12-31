@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 
+import { profileAvatarSrc } from '@shared/lib';
 import { Avatar, Button, GlassCard } from '@shared/ui';
 
 import { RESULT_COPY } from '../../config/resultCopy';
@@ -80,7 +81,7 @@ export function MatchResultView({ mateId, onBack, onStartChat, chatLoading = fal
           <div role="img" aria-label={RESULT_COPY.avatarsLabel(name)} className="mb-3.5 flex items-center gap-2.5">
             <Avatar size={72} decorative className="ring-4 ring-fg-on-brand" />
             <Between matched={matched} />
-            <Avatar name={name} src={card.imageUrl ?? undefined} size={72} decorative className="ring-4 ring-fg-on-brand" />
+            <Avatar name={name} src={profileAvatarSrc(card.imageUrl)} size={72} decorative className="ring-4 ring-fg-on-brand" />
           </div>
           <h1 className="m-0 text-title-1 leading-8 font-extrabold tracking-irum-tight">
             {matched ? (

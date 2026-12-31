@@ -25,9 +25,23 @@ describe('StudentIdCard', () => {
     expect(within(card).queryByText('21')).not.toBeInTheDocument();
   });
 
-  it('수정 버튼이 없다(조회만)', () => {
-    render(<StudentIdCard basicInfo={basicInfo} nickname="이룸" profileImageUrl={null} />);
+  it('기본 정보 수정 버튼은 없다. 사진 바꾸기 버튼은 onEditAvatar를 줄 때만 있다', () => {
+    const { rerender } = render(<StudentIdCard basicInfo={basicInfo} nickname="이룸" profileImageUrl={null} />);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+
+    rerender(<StudentIdCard basicInfo={basicInfo} nickname="이룸" profileImageUrl={null} onEditAvatar={() => {}} />);
+    expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['프로필 사진 바꾸기']);
+  });
+
+  it.each([
+    ['profile-avatar-12.png', '/brand/profile-avatars/profile-avatar-12.webp'],
+    ['http://k.kakaocdn.net/dn/a/img.jpg', null],
+    [null, null],
+  ])('사진 %s → %s(null이면 기본 이루매)', (profileImageUrl, expected) => {
+    const { container } = render(<StudentIdCard basicInfo={basicInfo} nickname="이룸" profileImageUrl={profileImageUrl} />);
+    const src = container.querySelector('img')?.getAttribute('src');
+    if (expected) expect(src).toBe(expected);
+    else expect(src).toMatch(/^\/brand\/avatars\//);
   });
 
   it('학과가 비어 있어도 학번은 학번 자리(흐린 글자)에 보인다', () => {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { isAppError } from '@shared/api';
+import { profileAvatarSrc } from '@shared/lib';
 import { Avatar, BottomSheet, Button, EmptyState, GlassCard, Icon, IconButton, MetaLine, Skeleton, splitMeta } from '@shared/ui';
 
 import { PROFILE_COPY } from '../../config/profileCopy';
@@ -185,7 +186,7 @@ export function MateProfileView(props: MateProfileViewProps) {
       {header}
       <div className="mx-auto flex w-full max-w-[480px] flex-col gap-5 px-5 pb-6 pt-5">
         <section className="flex flex-col items-center gap-2.5 text-center">
-          <Avatar name={name} src={card.imageUrl ?? undefined} size={88} decorative />
+          <Avatar name={name} src={profileAvatarSrc(card.imageUrl)} size={88} decorative />
           <div>
             <h1 className="m-0 text-title-1 leading-8 font-bold tracking-irum-tight text-fg-strong">{name}</h1>
             {card.department ? <MetaLine items={splitMeta(card.department)} accentLast className="text-body-sm text-fg-muted" /> : null}

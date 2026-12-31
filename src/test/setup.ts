@@ -9,7 +9,7 @@ import { resetMswAdmin } from './msw/handlers/admin';
 import { resetMswAdminOperations } from './msw/handlers/adminOperations';
 import { resetMswAdminSchedules } from './msw/handlers/adminSchedules';
 import { resetMswBlocks } from './msw/handlers/block';
-import { resetMswNickname } from './msw/handlers/profile';
+import { resetMswNickname, resetMswProfileImage } from './msw/handlers/profile';
 import { resetMswRoommate } from './msw/handlers/roommate';
 import { resetMswAiConsent, resetMswRequiredConsents } from './msw/handlers/terms';
 import { resetSessionScenario } from './msw/scenarios/session';
@@ -68,6 +68,7 @@ afterEach(() => {
   resetMswRoommate();
   // 가입 중 바꾼 닉네임(가짜 서버 기록)도 되돌린다.
   resetMswNickname();
+  resetMswProfileImage();
   // 관리자 화면에서 바꾼 정지·승인·반려(가짜 서버 기록)도 되돌린다.
   resetMswAdmin();
   // 관리자 운영 화면(신고·일정·FAQ·공지)에서 바꾼 기록도 되돌린다.

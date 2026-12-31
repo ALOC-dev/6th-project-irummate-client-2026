@@ -1,3 +1,4 @@
+import { profileAvatarSrc } from '@shared/lib';
 import { Avatar, GlassCard } from '@shared/ui';
 
 import type { AdminUserDetail } from '../api/adminUserApi';
@@ -31,7 +32,7 @@ export function AdminUserDetailCard({ user }: AdminUserDetailCardProps) {
   return (
     <GlassCard className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <Avatar name={user.realName} src={user.profileImageUrl ?? undefined} size={56} decorative />
+        <Avatar name={user.realName} src={profileAvatarSrc(user.profileImageUrl)} size={56} decorative />
         <div className="min-w-0">
           <p className="m-0 truncate text-title-3 font-bold text-fg-strong">{user.realName || '-'}</p>
           <p className="m-0 text-body-sm text-fg-muted">

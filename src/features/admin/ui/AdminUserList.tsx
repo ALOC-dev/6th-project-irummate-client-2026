@@ -1,3 +1,4 @@
+import { profileAvatarSrc } from '@shared/lib';
 import { Avatar, CheckMark, GlassCard, ListItem } from '@shared/ui';
 
 import type { AdminUser } from '../api/adminUserApi';
@@ -72,7 +73,7 @@ export function AdminUserList({ users, selectedUserId, onSelect, checked }: Admi
           <ListItem
             key={user.userId}
             className={user.userId === selectedUserId ? 'rounded-xl bg-primary-soft' : undefined}
-            leading={<Avatar name={user.realName} src={user.profileImageUrl ?? undefined} size={40} decorative />}
+            leading={<Avatar name={user.realName} src={profileAvatarSrc(user.profileImageUrl)} size={40} decorative />}
             {...row}
             onClick={onSelect ? () => onSelect(user.userId) : undefined}
           />
