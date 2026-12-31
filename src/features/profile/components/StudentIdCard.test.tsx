@@ -30,6 +30,11 @@ describe('StudentIdCard', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('학과가 비어 있어도 학번은 학번 자리(흐린 글자)에 보인다', () => {
+    render(<StudentIdCard basicInfo={{ ...basicInfo, department: '' }} nickname="이룸" profileImageUrl={null} />);
+    expect(screen.getByText('26학번')).toHaveClass('text-fg-on-brand/65');
+  });
+
   it('기본 정보가 없으면 닉네임을 보인다', () => {
     render(<StudentIdCard basicInfo={null} nickname="이룸" profileImageUrl={null} />);
     expect(screen.getByText('이룸')).toBeInTheDocument();

@@ -4,7 +4,10 @@ export function admissionYearLabel(studentId: string): string | null {
   return /^\d{4}/.test(studentId) ? `${studentId.slice(2, 4)}학번` : null;
 }
 
-// [학과, "26학번"]. 빠진 값은 건너뛴다. 화면은 점 대신 색으로 둘을 나눈다.
-export function studentMetaLabel(department: string, studentId: string): string[] {
-  return [department.trim(), admissionYearLabel(studentId)].filter((part): part is string => Boolean(part));
+// 학과와 "26학번". 빠진 값은 null이다. 화면은 점 대신 색으로 둘을 나눈다.
+export function studentMetaLabel(
+  department: string,
+  studentId: string,
+): { department: string | null; admissionYear: string | null } {
+  return { department: department.trim() || null, admissionYear: admissionYearLabel(studentId) };
 }
