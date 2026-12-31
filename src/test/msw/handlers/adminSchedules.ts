@@ -5,7 +5,7 @@ import { denyUnlessAdmin, invalidInput } from './admin';
 import { createServerScheduleFixtures, type ServerSchedule } from './dorm';
 import { fail, ok } from './envelope';
 
-// admin 생활관 일정 핸들러 (iaruok 담당). 서버 AdminCalendarController 흉내. 관리자 세션만 통과한다.
+// admin 생활관 일정 핸들러. 서버 AdminCalendarController 흉내. 관리자 세션만 통과한다.
 // 처음 데이터는 dorm 핸들러의 일정 픽스처와 같은 id라, 사용자용 목록에서 본 일정을 고치고 지울 수 있다.
 // 다만 여기서 바꾼 내용은 사용자용 목록(GET /api/dormitory-schedules, dorm.ts)에는 반영되지 않는다.
 

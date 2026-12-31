@@ -4,7 +4,7 @@ import { mswAccessToken } from '../fixtures/session';
 import { getSessionScenario, setSessionScenario } from '../scenarios/session';
 import { fail, ok } from './envelope';
 
-// terms 핸들러 (iaruok 담당). 이 feature 담당자만 이 파일을 고친다.
+// terms 핸들러.
 // 서버 동의 API(/api/privacy/consents) 흉내. 응답 모양은 서버 PrivacyConsentController와 같다.
 
 // 서버의 현재 동의서 버전(PrivacyConsentService). 클라이언트 약관 설정의 버전과 같아야 한다.

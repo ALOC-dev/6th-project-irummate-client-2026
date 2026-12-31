@@ -4,7 +4,7 @@ import { mockRecruitmentId } from '../fixtures/recruitmentId';
 import { HOUR, serverDaysAgo, serverTimeFromNow } from '../fixtures/serverTime';
 import { fail, ok } from './envelope';
 
-// notification 핸들러 (uukdo 담당). 이 feature 담당자만 이 파일을 고친다.
+// notification 핸들러.
 // 서버 NotificationController 흉내: 목록(커서)·읽음·안 읽은 개수·푸시 설정 조회·변경.
 // 항목 모양은 서버 코드(NotificationResponses.Item) 그대로다. 대상(targetType) 이름 중
 // USER·RECRUITMENT·CHAT_ROOM은 백엔드에 전달할 제안값이다(서버는 아직 관리자 공지만 만든다).

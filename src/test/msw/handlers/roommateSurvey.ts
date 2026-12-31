@@ -4,7 +4,7 @@ import { mswAccessToken } from '../fixtures/session';
 import { getSessionScenario } from '../scenarios/session';
 import { fail, ok } from './envelope';
 
-// roommate 핸들러 중 설문·매칭 기간 (iaruok 담당). 이 feature 담당자만 이 파일을 고친다.
+// roommate 핸들러 중 설문·매칭 기간.
 // 서버 SurveyController(/api/surveys/*)와 일정 조회(GET /api/matching/config, MatchingConfigController) 흉내.
 // 매칭 기간 단계는 매칭 API(roommate.ts)의 403 MATCH_NOT_OPEN·404 MATCH_DATE_NOT_FOUND에도 쓰인다.
 

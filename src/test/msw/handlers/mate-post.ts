@@ -6,7 +6,7 @@ import { DAY, HOUR, MINUTE, serverTimeFromNow, toServerDateTime } from '../fixtu
 import { isMswBlocked } from './block';
 import { fail, ok } from './envelope';
 
-// mate-post 핸들러 (uukdo 담당). 이 feature 담당자만 이 파일을 고친다.
+// mate-post 핸들러.
 // 서버 Recruitment*Controller 흉내: 목록(최신순·마감 임박순, 커서)·즐겨찾기 목록·상세·작성·참여·취소·저장.
 // 응답 모양은 서버 RecruitmentResponseDto 그대로다. 서버 규칙 중 화면에 보이는 것만 따라 한다:
 // 작성자는 정원에 포함(요청 인원 + 1), 마감은 활동 30분 전, 활동은 1시간 뒤부터, 공동구매는 금액 필수.
