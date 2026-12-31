@@ -13,6 +13,8 @@ export interface StepFormLayoutProps {
   /** 비우면 머리말(eyebrow)이 제목 자리를 맡는다. */
   title?: ReactNode;
   description?: ReactNode;
+  /** 켜면 설명 앞에 정보(i) 아이콘을 붙인다(가입 입력 화면의 안내 문구). */
+  descriptionInfo?: boolean;
   onBack?: () => void;
   backLabel?: string;
   /** 헤더 오른쪽(예: 건너뛰기). */
@@ -37,6 +39,7 @@ export function StepFormLayout({
   eyebrow,
   title,
   description,
+  descriptionInfo = false,
   onBack,
   backLabel = '뒤로',
   headerAction,
@@ -74,7 +77,17 @@ export function StepFormLayout({
             // 제목이 없으면 머리말이 화면 제목(h1)을 맡고 두 배 크기로 그린다(가입 입력 화면).
             <h1 className="text-[26px] font-semibold tracking-irum-normal text-fg-brand">{eyebrow}</h1>
           ) : null}
-          {description ? <p className="mt-2 text-body-sm leading-5.5 break-keep text-fg-muted">{description}</p> : null}
+          {description ? (
+            descriptionInfo ? (
+              // 아이콘을 첫 줄 높이(22px)의 가운데에 맞추고, 여러 줄이면 글이 아이콘 오른쪽에서 정렬되게 한다.
+              <p className="mt-2 flex gap-1.5 text-body-sm leading-5.5 break-keep text-fg-muted">
+                <Icon name="info" className="mt-0.75 size-4 shrink-0 text-fg-subtle" />
+                <span>{description}</span>
+              </p>
+            ) : (
+              <p className="mt-2 text-body-sm leading-5.5 break-keep text-fg-muted">{description}</p>
+            )
+          ) : null}
         </div>
         <div className={['flex flex-col gap-6', fillBody ? 'min-h-0 flex-1' : ''].join(' ')}>{children}</div>
       </div>

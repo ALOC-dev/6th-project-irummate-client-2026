@@ -38,6 +38,7 @@ function ProfileSetupForm({ initial, editing }: { initial: BasicInfoForm | null;
     <StepFormLayout
       step={{ current: 1, total: 2 }}
       eyebrow="기본 정보"
+      descriptionInfo
       description={
         <>
           본인의 정보를 정확하게 입력해주세요.

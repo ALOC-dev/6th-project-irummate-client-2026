@@ -34,6 +34,7 @@ export default function NicknamePage() {
   return (
     <StepFormLayout
       eyebrow="닉네임"
+      descriptionInfo
       description={LOCKED_NOTICE}
       fillBody
       onSubmit={(event) => {

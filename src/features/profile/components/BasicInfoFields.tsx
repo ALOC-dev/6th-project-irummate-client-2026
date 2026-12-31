@@ -76,7 +76,7 @@ export function BasicInfoFields({ value, onChange, errors, disabled = false }: B
         maxLength={13}
         value={value.phoneNumber}
         disabled={disabled}
-        helperText="숫자만 입력하면 하이픈이 자동으로 들어가요"
+        helperText="숫자만 입력해 주세요"
         errorMessage={errors.phoneNumber}
         onChange={(event) => set('phoneNumber', formatPhoneNumber(event.target.value))}
       />
