@@ -79,7 +79,7 @@ export const CONSENT_ITEMS: readonly ConsentItem[] = [
     required: true,
     label: '서비스 이용약관',
     doc: TERMS_OF_SERVICE_DOC,
-    agreementText: '[가입 필수] 이룸매이트 서비스 이용약관에 동의합니다.',
+    agreementText: '이룸매이트 서비스 이용약관에 동의합니다.',
     documentVersion: REQUIRED_CONSENT_DOCUMENT_VERSION,
   },
   {
@@ -87,7 +87,7 @@ export const CONSENT_ITEMS: readonly ConsentItem[] = [
     required: true,
     label: '개인정보 수집·이용 동의',
     doc: PROFILE_COLLECTION_DOC,
-    agreementText: '[가입 필수] 위 필수 개인정보의 수집·이용에 동의합니다.',
+    agreementText: '위 필수 개인정보의 수집·이용에 동의합니다.',
     documentVersion: REQUIRED_CONSENT_DOCUMENT_VERSION,
   },
   {
@@ -153,4 +153,4 @@ export const LOGIN_NOTICE_DOC: PolicyDoc = {
   title: '로그인 전 안내',
   body: `### 이용 연령 확인\n\n${ageConfirmationV1}\n${socialLoginNotice}`,
 };
-export const AGE_CONFIRMATION_TEXT = '[가입 필수] 저는 만 14세 이상입니다.';
+export const AGE_CONFIRMATION_TEXT = '저는 만 14세 이상입니다.';
