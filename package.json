@@ -8,6 +8,7 @@
     "dev:admin-web": "vite --mode admin-web",
     "build": "npm run typecheck && vite build",
     "build:admin-web": "npm run typecheck && vite build --mode admin-web --outDir dist-admin-web",
+    "build:release": "npm run typecheck && vite build --mode release",
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
@@ -25,11 +26,19 @@
     ]
   },
   "dependencies": {
+    "@capacitor-community/apple-sign-in": "^7.1.0",
     "@capacitor/android": "^8.6.2",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/browser": "^8.0.5",
+    "@capacitor/camera": "^8.2.7",
     "@capacitor/core": "^8.6.2",
     "@capacitor/ios": "^8.6.2",
+    "@capacitor/keyboard": "^8.0.6",
+    "@capacitor/status-bar": "^8.0.4",
+    "@stomp/stompjs": "^7.5.0",
     "@tanstack/react-query": "^5.105.3",
-    "axios": "^1.21.0",
+    "@vercel/functions": "^4.0.8",
+    "axios": "^1.22.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^7.18.5"

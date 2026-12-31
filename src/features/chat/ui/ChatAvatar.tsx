@@ -6,6 +6,7 @@ import { chatTone } from './chatCategoryStyle';
 // 모든 아이콘 방은 매이트 화면 카드와 같은 스타일의 브랜드 아이콘을 쓴다.
 const BRAND_ICON: Record<ChatRoomIcon, BrandIconName> = {
   utensils: 'meal',
+  gamepad: 'gamepad',
   dollar: 'cart',
   bot: 'bot',
   building: 'office',

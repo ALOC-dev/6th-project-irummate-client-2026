@@ -4,6 +4,8 @@ import { Navigate, type RouteObject } from 'react-router';
 import type { BuildTarget } from '@shared/config/env';
 
 import { OnboardingLayout } from '../layouts/OnboardingLayout';
+import { ChatSocketProvider } from '../providers/ChatSocketProvider';
+import { PlatformBridge } from '../providers/PlatformBridge';
 import { RouteErrorBoundary } from '../providers/RouteErrorBoundary';
 import { StackLayout } from '../layouts/StackLayout';
 import { TabLayout } from '../layouts/TabLayout';
@@ -21,7 +23,23 @@ const page = (load: () => Promise<{ default: ComponentType }>) => async () => ({
 
 // 관리자 페이지는 AdminGate가 통과시킨 뒤에만 내려받도록 React.lazy로 그린다.
 // 라우트 lazy는 가드가 막기 전에 모듈을 받기 때문이다(docs/adr/0001).
+// 화면 틀(AdminLayout)도 관리자 메뉴를 담고 있어 같은 방식으로 불러온다.
+const AdminLayout = lazy(() => import('../layouts/AdminLayout'));
 const AdminHomePage = lazy(() => import('@pages/admin/AdminHomePage'));
+const AdminUsersPage = lazy(() => import('@pages/admin/AdminUsersPage'));
+const AdminUserDetailPage = lazy(() => import('@pages/admin/AdminUserDetailPage'));
+const AdminCertificationsPage = lazy(() => import('@pages/admin/AdminCertificationsPage'));
+const AdminCertificationDetailPage = lazy(() => import('@pages/admin/AdminCertificationDetailPage'));
+const AdminMonitoringPage = lazy(() => import('@pages/admin/AdminMonitoringPage'));
+const AdminReportsPage = lazy(() => import('@pages/admin/AdminReportsPage'));
+const AdminReportDetailPage = lazy(() => import('@pages/admin/AdminReportDetailPage'));
+const AdminMatchingConfigPage = lazy(() => import('@pages/admin/AdminMatchingConfigPage'));
+const AdminDormitorySchedulesPage = lazy(() => import('@pages/admin/AdminDormitorySchedulesPage'));
+const AdminFaqsPage = lazy(() => import('@pages/admin/AdminFaqsPage'));
+const AdminAnnouncementPage = lazy(() => import('@pages/admin/AdminAnnouncementPage'));
+
+// 지연 로딩한 관리자 화면을 Suspense로 감싼다. 목록 안의 상세(Outlet)도 각자 감싸서 상세를 받는 동안 목록이 사라지지 않는다.
+const adminElement = (Page: ComponentType) => <Suspense fallback={null}><Page /></Suspense>;
 
 const publicRoutes: RouteObject[] = [
   {
@@ -38,8 +56,31 @@ const adminRoute: RouteObject = {
   children: [{
     element: <AdminGate />,
     children: [{
-      path: paths.admin.home,
-      element: <Suspense fallback={null}><AdminHomePage /></Suspense>,
+      element: adminElement(AdminLayout),
+      children: [
+        { path: paths.admin.home, element: adminElement(AdminHomePage) },
+        // 사용자·인증·신고 상세는 목록 아래 중첩 화면이다(넓은 화면은 목록 옆 패널).
+        {
+          path: paths.admin.users,
+          element: adminElement(AdminUsersPage),
+          children: [{ path: routePatterns.adminUser, element: adminElement(AdminUserDetailPage) }],
+        },
+        {
+          path: paths.admin.certifications,
+          element: adminElement(AdminCertificationsPage),
+          children: [{ path: routePatterns.adminCertification, element: adminElement(AdminCertificationDetailPage) }],
+        },
+        {
+          path: paths.admin.reports,
+          element: adminElement(AdminReportsPage),
+          children: [{ path: routePatterns.adminReport, element: adminElement(AdminReportDetailPage) }],
+        },
+        { path: paths.admin.monitoring, element: adminElement(AdminMonitoringPage) },
+        { path: paths.admin.matchingConfig, element: adminElement(AdminMatchingConfigPage) },
+        { path: paths.admin.dormitorySchedules, element: adminElement(AdminDormitorySchedulesPage) },
+        { path: paths.admin.faqs, element: adminElement(AdminFaqsPage) },
+        { path: paths.admin.announcement, element: adminElement(AdminAnnouncementPage) },
+      ],
     }],
   }],
 };
@@ -55,13 +96,15 @@ const userRoute: RouteObject = {
           { path: paths.onboarding.terms, lazy: page(() => import('@pages/onboarding/TermsPage')) },
           { path: paths.onboarding.intro, lazy: page(() => import('@pages/onboarding/IntroPage')) },
           { path: paths.onboarding.profile, lazy: page(() => import('@pages/onboarding/ProfileSetupPage')) },
+          { path: paths.onboarding.nickname, lazy: page(() => import('@pages/onboarding/NicknamePage')) },
           { path: paths.onboarding.certification, lazy: page(() => import('@pages/onboarding/CertificationPage')) },
         ],
       }],
     },
     {
-      element: <CertifiedGate />,        // 안쪽에 uukdo의 ChatSocketProvider가 들어온다
-      children: [
+      element: <CertifiedGate />,
+      // 채팅 실시간 연결(uukdo의 ChatSocketProvider)이 로그인한 화면 묶음을 감싼다. 아래 줄은 들여쓰기를 바꾸지 않으려고 한 단계 얕게 둔다.
+      children: [{ element: <ChatSocketProvider />, children: [
         {
           element: <TabLayout />,
           children: [
@@ -77,15 +120,16 @@ const userRoute: RouteObject = {
             { path: routePatterns.mateProfile, lazy: page(() => import('@pages/match/MateProfilePage')) },
             { path: routePatterns.matchResult, lazy: page(() => import('@pages/match/MatchResultPage')) },
             { path: paths.notifications, lazy: page(() => import('@pages/home/NotificationListPage')) },
+            { path: paths.notices, lazy: page(() => import('@pages/home/NoticeListPage')) },
             { path: paths.chats, lazy: page(() => import('@pages/chat/ChatListPage')) },
             { path: routePatterns.chatRoom, lazy: page(() => import('@pages/chat/ChatRoomPage')) },
             { path: paths.survey, lazy: page(() => import('@pages/my/SurveyEditPage')) },
             { path: routePatterns.policy, lazy: page(() => import('@pages/my/PolicyPage')) },
-            { path: paths.blocked, lazy: page(() => import('@pages/my/BlockedMatesPage')) },
             { path: paths.notificationSettings, lazy: page(() => import('@pages/my/NotificationSettingsPage')) },
+            { path: paths.blockedUsers, lazy: page(() => import('@pages/my/BlockedUsersPage')) },
           ],
         },
-      ],
+      ] }],
     },
   ],
 };
@@ -97,11 +141,13 @@ const fallbackRoute: RouteObject = { path: '*', element: <Navigate to={paths.ent
 const withErrorBoundary = (route: RouteObject): RouteObject => ({ ...route, errorElement: <RouteErrorBoundary /> });
 
 // 빌드 대상에 따라 등록할 라우트를 고른다. 관리자 웹은 로그인·카카오 콜백·관리자 화면만 둔다.
+// 모든 라우트를 PlatformBridge(뒤로가기 버튼·앱 복귀·앱 연결 주소 처리) 아래에 둔다.
+// 하위 라우트마다 오류 화면을 두어, 화면 하나가 실패해도 PlatformBridge는 살아 있다(Android 뒤로가기가 계속 동작).
 export function createRoutes(target: BuildTarget): RouteObject[] {
   const entryRoute: RouteObject = { path: paths.entry, element: <EntryRedirect target={target} /> };
   const routes =
     target === 'admin-web'
       ? [entryRoute, ...publicRoutes, adminRoute, fallbackRoute]
       : [entryRoute, ...publicRoutes, userRoute, adminRoute, fallbackRoute];
-  return routes.map(withErrorBoundary);
+  return [withErrorBoundary({ element: <PlatformBridge />, children: routes.map(withErrorBoundary) })];
 }

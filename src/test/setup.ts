@@ -1,10 +1,17 @@
 // Vitest 준비 파일: MSW 서버 시작 → 테스트마다 화면·핸들러·시나리오 초기화 → 종료
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
 import { authClientBindings } from '@features/auth';
 
+import { resetMswAdmin } from './msw/handlers/admin';
+import { resetMswAdminOperations } from './msw/handlers/adminOperations';
+import { resetMswAdminSchedules } from './msw/handlers/adminSchedules';
+import { resetMswBlocks } from './msw/handlers/block';
+import { resetMswNickname, resetMswProfileImage } from './msw/handlers/profile';
+import { resetMswRoommate } from './msw/handlers/roommate';
+import { resetMswAiConsent, resetMswRequiredConsents, resetMswUsageAnalyticsConsent } from './msw/handlers/terms';
 import { resetSessionScenario } from './msw/scenarios/session';
 import { server } from './msw/server';
 
@@ -48,11 +55,32 @@ if (typeof window !== 'undefined' && typeof window.localStorage?.setItem !== 'fu
   Object.defineProperty(window, 'localStorage', { configurable: true, value: new MemoryStorage() });
 }
 
+// findBy·waitFor의 기본 대기(1초)를 3초로 늘린다. 병렬 실행에서는 지연 로딩 화면이 처음 뜨는 데 1초를 넘길 때가 있다.
+// 통과하는 시험은 기다리지 않으므로 평소 속도는 그대로다. 이보다 더 필요한 곳만 시험에서 따로 timeout을 준다.
+configure({ asyncUtilTimeout: 3000 });
+
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   cleanup();
   server.resetHandlers();
   resetSessionScenario();
+  // 이용약관 기록이 없는 계정 흉내(가짜 서버 기록)도 테스트마다 되돌린다.
+  resetMswRequiredConsents();
+  // MY에서 바꾼 AI 학습 동의(가짜 서버 기록)도 가입 때 값으로 돌린다.
+  resetMswAiConsent();
+  resetMswUsageAnalyticsConsent();
+  // 매칭 카드 상태(좋아요·제외로 바뀐 가짜 서버 기록)도 테스트마다 되돌린다.
+  resetMswRoommate();
+  // 가입 중 바꾼 닉네임(가짜 서버 기록)도 되돌린다.
+  resetMswNickname();
+  resetMswProfileImage();
+  // 관리자 화면에서 바꾼 정지·승인·반려(가짜 서버 기록)도 되돌린다.
+  resetMswAdmin();
+  // 관리자 운영 화면(신고·일정·FAQ·공지)에서 바꾼 기록도 되돌린다.
+  resetMswAdminOperations();
+  resetMswAdminSchedules();
+  // 차단 목록(가짜 서버 기록)도 되돌린다.
+  resetMswBlocks();
   // 접근 토큰은 모듈 메모리에 있어 테스트 사이에 남는다. 앱을 새로 연 것처럼 비운다.
   authClientBindings.clearAccessToken();
   // 로그인 state·가려던 경로 같은 탭 단위 값도 테스트마다 비운다.

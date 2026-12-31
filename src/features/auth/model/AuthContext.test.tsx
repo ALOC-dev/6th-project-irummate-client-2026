@@ -5,9 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerAuthHandlers } from '@shared/api';
 import { mswAccessToken } from '@test/msw/fixtures/session';
 import { fail } from '@test/msw/handlers/envelope';
+import { setMswTermsRecordMissing } from '@test/msw/handlers/terms';
 import { setSessionScenario } from '@test/msw/scenarios/session';
 import { server } from '@test/msw/server';
 
+import { useAuthActions } from '../hooks/useAuthActions';
 import { useSession } from '../hooks/useSession';
 import { AuthProvider } from './AuthContext';
 import { authEvents } from './authEvents';
@@ -73,6 +75,54 @@ describe('AuthContext 시작', () => {
     expect(tokenStorage.get()).toBe(mswAccessToken);
   });
 
+  it('기본 정보 전: 서버 동의 기록이 미동의면 약관 단계', async () => {
+    setSessionScenario({ session: 'onboarding', stage: 'terms' });
+    renderSession();
+
+    await waitFor(() => expect(text('status')).toBe('authenticated'));
+    expect(text('stage')).toBe('terms');
+  });
+
+  it('기본 정보 전: 서버 동의 기록이 동의면 앱을 다시 열어도 소개 단계', async () => {
+    setSessionScenario({ session: 'onboarding', stage: 'intro' });
+    renderSession();
+
+    await waitFor(() => expect(text('status')).toBe('authenticated'));
+    expect(text('stage')).toBe('intro');
+  });
+
+  it('기본 정보 전: 개인정보 수집 동의만 있고 이용약관 기록이 없으면 약관 단계', async () => {
+    // 서버가 이용약관을 기록하기 전에 가입 동의를 낸 계정. 기본 정보 저장이 403으로 막히므로 약관 화면에서 다시 받는다.
+    setSessionScenario({ session: 'onboarding', stage: 'intro' });
+    setMswTermsRecordMissing(true);
+    renderSession();
+
+    await waitFor(() => expect(text('status')).toBe('authenticated'));
+    expect(text('stage')).toBe('terms');
+  });
+
+  it('기본 정보를 냈으면 동의 기록을 묻지 않는다', async () => {
+    setSessionScenario({ session: 'certified' });
+    const consentRequests = vi.fn();
+    server.events.on('request:start', ({ request }) => {
+      if (request.url.includes('/api/privacy/consents/me')) consentRequests();
+    });
+    renderSession();
+
+    await waitFor(() => expect(text('status')).toBe('authenticated'));
+    expect(consentRequests).not.toHaveBeenCalled();
+    server.events.removeAllListeners('request:start');
+  });
+
+  it('동의 기록 조회 서버 오류 → 비로그인으로 보내지 않고 다시 시도를 기다린다', async () => {
+    setSessionScenario({ session: 'onboarding', stage: 'terms' });
+    server.use(http.get('*/api/privacy/consents/me', () => fail(500, 'INTERNAL_SERVER_ERROR', '서버 오류')));
+    renderSession();
+
+    await waitFor(() => expect(text('startError')).toBe('server'));
+    expect(text('status')).toBe('loading');
+  });
+
   it('재발급 401 → 비로그인', async () => {
     setSessionScenario({ session: 'anonymous' });
     renderSession();
@@ -131,6 +181,60 @@ describe('AuthContext 시작', () => {
       view.unmount();
       tokenStorage.clear();
     }
+  });
+
+  it('복귀 확인: 접근 토큰이 만료돼 서버가 비로그인이라 답하면 재발급해 로그인을 유지한다', async () => {
+    setSessionScenario({ session: 'certified' });
+    let revalidate: (() => Promise<boolean>) | null = null;
+    function RevalidateProbe() {
+      revalidate = useAuthActions().revalidate;
+      return null;
+    }
+    registerAuthHandlers(authClientBindings);
+    render(
+      <AuthProvider>
+        <SessionProbe />
+        <RevalidateProbe />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(text('status')).toBe('authenticated'));
+
+    // 15분이 지나 메모리의 토큰이 서버에서 만료된 상태. 서버는 상태 확인에 401 대신 200 + authenticated: false를 준다.
+    tokenStorage.set('expired-token');
+    let valid = false;
+    await act(async () => {
+      valid = await revalidate!();
+    });
+
+    expect(valid).toBe(true);
+    expect(text('status')).toBe('authenticated');
+    expect(tokenStorage.get()).toBe(mswAccessToken);
+  });
+
+  it('복귀 확인: 재발급도 401이면 비로그인이 된다', async () => {
+    setSessionScenario({ session: 'certified' });
+    let revalidate: (() => Promise<boolean>) | null = null;
+    function RevalidateProbe() {
+      revalidate = useAuthActions().revalidate;
+      return null;
+    }
+    registerAuthHandlers(authClientBindings);
+    render(
+      <AuthProvider>
+        <SessionProbe />
+        <RevalidateProbe />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(text('status')).toBe('authenticated'));
+
+    tokenStorage.set('expired-token');
+    server.use(http.post('*/api/auth/refresh', () => fail(401, 'INVALID_REFRESH_TOKEN', '유효하지 않은 Refresh Token입니다.')));
+    await act(async () => {
+      await revalidate!();
+    });
+
+    expect(text('status')).toBe('anonymous');
+    expect(tokenStorage.get()).toBeNull();
   });
 
   it('로그인 상태에서 만료 알림이 오면 비로그인이 된다', async () => {

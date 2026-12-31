@@ -3,34 +3,43 @@ import { http } from 'msw';
 import { mswAccessToken, serverUserBase } from '../fixtures/session';
 import { getSessionScenario, setSessionScenario, type SessionScenario } from '../scenarios/session';
 import { fail, ok } from './envelope';
+import { currentMswNickname } from './profile';
 
 // 시나리오 → 서버 user 필드. 단계는 클라이언트의 판정 함수가 이 값으로 정한다.
-// termsAgreed는 2학기 서버에 아직 없는 필드다. 약관 이후 단계를 흉내 내려고 MSW만 미리 보낸다(ADR 0004).
-// 소개 완료 표시는 서버가 모르는 기기 값이라 시나리오가 따로 채운다(scenarios/session.ts).
+// 약관 동의는 인증 상태 응답에 없고, 서버 동의 기록(handlers/terms.ts)이 시나리오에 맞게 준다(ADR 0009).
+// 소개 완료·인증 건너뜀 표시는 서버가 모르는 기기 값이라 시나리오가 따로 채운다(scenarios/session.ts).
+// 닉네임은 가입 중에는 null이고, 가입을 마친 사용자는 정한 닉네임을 준다(handlers/profile.ts).
 function serverUser(scenario: Exclude<SessionScenario, { session: 'anonymous' }>) {
-  if (scenario.session === 'certified') {
-    return { ...serverUserBase, detailsCompleted: true, certificationStatus: 'APPROVED' };
-  }
-  if (scenario.session === 'pending') {
-    return { ...serverUserBase, detailsCompleted: true, certificationStatus: 'PENDING' };
-  }
+  const base = { ...serverUserBase, nickname: currentMswNickname() };
+  if (scenario.session === 'certified') return { ...base, detailsCompleted: true, certificationStatus: 'APPROVED' };
+  // 관리자는 가입 단계를 보지 않는다(단계 판정 2번). 서버의 관리자 계정처럼 역할만 ADMIN이다.
+  if (scenario.session === 'admin') return { ...base, role: 'ADMIN', detailsCompleted: true };
+  if (scenario.session === 'pending') return { ...base, detailsCompleted: true, certificationStatus: 'PENDING' };
+  // 건너뛴 사용자는 서버에서 인증 요청이 없는 사용자와 같다.
+  if (scenario.session === 'uncertified') return { ...base, detailsCompleted: true };
   switch (scenario.stage) {
     case 'terms':
-      return { ...serverUserBase, termsAgreed: false };
     case 'intro':
     case 'profile':
-      return { ...serverUserBase, termsAgreed: true };
+      return base;
     case 'certification':
-      return { ...serverUserBase, detailsCompleted: true };
+      return { ...base, detailsCompleted: true };
+    // 인증을 요청하고 닉네임을 아직 정하지 않음
+    case 'nickname':
+      return { ...base, detailsCompleted: true, certificationStatus: 'PENDING' };
   }
 }
+
+const MSW_APPLE_NONCE_PREFIX = 'msw-apple-nonce-';
+let appleNonceCount = 0;
+let issuedAppleNonce: string | null = null;
 
 interface AuthHandlerOptions {
   // 테스트에서 재발급을 일부러 실패시킬 때 'fail'
   refresh?: 'ok' | 'fail';
 }
 
-// 인증 API 흉내: 재발급·상태 조회·카카오 코드 교환·로그아웃·탈퇴 (2학기 서버 경로·응답 모양)
+// 인증 API 흉내: 재발급·상태 조회·카카오 코드 교환·Apple 로그인·로그아웃·탈퇴 (2학기 서버 경로·응답 모양)
 export function createAuthHandlers({ refresh = 'ok' }: AuthHandlerOptions = {}) {
   return [
     http.post('*/api/auth/refresh', () => {
@@ -41,17 +50,31 @@ export function createAuthHandlers({ refresh = 'ok' }: AuthHandlerOptions = {}) 
       return ok({ accessToken: mswAccessToken, tokenType: 'Bearer' });
     }),
     http.get('*/api/auth/status', ({ request }) => {
+      // 서버와 같이 토큰이 없거나 틀려도(만료·폐기) 401이 아니라 200 + authenticated: false다. 이 경로는 공개라서다.
       if (request.headers.get('Authorization') !== `Bearer ${mswAccessToken}`) {
-        return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
+        return ok({ authenticated: false, user: null });
       }
       const scenario = getSessionScenario();
-      // 서버와 같이 비로그인은 200 + authenticated: false
       if (scenario.session === 'anonymous') return ok({ authenticated: false, user: null });
       return ok({ authenticated: true, user: serverUser(scenario) });
     }),
     // 로그인하면 비로그인 시나리오를 인증 완료로 바꾼다(가짜 서버에 사용자가 생긴 것처럼).
     // 로그아웃·탈퇴하면 비로그인으로 돌린다. 개발 서버에서 로그인 → 로그아웃을 이어서 시험할 수 있다.
     http.get('*/api/auth/kakao/callback', () => {
+      if (getSessionScenario().session === 'anonymous') setSessionScenario({ session: 'certified' });
+      return ok({ accessToken: mswAccessToken });
+    }),
+    // Apple 로그인: nonce를 주고, 로그인 요청의 nonce가 마지막으로 준 값과 같을 때만 받아 준다(서버처럼 한 번만).
+    http.get('*/api/auth/apple/nonce', () => {
+      issuedAppleNonce = `${MSW_APPLE_NONCE_PREFIX}${++appleNonceCount}`;
+      return ok(issuedAppleNonce);
+    }),
+    http.post('*/api/auth/apple/login', async ({ request }) => {
+      const body = (await request.json()) as { nonce?: unknown } | null;
+      if (!issuedAppleNonce || body?.nonce !== issuedAppleNonce) {
+        return fail(401, 'UNAUTHORIZED', '유효하지 않거나 사용한 Apple nonce입니다.');
+      }
+      issuedAppleNonce = null;
       if (getSessionScenario().session === 'anonymous') setSessionScenario({ session: 'certified' });
       return ok({ accessToken: mswAccessToken });
     }),

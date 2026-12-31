@@ -1,6 +1,6 @@
 @theme static {
   --font-sans:
-    'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
+    'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
     'Noto Sans KR', system-ui, sans-serif;
 
   --color-blue-50: #eef4ff;
@@ -49,12 +49,14 @@
 
   --color-glass-nav: rgb(255 255 255 / 46%);
   --color-glass-bar: rgb(255 255 255 / 52%);
-  --color-glass-card: rgb(255 255 255 / 62%);
+  --color-glass-card: rgb(255 255 255 / 58%);
   --color-glass-soft: rgb(255 255 255 / 48%);
-  --color-glass-input: rgb(255 255 255 / 80%);
-  --color-glass-sheet: rgb(255 255 255 / 86%);
+  --color-glass-input: rgb(255 255 255 / 58%);
+  /* 창 안의 입력란·안쪽 상자. 창과 겹쳐도 하얗게 뜨지 않게 더 맑다. */
+  --color-glass-field: rgb(255 255 255 / 40%);
+  --color-glass-sheet: rgb(255 255 255 / 58%);
   --color-glass-dark: rgb(20 26 51 / 78%);
-  --color-glass-edge: rgb(255 255 255 / 72%);
+  --color-glass-edge: rgb(255 255 255 / 26%);
 
   --radius-xs: 8px;
   --radius-sm: 14px;
@@ -99,6 +101,8 @@
   --color-primary-strong: var(--color-blue-600);
   --color-primary-soft: rgb(0 97 254 / 9%);
   --color-primary-soft-hover: rgb(0 97 254 / 15%);
+  /* 겹쳐도 진해지지 않는 옅은 주 색(꼬리가 있는 안내 말풍선) */
+  --color-primary-tint: color-mix(in srgb, var(--color-primary) 11%, var(--color-white));
 
   --color-fg-strong: var(--color-ink-900);
   --color-fg-body: var(--color-ink-700);
@@ -114,7 +118,7 @@
   --color-surface-sunken: var(--color-glass-input);
   /* 카테고리·채팅방 아이콘 타일 배경(살짝 어두운 흰색) */
   --color-surface-icon: var(--color-ink-100);
-  --color-surface-overlay: rgb(20 26 51 / 32%);
+  --color-surface-overlay: rgb(20 26 51 / 20%);
 
   --color-border-subtle: rgb(20 26 51 / 8%);
   --color-border-default: rgb(20 26 51 / 16%);
@@ -140,10 +144,31 @@
     radial-gradient(70% 34% at 104% 78%, rgb(0 97 254 / 16%) 0%, rgb(0 97 254 / 0%) 70%),
     radial-gradient(60% 30% at 10% 104%, rgb(120 190 255 / 20%) 0%, rgb(120 190 255 / 0%) 70%),
     #f3f5fa;
-  --glass-filter: blur(22px) saturate(180%);
+  --glass-filter: blur(13px) saturate(190%) brightness(1.06);
+  /* 떠 있는 창의 테두리 빛과 그림자. 선은 거의 보이지 않게 둔다. */
+  --shadow-glass-panel:
+    inset 0 0 0 0.5px rgb(255 255 255 / 30%),
+    inset 0 1px 8px rgb(255 255 255 / 40%),
+    0 24px 60px rgb(0 45 130 / 22%),
+    0 2px 8px rgb(0 45 130 / 8%);
+  /* 말풍선·입력란처럼 작은 유리. 선 없이 안쪽 빛과 옅은 그림자만 쓴다. */
+  --shadow-glass-bubble:
+    inset 0 2px 6px rgb(255 255 255 / 50%),
+    inset 0 -4px 10px rgb(0 97 254 / 5%),
+    0 4px 14px rgb(0 45 130 / 8%);
+  /* 입력란을 누르면 아주 얇은 파란 선과 옅은 빛이 번진다. */
+  --field-glow:
+    inset 0 0 0 0.5px rgb(0 97 254 / 45%),
+    inset 0 0 10px rgb(0 97 254 / 6%),
+    0 0 5px rgb(0 97 254 / 18%),
+    0 0 18px rgb(0 97 254 / 16%);
   --glass-light: var(--color-glass-bar);
   --glass-on-brand: rgb(255 255 255 / 22%);
-  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 90%), inset 0 -1px 0 rgb(255 255 255 / 25%);
+  --glass-highlight: inset 0 1px 4px rgb(255 255 255 / 55%);
+  /* 흰 학교 로고 가장자리의 아주 옅은 파란 테두리(SchoolLogo). 밝은 바탕에서 흰 로고 모양만 겨우 드러날 만큼. */
+  --logo-neon-edge:
+    drop-shadow(0 0 1px rgb(0 97 254 / 45%))
+    drop-shadow(0 0 4px rgb(0 97 254 / 15%));
   --focus-ring: 0 0 0 4px rgb(0 97 254 / 18%);
   --gradient-page: radial-gradient(80% 60% at 80% 0%, rgb(0 97 254 / 22%), rgb(0 97 254 / 0%) 70%);
   --shadow-top: none;
@@ -154,13 +179,20 @@
   --press-scale: 0.96;
 
   --topbar-height: 58px;
-  --bottom-nav-height: 66px;
-  --bottom-nav-gap: 14px;
+  --bottom-nav-height: 64px;
+  --bottom-nav-gap: 8px;
   --safe-area-top: env(safe-area-inset-top, 0px);
   --safe-area-right: env(safe-area-inset-right, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --safe-area-left: env(safe-area-inset-left, 0px);
-  --bottom-nav-clearance: calc(var(--bottom-nav-height) + var(--bottom-nav-gap) + 22px + var(--safe-area-bottom));
+  --bottom-nav-offset: calc(var(--bottom-nav-gap) + var(--safe-area-bottom));
+  --bottom-nav-clearance: calc(var(--bottom-nav-height) + var(--bottom-nav-offset) + 22px);
+}
+
+@supports (-webkit-touch-callout: none) {
+  :root {
+    --bottom-nav-offset: max(var(--bottom-nav-gap), calc(var(--safe-area-bottom) - 14px));
+  }
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -171,6 +203,7 @@
     --color-glass-soft: rgb(255 255 255 / 86%);
     --color-glass-input: var(--color-white);
     --color-glass-sheet: var(--color-white);
+    --color-glass-field: var(--color-white);
     --color-glass-dark: rgb(20 26 51 / 95%);
   }
 }
@@ -180,5 +213,168 @@
     --duration-fast: 0ms;
     --duration-base: 0ms;
     --duration-slow: 0ms;
+  }
+}
+
+@theme {
+  /* 감쇠 스프링(k·c)에서 뽑은 곡선. soft: 넘치지 않음(k140 c24, 740ms) / bounce: 살짝 넘침(k190 c17, 730ms) */
+  --ease-irum-glide: linear(0, 0.0267, 0.0907, 0.1743, 0.2655, 0.3569, 0.4439, 0.5239, 0.5958, 0.6592, 0.7144, 0.7619, 0.8024, 0.8366, 0.8654, 0.8894, 0.9094, 0.926, 0.9397, 0.9509, 0.9601, 0.9677, 0.9738, 0.9789, 0.9829, 0.9863, 0.9889, 0.9911, 0.9929, 0.9943, 0.9954, 0.9963, 0.9971, 0.9976, 0.9981, 1);
+  --ease-irum-bounce: linear(0, 0.0364, 0.1282, 0.2527, 0.3914, 0.5307, 0.6608, 0.7754, 0.8714, 0.9476, 1.0047, 1.0445, 1.0694, 1.0821, 1.0853, 1.0818, 1.0736, 1.0629, 1.051, 1.0391, 1.0281, 1.0184, 1.0104, 1.004, 0.9993, 0.996, 0.994, 0.9929, 0.9927, 0.9931, 0.9938, 0.9947, 0.9957, 0.9967, 0.9977, 1);
+  --duration-spring: 740ms;
+  /* 닫힐 때: 짧고 점점 빨라지게. 열릴 때(spring 740ms)보다 빨리 사라져야 다음 동작을 막지 않는다. */
+  --duration-exit: 200ms;
+  --ease-irum-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  --animate-irum-float: irum-float 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  --animate-irum-neon: irum-neon 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  --animate-irum-beat: irum-beat 2.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  --animate-irum-typing: irum-typing 1.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  --animate-irum-shake: irum-shake 900ms cubic-bezier(0.37, 0, 0.63, 1) both;
+  --animate-irum-shimmer: irum-shimmer 1.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  --animate-irum-bubble-open: irum-bubble-open 760ms var(--ease-irum-bounce) both;
+  --animate-irum-sway: irum-sway 3.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  --animate-irum-zzz: irum-zzz 2.7s cubic-bezier(0.33, 0, 0.67, 1) infinite;
+  --animate-irum-search: irum-search 3.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  --animate-irum-pop: irum-pop 620ms var(--ease-irum-bounce) both;
+  /* 입력할 때마다 한 번 통통 튀기. 같은 모양의 두 이름을 번갈아 써서, 튀는 도중에 또 입력해도 처음부터 다시 재생한다. */
+  /*
+   * 창·화면 전환. 열림은 화면 전환(PageTransition)과 같은 740ms glide, 닫힘은 200ms exit 곡선으로 통일한다.
+   * 모두 transform·opacity만 움직여 합성 단계에서 끝난다. 닫힘은 usePresence가 끝날 때까지 남겨 둔다.
+   */
+  --animate-irum-fade-in: irum-fade-in var(--duration-slow) ease-out both;
+  --animate-irum-fade-out: irum-fade-out var(--duration-exit) var(--ease-irum-exit) both;
+  --animate-irum-sheet-in: irum-sheet-in var(--duration-spring) var(--ease-irum-glide) both;
+  --animate-irum-sheet-out: irum-sheet-out var(--duration-exit) var(--ease-irum-exit) both;
+  --animate-irum-rise-in: irum-rise-in var(--duration-spring) var(--ease-irum-glide) both;
+  --animate-irum-rise-out: irum-rise-out var(--duration-exit) var(--ease-irum-exit) both;
+  --animate-irum-hop: irum-hop 450ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  --animate-irum-hop-again: irum-hop-again 450ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  /* 로그인 화면 캐릭터: 3.2초마다 한 번 살짝 튀어오른다(앞 약 0.8초만 움직이고 나머지는 쉼). 처음 0.6초는 기다렸다 시작한다. */
+  --animate-irum-jump: irum-jump 3.2s 600ms infinite backwards;
+
+  /* 신고 방법 안내의 시연. 0.7초 뒤 두 번: 360ms 움직임, 700ms 멈춤, 360ms 돌아옴 */
+  --animate-irum-swipe-demo: irum-swipe-demo 1420ms 700ms 2 backwards;
+  --animate-irum-swipe-demo-action: irum-swipe-demo-action 1420ms 700ms 2 backwards;
+  --animate-irum-press-demo: irum-press-demo 1420ms 700ms 2 backwards;
+  --animate-irum-art-card: irum-art-card 1420ms 700ms 2 backwards;
+  --animate-irum-art-action: irum-art-action 1420ms 700ms 2 backwards;
+  --animate-irum-art-finger: irum-art-finger 1420ms 700ms 2 backwards;
+  --animate-irum-art-ripple: irum-art-ripple 1420ms 700ms 2 backwards;
+
+  @keyframes irum-swipe-demo {
+    0%, 100% { transform: translateX(0); animation-timing-function: var(--ease-irum-out); }
+    25%, 75% { transform: translateX(-62px); animation-timing-function: var(--ease-irum-out); }
+  }
+  @keyframes irum-swipe-demo-action {
+    0%, 100% { width: 0; animation-timing-function: var(--ease-irum-out); }
+    25%, 75% { width: 52px; animation-timing-function: var(--ease-irum-out); }
+  }
+  @keyframes irum-press-demo {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgb(0 97 254 / 0%); }
+    25% { transform: scale(0.97); box-shadow: 0 0 0 0 rgb(0 97 254 / 0%); animation-timing-function: var(--ease-irum-out); }
+    50%, 75% { transform: scale(0.97); box-shadow: 0 0 0 4px rgb(0 97 254 / 26%); }
+  }
+  @keyframes irum-art-card {
+    0%, 100% { right: 0; animation-timing-function: var(--ease-irum-out); }
+    25%, 75% { right: 15px; animation-timing-function: var(--ease-irum-out); }
+  }
+  @keyframes irum-art-action {
+    0%, 100% { width: 0; animation-timing-function: var(--ease-irum-out); }
+    25%, 75% { width: 12px; animation-timing-function: var(--ease-irum-out); }
+  }
+  @keyframes irum-art-finger {
+    0%, 100% { transform: translateY(-4px); }
+    25%, 75% { transform: translateY(0); }
+  }
+  @keyframes irum-art-ripple {
+    0%, 16%, 100% { opacity: 0; transform: scale(0.3); }
+    40%, 75% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes irum-float {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(0, -7px, 0); }
+  }
+  @keyframes irum-neon {
+    0%, 100% { opacity: 0.08; transform: translate3d(0, 6px, 0) scale(1.02); }
+    50% { opacity: 0.14; transform: translate3d(0, 2px, 0) scale(1.06); }
+  }
+  @keyframes irum-beat {
+    0%, 60%, 100% { transform: scale(1); }
+    70% { transform: scale(1.08); }
+    80% { transform: scale(0.98); }
+    90% { transform: scale(1.04); }
+  }
+  @keyframes irum-shake {
+    0%, 100% { transform: translateY(0); }
+    20% { transform: translateY(-5px); }
+    40% { transform: translateY(4px); }
+    60% { transform: translateY(-4px); }
+    80% { transform: translateY(2px); }
+  }
+  @keyframes irum-shimmer {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+  }
+  @keyframes irum-bubble-open {
+    0% { opacity: 0; transform: scale(0.2) rotate(-14deg); }
+    35% { opacity: 1; }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+  @keyframes irum-sway {
+    0%, 100% { transform: rotate(-7deg); }
+    50% { transform: rotate(5deg); }
+  }
+  @keyframes irum-zzz {
+    0% { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.6); }
+    25% { opacity: 1; }
+    75% { opacity: 0.9; }
+    100% { opacity: 0; transform: translate3d(10px, -18px, 0) scale(1.1); }
+  }
+  @keyframes irum-search {
+    0%, 100% { transform: translate3d(-10px, 2px, 0) rotate(-6deg); }
+    33% { transform: translate3d(10px, -4px, 0) rotate(4deg); }
+    66% { transform: translate3d(2px, 6px, 0) rotate(-2deg); }
+  }
+  @keyframes irum-fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes irum-fade-out {
+    to { opacity: 0; }
+  }
+  @keyframes irum-sheet-in {
+    from { transform: translate3d(0, 100%, 0); }
+  }
+  @keyframes irum-sheet-out {
+    to { transform: translate3d(0, 100%, 0); }
+  }
+  @keyframes irum-rise-in {
+    from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.98); }
+  }
+  @keyframes irum-rise-out {
+    to { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.98); }
+  }
+  @keyframes irum-hop {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    40% { transform: translate3d(0, -14px, 0); }
+  }
+  @keyframes irum-hop-again {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    40% { transform: translate3d(0, -14px, 0); }
+  }
+  /* 웅크림 → 올라감(감속) → 내려옴(가속) → 착지 눌림 → 원래 모양. 아래쪽 기준으로 늘고 줄어야 바닥에 붙어 보인다(transform-origin: bottom). */
+  @keyframes irum-jump {
+    0% { transform: translate3d(0, 0, 0) scale(1, 1); animation-timing-function: ease-out; }
+    5% { transform: translate3d(0, 0, 0) scale(1.04, 0.94); animation-timing-function: var(--ease-irum-out); }
+    13% { transform: translate3d(0, -14px, 0) scale(0.98, 1.03); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+    20% { transform: translate3d(0, 0, 0) scale(1.03, 0.96); animation-timing-function: ease-out; }
+    26%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  }
+  @keyframes irum-pop {
+    0% { opacity: 0; transform: scale(0.4); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes irum-typing {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+    30% { transform: translateY(-3px); opacity: 1; }
   }
 }

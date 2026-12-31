@@ -1,0 +1,33 @@
+import { BottomSheet, Button } from '@shared/ui';
+
+import type { ConsentItem, ConsentKey } from '../config/terms';
+import { PolicyDocument } from './PolicyDocument';
+
+export interface TermsSheetProps {
+  // 열 항목. null이면 닫힘. 페이지가 주소의 ?doc= 값으로 정한다.
+  item: ConsentItem | null;
+  // 닫기(바깥 누르기·닫기 버튼·Esc). 페이지는 기록 뒤로가기로 닫는다.
+  onClose(): void;
+  // "동의": 그 항목을 켜고 시트를 닫는다(끄지는 않음).
+  onAgree(key: ConsentKey): void;
+}
+
+// 약관 시트: 공통 BottomSheet 안에 약관 본문과 "동의" 버튼.
+export function TermsSheet({ item, onClose, onAgree }: TermsSheetProps) {
+  return (
+    <BottomSheet
+      open={item !== null}
+      title={item?.doc.title ?? ''}
+      onClose={onClose}
+      footer={
+        item ? (
+          <Button size="lg" fullWidth onClick={() => onAgree(item.key)}>
+            동의
+          </Button>
+        ) : null
+      }
+    >
+      {item ? <PolicyDocument doc={item.doc} /> : null}
+    </BottomSheet>
+  );
+}

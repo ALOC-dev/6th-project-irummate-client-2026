@@ -3,8 +3,6 @@ import type {
   NotificationFilter,
   NotificationGroup,
   NotificationItem,
-  NotificationPreferenceKey,
-  NotificationPreferences,
 } from './types';
 
 export const NOTIFICATION_CATEGORY_LABEL: Record<NotificationCategory, string> = {
@@ -57,16 +55,4 @@ export function groupNotificationsByDay(items: NotificationItem[], now: Date): N
     { label: '이전', items: sorted.filter((item) => !isToday(item)) },
   ];
   return groups.filter((group) => group.items.length > 0);
-}
-
-/** 마케팅 수신을 끄면 야간 혜택 알림도 끈다. 마케팅 동의 없이는 야간 혜택 알림을 켤 수 없다. */
-export function updatePreference(
-  preferences: NotificationPreferences,
-  key: NotificationPreferenceKey,
-  value: boolean,
-): NotificationPreferences {
-  if (key === 'nightMarketing' && value && !preferences.marketing) return preferences;
-  const next = { ...preferences, [key]: value };
-  if (key === 'marketing' && !value) next.nightMarketing = false;
-  return next;
 }

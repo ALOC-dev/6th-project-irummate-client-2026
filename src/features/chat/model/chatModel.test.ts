@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { botReply } from './botReply';
 import { chatRoomFixtures, previewOf } from './fixtures';
 
 const room = (id: string) => chatRoomFixtures.find((item) => item.id === id)!;
@@ -18,12 +17,7 @@ describe('chat model', () => {
     expect(previewOf(room('room-jia'), [{ id: 'x', roomId: 'room-jia', sender: 'me', text: '좋아요', sentAt: '14:10' }])).toBe('나: 좋아요');
   });
 
-  it.each([
-    ['신청 마감이 언제예요?', '2학기 룸메이트 신청은'],
-    ['추천은 언제 바뀌어요?', '매일 자정에'],
-    ['세탁기 고장났어요', '시설 문의는'],
-    ['안녕', '아직 그 질문은'],
-  ])('botReply(%s)는 %s로 시작한다', (text, prefix) => {
-    expect(botReply(text).startsWith(prefix)).toBe(true);
+  it('서버가 준 마지막 메시지가 있으면 그대로 쓴다', () => {
+    expect(previewOf({ ...room('room-jia'), lastMessage: '서버 미리보기' })).toBe('서버 미리보기');
   });
 });

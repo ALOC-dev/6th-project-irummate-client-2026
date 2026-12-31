@@ -13,6 +13,19 @@ export const chatRoomFixtures: ChatRoomSummary[] = [
   { id: 'room-team', name: '이룸매이트 운영팀', category: 'admin', icon: 'shield', subtitle: '운영 · 신고 및 문의', lastAt: '3일 전', unread: 0 },
 ];
 
+/** 이룸봇 방. 서버 채팅방이 아니라 챗봇(생활관 FAQ) 질문 화면이다. */
+export const BOT_ROOM: ChatRoomSummary = chatRoomFixtures[0]!;
+
+/** 이룸봇 첫인사 */
+export const BOT_GREETING: ChatMessage = {
+  id: 'bot-greeting',
+  roomId: BOT_ROOM.id,
+  sender: 'other',
+  from: BOT_ROOM.name,
+  text: '안녕하세요! 이룸봇이에요. 룸메이트 매칭, 신청 마감, 생활관 시설처럼 궁금한 걸 편하게 물어보세요.',
+  sentAt: '',
+};
+
 type Line = [roomId: string, from: string | null, text: string, sentAt: string];
 
 const lines: Line[] = [
@@ -49,6 +62,7 @@ export const chatMessageFixtures: ChatMessage[] = lines.map(([roomId, from, text
 }));
 
 export function previewOf(room: ChatRoomSummary, messages: ChatMessage[] = chatMessageFixtures): string {
+  if (room.lastMessage !== undefined) return room.lastMessage;
   const last = messages.filter((message) => message.roomId === room.id).at(-1);
   if (!last) return '';
   if (last.sender === 'me') return `나: ${last.text}`;

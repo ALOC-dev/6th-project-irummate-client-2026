@@ -2,10 +2,10 @@ import { createContext, useCallback, useEffect, useMemo, useState, type ReactNod
 
 import { isAppError, refreshAccessToken } from '@shared/api';
 
-import { fetchAuthStatus } from '../api/authApi';
+import { fetchAuthStatus, fetchRequiredConsentsAgreed } from '../api/authApi';
 import { createAuthOperationCoordinator } from './authOperationCoordinator';
 import { authEvents } from './authEvents';
-import { readOnboardingProgress, termsProgress } from './onboardingProgress';
+import { readOnboardingProgress } from './onboardingProgress';
 import { getOnboardingStage } from './onboardingStage';
 import { toSessionUser } from './sessionUser';
 import { tokenStorage } from './tokenStorage';
@@ -19,6 +19,8 @@ export interface AuthActions {
   completeLogin(accessToken: string): Promise<SessionUser>;
   // 이 기기의 로그인 정보(메모리 토큰, 이번 실행의 약관 동의)를 지우고 비로그인으로 둔다. 서버 요청은 하지 않는다.
   signOut(): void;
+  // 앱 복귀 때 사용자를 다시 확인한다. 세션이 유효하면 true. 실패해도 연결 문제면 지금 상태를 그대로 둔다.
+  revalidate(): Promise<boolean>;
 }
 
 export const AuthActionsContext = createContext<AuthActions | null>(null);
@@ -32,9 +34,19 @@ const anonymous: SessionState = { status: 'anonymous', user: null };
 async function loadSessionUser(): Promise<SessionUser | null> {
   // 앱을 다시 열면 메모리의 접근 토큰이 비어 있다. 기기에서 불러오는 단계 없이 재발급으로 채운다.
   // 로그인 완료 중에는 새 토큰이 이미 들어 있어 재발급하지 않는다.
-  if (!tokenStorage.get()) await refreshAccessToken();
-  const user = await fetchAuthStatus();
-  if (!user) return null;
+  const hadToken = Boolean(tokenStorage.get());
+  if (!hadToken) await refreshAccessToken();
+  let status = await fetchAuthStatus();
+  // 서버는 상태 확인에서 만료·폐기된 접근 토큰을 401로 막지 않고 200 + authenticated: false로 답한다(공개 경로라서).
+  // 그래서 갖고 있던 토큰으로 비로그인 답을 받으면 토큰이 만료됐을 수 있다. 재발급해 한 번 더 묻는다.
+  // 접근 토큰은 15분이라, 앱을 15분 넘게 두었다가 돌아오면(복귀 확인) 이 경우가 된다. 재발급이 401·403이면 통신 계층이 로그아웃시킨다.
+  if (!status && hadToken) {
+    await refreshAccessToken();
+    status = await fetchAuthStatus();
+  }
+  if (!status) return null;
+  // 약관 동의는 기본 정보를 내기 전에만 서버 동의 기록을 묻는다. 낸 뒤라면 서버가 이미 동의를 확인했다(ADR 0009).
+  const user = status.detailsCompleted ? status : { ...status, termsAgreed: await fetchRequiredConsentsAgreed() };
   return toSessionUser(user, getOnboardingStage(user, readOnboardingProgress(user.id)));
 }
 
@@ -73,6 +85,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const startError = startErrorOf(error);
         setState(startError ? { ...loading, startError } : anonymous);
       },
+      // 복귀 확인은 지금 화면을 두고 하는 확인이라, 연결 끊김·서버 오류·429면 아무것도 바꾸지 않는다(스플래시도 띄우지 않음).
+      // 그 밖의 실패는 시작 확인과 같이 비로그인으로 둔다. 401·403은 만료 이벤트가 먼저 처리한다.
+      commitRevalidateFailed: (error) => {
+        if (startErrorOf(error)) return;
+        tokenStorage.clear();
+        setState(anonymous);
+      },
       loadCurrentUser: loadSessionUser,
       removeAccessToken: () => tokenStorage.clear(),
       setAccessToken: (accessToken) => tokenStorage.set(accessToken),
@@ -108,10 +127,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       completeLogin: (accessToken) => coordinator.completeLogin(accessToken),
       signOut: () => {
         tokenStorage.clear();
-        termsProgress.clear();
         // 진행 중이던 상태 확인이 늦게 끝나도 로그인 상태로 되돌리지 못하게 한다.
         coordinator.handleAuthExpired();
       },
+      revalidate: () => coordinator.revalidate(),
     }),
     [coordinator],
   );

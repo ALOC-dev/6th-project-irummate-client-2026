@@ -20,7 +20,7 @@ export function LatestNoticeCard({ notice, onOpen }: LatestNoticeCardProps) {
       >
         <span className="mb-1.5 flex items-center gap-1.5">
           <NewBadge />
-          <span className="text-caption text-fg-subtle">{notice.source} · {notice.postedAt}</span>
+          <span className="text-caption text-fg-subtle">{notice.postedAt}</span>
         </span>
         <span className="block text-title-3 font-bold leading-6 tracking-irum-tight text-fg-strong">{notice.title}</span>
         <span className="mt-0.5 flex justify-end">

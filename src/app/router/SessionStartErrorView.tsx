@@ -14,6 +14,7 @@ export function SessionStartErrorView({ session }: { session: Session }) {
   return (
     <main className="flex min-h-dvh items-center justify-center px-5 pt-[var(--safe-area-top)]">
       <EmptyState
+        tone="error"
         title={message.title}
         description={message.description}
         action={session.retry ? <Button onClick={session.retry}>다시 시도</Button> : undefined}

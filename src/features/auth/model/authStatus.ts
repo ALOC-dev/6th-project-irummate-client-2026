@@ -12,15 +12,16 @@ export type CertificationStatus = 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED' |
 
 export interface AuthStatusUser {
   id: string;
-  nickname: string;
+  // 아직 정하지 않았으면 null. 서버는 가입 때 닉네임을 비워 두고, 닉네임 화면에서 한 번만 정한다.
+  nickname: string | null;
   // 알 수 없는 값은 null. 판정 함수가 로그인 단계로 보낸다.
   role: UserRole | null;
   status: UserStatus | null;
   certificationStatus: CertificationStatus;
   detailsCompleted: boolean;
   surveyCompleted: boolean;
-  // 필수 약관 동의 여부. 2학기 서버에는 아직 없는 필드라 서버가 주지 않으면 null(ADR 0004 결정 2).
-  // MSW는 이 필드를 미리 보내 약관 이후 단계를 흉내 낸다. 백엔드가 추가할 때 이름을 맞춘다.
+  // 필수 동의(PROFILE_COLLECTION) 여부. 인증 상태 응답에는 없고, 서버 동의 기록에서 채운다(ADR 0009).
+  // null: 묻지 않음. 기본 정보를 냈으면 서버가 이미 동의를 확인했으므로 묻지 않는다.
   termsAgreed: boolean | null;
 }
 
@@ -36,18 +37,18 @@ function pick<T extends string>(allowed: readonly T[], value: unknown): T | null
 // 빠진 완료 표시는 "미완료"(false), 빠지거나 모르는 인증 상태는 "요청 없음"(NONE)으로 본다.
 export function readAuthStatus(raw: unknown): AuthStatusUser | null {
   if (!raw || typeof raw !== 'object') return null;
-  const { authenticated, user } = raw as AuthStatusResponse & { user?: { termsAgreed?: unknown } };
+  const { authenticated, user } = raw as AuthStatusResponse;
   if (authenticated !== true || !user || typeof user !== 'object') return null;
   if (typeof user.id !== 'string' || !user.id) return null;
 
   return {
     id: user.id,
-    nickname: typeof user.nickname === 'string' ? user.nickname : '',
+    nickname: typeof user.nickname === 'string' ? user.nickname : null,
     role: pick(ROLES, user.role),
     status: pick(STATUSES, user.status),
     certificationStatus: pick(CERTIFICATION_STATUSES, user.certificationStatus) ?? 'NONE',
     detailsCompleted: user.detailsCompleted === true,
     surveyCompleted: user.surveyCompleted === true,
-    termsAgreed: typeof user.termsAgreed === 'boolean' ? user.termsAgreed : null,
+    termsAgreed: null,
   };
 }

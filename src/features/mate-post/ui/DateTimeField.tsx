@@ -92,7 +92,7 @@ export function DateTimeField({ label, value, onChange, open, onToggle, errorMes
         className={[
           'flex h-12 w-full items-center gap-2.5 rounded-control bg-glass-input px-4 text-left text-body shadow-xs ring-1 ring-inset',
           'transition-[box-shadow] duration-[var(--duration-fast)] focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]',
-          errorMessage ? 'ring-danger' : open ? 'ring-border-focus' : 'ring-border-subtle',
+          errorMessage ? 'ring-danger' : open ? 'ring-primary/45' : 'ring-glass-edge',
         ].join(' ')}
         onClick={onToggle}
       >
@@ -109,7 +109,7 @@ export function DateTimeField({ label, value, onChange, open, onToggle, errorMes
           id={`${id}-panel`}
           role="group"
           aria-label={`${label} 고르기`}
-          className="mt-2 rounded-card bg-surface-card px-3 pb-3.5 pt-3 shadow-glass ring-1 ring-inset ring-glass-edge [backdrop-filter:var(--glass-filter)]"
+          className="mt-2 animate-irum-rise-in rounded-card bg-surface-card px-3 pb-3.5 pt-3 shadow-glass ring-1 ring-inset ring-glass-edge [backdrop-filter:var(--glass-filter)] motion-reduce:animate-none"
         >
           <div className="mb-1.5 flex items-center justify-between pl-2">
             <p aria-live="polite" className="m-0 text-body font-bold tracking-irum-tight text-fg-strong">{shown.year}년 {shown.month + 1}월</p>

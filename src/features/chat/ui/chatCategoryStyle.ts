@@ -10,5 +10,5 @@ export const chatCategoryLabel: Record<ChatRoomCategory, string> = {
 // 유형마다 색을 나누지 않고 브랜드 파란색 한 계열로 맞춘다.
 export const chatTone = {
   tile: 'bg-surface-icon text-fg-brand',
-  bubble: 'bg-primary-soft ring-primary/25',
+  bubble: 'bg-primary text-fg-on-brand',
 } as const;

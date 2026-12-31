@@ -7,7 +7,7 @@ import importPlugin from 'eslint-plugin-import';
 // ── 의존 규칙: AGENTS.md "계층 규칙"을 린트로 강제한다 ──
 // feature를 추가할 때 이 배열도 함께 고친다.
 const FEATURES = ['auth', 'terms', 'profile', 'verification', 'dorm',
-                  'roommate', 'mate-post', 'chat', 'notification', 'admin'];
+                  'roommate', 'mate-post', 'chat', 'notification', 'admin', 'report'];
 
 const featureEntryOnly = {
   group: ['@features/*/**', '**/features/*/**'],
@@ -105,7 +105,7 @@ export default tseslint.config(
       'dist', 'dist-admin-web', 'coverage', 'playwright-report', 'test-results',
       'public', 'android', 'ios', 'draft', 'docs-private',
       'src/shared/api/generated',
-      // 옛 JS 뼈대 중 uukdo 영역 파일(정리는 uukdo가 판단). allowJs를 끄므로 빌드에도 들어가지 않는다.
+      // 옛 JS 뼈대 파일. allowJs를 끄므로 빌드에도 들어가지 않는다.
       'src/**/*.{js,jsx}',
     ],
   },
@@ -124,7 +124,8 @@ export default tseslint.config(
     },
   },
   {
-    files: ['*.config.ts', 'e2e/**/*.ts'],
+    // middleware.ts는 Vercel(Node.js)에서, releaseEnv.ts는 vite.config.ts와 함께 Node.js에서 돈다
+    files: ['*.config.ts', 'e2e/**/*.ts', 'middleware.ts', 'middleware.test.ts', 'releaseEnv.ts', 'releaseEnv.test.ts'],
     languageOptions: { globals: globals.node },
   },
   {

@@ -1,4 +1,200 @@
-import type { HttpHandler } from 'msw';
+import { http, HttpResponse, type HttpHandler } from 'msw';
 
-// terms 핸들러 (iaruok 담당). 이 feature 담당자만 이 파일을 고친다.
-export const termsHandlers: HttpHandler[] = [];
+import { mswAccessToken } from '../fixtures/session';
+import { getSessionScenario, setSessionScenario } from '../scenarios/session';
+import { fail, ok } from './envelope';
+
+// terms 핸들러.
+// 서버 동의 API(/api/privacy/consents) 흉내. 응답 모양은 서버 PrivacyConsentController와 같다.
+
+// 서버의 현재 동의서 버전(PrivacyConsentService). 클라이언트 약관 설정의 버전과 같아야 한다.
+export const mswConsentDocumentVersion = '1.0';
+
+type ConsentStatus = 'NOT_DECIDED' | 'AGREED' | 'DECLINED' | 'WITHDRAWN';
+
+type ConsentType = 'TERMS_OF_SERVICE' | 'PROFILE_COLLECTION' | 'AI_CERT_TRAINING' | 'USAGE_ANALYTICS';
+
+function consentView(type: ConsentType, status: ConsentStatus) {
+  const decided = status !== 'NOT_DECIDED';
+  return {
+    type,
+    required: type === 'TERMS_OF_SERVICE' || type === 'PROFILE_COLLECTION',
+    status,
+    documentVersion: decided ? mswConsentDocumentVersion : null,
+    currentDocumentVersion: mswConsentDocumentVersion,
+    updatedAt: decided ? '2026-11-28T00:00:00Z' : null,
+  };
+}
+
+// 약관 단계만 아직 고르지 않은 상태이고, 그 뒤 단계는 필수 동의·AI 거부로 낸 상태다.
+function profileConsentStatus(): ConsentStatus {
+  const scenario = getSessionScenario();
+  return scenario.session === 'onboarding' && scenario.stage === 'terms' ? 'NOT_DECIDED' : 'AGREED';
+}
+
+// 서버가 이용약관 동의를 기록하기 전(2026-11-28 이전)에 가입 동의를 낸 계정 흉내.
+// 개인정보 수집 동의는 있고 이용약관 기록은 없다. 이용약관 재동의(PUT)를 받으면 풀린다.
+let termsRecordMissing = false;
+
+export function setMswTermsRecordMissing(missing: boolean): void {
+  termsRecordMissing = missing;
+}
+
+export function resetMswRequiredConsents(): void {
+  termsRecordMissing = false;
+}
+
+function termsConsentStatus(): ConsentStatus {
+  return termsRecordMissing ? 'NOT_DECIDED' : profileConsentStatus();
+}
+
+// MY 개인정보 설정에서 바꾼 AI 학습 활용 동의(가짜 서버 기록). null이면 가입 때 값(거부)을 쓴다.
+let aiConsentOverride: ConsentStatus | null = null;
+
+export function resetMswAiConsent(): void {
+  aiConsentOverride = null;
+}
+
+// 서비스 이용 기록 분석 동의(가짜 서버 기록). 가입 동의 제출에 들어가지 않아 처음에는 늘 고르지 않음이다.
+let usageAnalyticsStatus: ConsentStatus = 'NOT_DECIDED';
+
+export function setMswUsageAnalyticsConsent(status: ConsentStatus): void {
+  usageAnalyticsStatus = status;
+}
+
+export function getMswUsageAnalyticsConsent(): ConsentStatus {
+  return usageAnalyticsStatus;
+}
+
+export function resetMswUsageAnalyticsConsent(): void {
+  usageAnalyticsStatus = 'NOT_DECIDED';
+}
+
+interface ChangeBody {
+  action?: unknown;
+  documentVersion?: unknown;
+}
+
+// 필수 동의 재동의(PUT /api/privacy/consents/{TERMS_OF_SERVICE|PROFILE_COLLECTION}).
+// 서버 규칙: AGREE만(WITHDRAW 403, 그 밖 400), 버전 불일치 409, 가입 동의 기록이 없으면 403, 성공 204.
+function requiredConsentHandler(type: 'TERMS_OF_SERVICE' | 'PROFILE_COLLECTION') {
+  return http.put(`*/api/privacy/consents/${type}`, async ({ request }) => {
+    if (request.headers.get('Authorization') !== `Bearer ${mswAccessToken}`) {
+      return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
+    }
+    const body = (await request.json()) as ChangeBody;
+    if (body.action === 'WITHDRAW') {
+      return fail(403, 'CONSENT_NOT_WITHDRAWABLE', '필수 동의 철회는 앱 설정의 운영팀 문의로 요청해 주세요.');
+    }
+    if (body.action !== 'AGREE') return fail(400, 'INVALID_INPUT', '입력값이 유효하지 않습니다.');
+    if (body.documentVersion !== mswConsentDocumentVersion) {
+      return fail(409, 'CONSENT_VERSION_CONFLICT', '현재 동의서를 다시 확인해 주세요.');
+    }
+    if (profileConsentStatus() === 'NOT_DECIDED') {
+      return fail(403, 'PROFILE_CONSENT_REQUIRED', '회원 상세정보 수집·이용 동의가 필요합니다.');
+    }
+    if (type === 'TERMS_OF_SERVICE') termsRecordMissing = false;
+    return new HttpResponse(null, { status: 204 });
+  });
+}
+
+interface AgreementBody {
+  agreed?: unknown;
+  documentVersion?: unknown;
+}
+
+interface OnboardingBody {
+  termsOfService?: AgreementBody;
+  profileCollection?: AgreementBody;
+  aiCertTraining?: AgreementBody;
+}
+
+export const termsHandlers: HttpHandler[] = [
+  http.get('*/api/privacy/consents/me', ({ request }) => {
+    if (request.headers.get('Authorization') !== `Bearer ${mswAccessToken}`) {
+      return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
+    }
+    const profile = profileConsentStatus();
+    const ai: ConsentStatus = profile === 'AGREED' ? (aiConsentOverride ?? 'DECLINED') : 'NOT_DECIDED';
+    // 서버는 동의 종류를 모두 돌려준다. 여기서는 terms가 쓰는 종류만 흉내 낸다(FAQ 동의는 없음).
+    return ok({
+      consents: [
+        consentView('TERMS_OF_SERVICE', termsConsentStatus()),
+        consentView('PROFILE_COLLECTION', profile),
+        consentView('AI_CERT_TRAINING', ai),
+        consentView('USAGE_ANALYTICS', usageAnalyticsStatus),
+      ],
+    });
+  }),
+
+  // 서버 규칙: AI 학습은 AGREE·WITHDRAW만(DECLINE 400), 동의는 현재 버전이어야 함(409), 성공 204.
+  http.put('*/api/privacy/consents/AI_CERT_TRAINING', async ({ request }) => {
+    if (request.headers.get('Authorization') !== `Bearer ${mswAccessToken}`) {
+      return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
+    }
+    const body = (await request.json()) as ChangeBody;
+    if (body.action !== 'AGREE' && body.action !== 'WITHDRAW') {
+      return fail(400, 'INVALID_INPUT', '입력값이 유효하지 않습니다.');
+    }
+    if (body.action === 'AGREE' && body.documentVersion !== mswConsentDocumentVersion) {
+      return fail(409, 'CONSENT_VERSION_CONFLICT', '현재 동의서를 다시 확인해 주세요.');
+    }
+    aiConsentOverride = body.action === 'AGREE' ? 'AGREED' : 'WITHDRAWN';
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  // 서버 규칙: 이용 기록 분석은 AGREE·WITHDRAW만(DECLINE 400), 동의는 현재 버전이어야 함(409),
+  // 동의하지 않은 상태의 철회는 기록 없이 204, 성공 204.
+  http.put('*/api/privacy/consents/USAGE_ANALYTICS', async ({ request }) => {
+    if (request.headers.get('Authorization') !== `Bearer ${mswAccessToken}`) {
+      return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
+    }
+    const body = (await request.json()) as ChangeBody;
+    if (body.action !== 'AGREE' && body.action !== 'WITHDRAW') {
+      return fail(400, 'INVALID_INPUT', '입력값이 유효하지 않습니다.');
+    }
+    if (body.action === 'AGREE' && body.documentVersion !== mswConsentDocumentVersion) {
+      return fail(409, 'CONSENT_VERSION_CONFLICT', '현재 동의서를 다시 확인해 주세요.');
+    }
+    if (body.action === 'AGREE') usageAnalyticsStatus = 'AGREED';
+    else if (usageAnalyticsStatus === 'AGREED') usageAnalyticsStatus = 'WITHDRAWN';
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  // 서버 규칙: 세 항목 모두 필수 필드(빠지면 400), 개인정보 수집·이용약관 미동의 403, 버전 불일치 409, 성공 204. 약관 단계였으면 소개 단계로 넘긴다(가짜 서버에 기록된 것처럼).
+  http.post('*/api/privacy/consents/onboarding', async ({ request }) => {
+    if (request.headers.get('Authorization') !== `Bearer ${mswAccessToken}`) {
+      return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
+    }
+    const body = (await request.json()) as OnboardingBody;
+    if (!body.termsOfService || !body.profileCollection || !body.aiCertTraining) {
+      return fail(400, 'INVALID_INPUT', '입력값이 유효하지 않습니다.');
+    }
+    if (body.profileCollection.agreed !== true) {
+      return fail(403, 'PROFILE_CONSENT_REQUIRED', '회원 상세정보 수집·이용 동의가 필요합니다.');
+    }
+    if (body.termsOfService.agreed !== true) {
+      return fail(403, 'TERMS_CONSENT_REQUIRED', '서비스 이용약관 동의가 필요합니다.');
+    }
+    // 이미 가입 동의를 낸 계정은 처음 낸 내용과 같을 때만 204다. 이용약관 기록이 없는 계정은 처음 내용과 달라 409다.
+    if (termsRecordMissing) {
+      return fail(409, 'ONBOARDING_CONSENT_ALREADY_SUBMITTED', '가입 동의 제출이 이미 완료됐습니다.');
+    }
+    const versions = [
+      body.termsOfService.documentVersion,
+      body.profileCollection.documentVersion,
+      body.aiCertTraining.documentVersion,
+    ];
+    if (versions.some((version) => version !== mswConsentDocumentVersion)) {
+      return fail(409, 'CONSENT_VERSION_CONFLICT', '현재 동의서를 다시 확인해 주세요.');
+    }
+    const scenario = getSessionScenario();
+    if (scenario.session === 'onboarding' && scenario.stage === 'terms') {
+      setSessionScenario({ session: 'onboarding', stage: 'intro' });
+    }
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  requiredConsentHandler('TERMS_OF_SERVICE'),
+  requiredConsentHandler('PROFILE_COLLECTION'),
+];

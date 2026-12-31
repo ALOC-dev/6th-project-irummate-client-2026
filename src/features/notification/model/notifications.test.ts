@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { createNotificationFixtures, notificationPreferenceFixture } from './fixtures';
+import { createNotificationFixtures } from './fixtures';
 import {
   filterNotifications,
   formatNotificationTime,
   groupNotificationsByDay,
   notificationFilterLabel,
-  updatePreference,
 } from './notifications';
-import type { NotificationFilter, NotificationPreferences } from './types';
+import type { NotificationFilter } from './types';
 
 const now = new Date(2026, 10, 21, 14, 0);
 const at = (day: number, hour: number, minute: number, second = 0) =>
@@ -55,20 +54,5 @@ describe('groupNotificationsByDay', () => {
   it('빈 묶음은 빼고 보여준다', () => {
     const dormOnly = filterNotifications(createNotificationFixtures(now), 'dorm');
     expect(groupNotificationsByDay(dormOnly, now).map((group) => group.label)).toEqual(['이전']);
-  });
-});
-
-describe('updatePreference', () => {
-  const base = notificationPreferenceFixture;
-  const off: NotificationPreferences = { ...base, marketing: false, nightMarketing: false };
-
-  it.each<[string, NotificationPreferences, keyof NotificationPreferences, boolean, Partial<NotificationPreferences>]>([
-    ['채팅 끄기', base, 'chat', false, { chat: false }],
-    ['일시 중단 켜기', base, 'paused', true, { paused: true }],
-    ['마케팅 동의 상태에서 야간 켜기', base, 'nightMarketing', true, { nightMarketing: true }],
-    ['마케팅 끄면 야간도 꺼짐', { ...base, nightMarketing: true }, 'marketing', false, { marketing: false, nightMarketing: false }],
-    ['마케팅 미동의면 야간을 켤 수 없음', off, 'nightMarketing', true, {}],
-  ])('%s', (_, preferences, key, value, changed) => {
-    expect(updatePreference(preferences, key, value)).toEqual({ ...preferences, ...changed });
   });
 });

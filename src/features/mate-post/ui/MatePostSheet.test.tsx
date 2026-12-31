@@ -28,4 +28,19 @@ describe('MatePostSheet', () => {
     expect(valueOf('마감')).toBe(formatShortDateTime(post.deadlineAt));
     expect(screen.queryByText('일시', { selector: 'dt' })).not.toBeInTheDocument();
   });
+
+  it('작성자 닉네임을 보여 준다', () => {
+    const post = postWith('MEAL');
+    render(<MatePostSheet post={post} onClose={vi.fn()} onBookmark={vi.fn()} onJoin={vi.fn()} />);
+
+    expect(screen.getByText(post.authorNickname)).toBeInTheDocument();
+    expect(screen.queryByText('탈퇴한 사용자')).not.toBeInTheDocument();
+  });
+
+  it('작성자가 탈퇴한 글은 닉네임 대신 "탈퇴한 사용자"를 보여 준다', () => {
+    const post: MatePost = { ...postWith('MEAL'), authorNickname: '', authorWithdrawn: true };
+    render(<MatePostSheet post={post} onClose={vi.fn()} onBookmark={vi.fn()} onJoin={vi.fn()} />);
+
+    expect(screen.getByText('탈퇴한 사용자')).toHaveClass('text-fg-muted');
+  });
 });

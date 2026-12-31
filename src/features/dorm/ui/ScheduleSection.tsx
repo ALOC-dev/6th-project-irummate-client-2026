@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
-import { GlassCard } from '@shared/ui';
+import type { YearMonth } from '@shared/lib';
+
+import { GlassCard, InlineEmpty, MetaLine, Skeleton, splitMeta } from '@shared/ui';
 
 import { dateKey, emptyLabel, groupByDate, monthCells, selectedLabel, shiftMonth, toDateKey } from '../model/calendar';
 import type { DormEvent, DormEventCategory } from '../model/types';
@@ -25,14 +27,27 @@ function dayClass(isSelected: boolean, isToday: boolean, isSunday: boolean): str
 interface ScheduleSectionProps {
   events: DormEvent[];
   today: Date;
+  // 보고 있는 달. 그달 일정만 불러오므로 페이지(홈 화면)가 들고 있다.
+  yearMonth: YearMonth;
+  onMonthChange(next: YearMonth): void;
+  // 고른 날짜(YYYY-MM-DD). 달을 넘겨도 그대로다.
+  selected: string;
+  onSelect(dateKey: string): void;
+  // 그달 일정을 불러오는 중이거나 못 불러왔을 때
+  status?: 'ready' | 'loading' | 'error';
 }
 
-export function ScheduleSection({ events, today }: ScheduleSectionProps) {
+const STATUS_TEXT = {
+  loading: '일정을 불러오는 중이에요',
+  error: '일정을 불러오지 못했어요',
+} as const;
+
+export function ScheduleSection({ events, today, yearMonth, onMonthChange, selected, onSelect, status = 'ready' }: ScheduleSectionProps) {
   const todayKey = toDateKey(today);
-  const [yearMonth, setYearMonth] = useState({ year: today.getFullYear(), month: today.getMonth() });
-  const [selected, setSelected] = useState(todayKey);
   const byDate = useMemo(() => groupByDate(events), [events]);
   const selectedEvents = byDate.get(selected) ?? [];
+  const selectedDay = selectedLabel(selected, todayKey);
+  const empty = emptyLabel(events, selected, todayKey);
   const { year, month } = yearMonth;
 
   return (
@@ -48,7 +63,7 @@ export function ScheduleSection({ events, today }: ScheduleSectionProps) {
                 type="button"
                 aria-label={label}
                 className="flex size-10 items-center justify-center rounded-pill bg-transparent text-ink-500 hover:bg-primary-soft focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
-                onClick={() => setYearMonth((current) => shiftMonth(current, amount))}
+                onClick={() => onMonthChange(shiftMonth(yearMonth, amount))}
               >
                 <DormIcon name={icon} className="size-5" />
               </button>
@@ -76,7 +91,7 @@ export function ScheduleSection({ events, today }: ScheduleSectionProps) {
                 aria-pressed={isSelected}
                 aria-current={key === todayKey ? 'date' : undefined}
                 className="flex h-11 flex-col items-center justify-center gap-[3px] rounded-sm bg-transparent p-0 focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
-                onClick={() => setSelected(key)}
+                onClick={() => onSelect(key)}
               >
                 <span className={['flex size-8 items-center justify-center rounded-pill text-body-sm', dayClass(isSelected, key === todayKey, index % 7 === 0)].join(' ')}>
                   {day}
@@ -92,7 +107,10 @@ export function ScheduleSection({ events, today }: ScheduleSectionProps) {
         </div>
 
         <div className="mt-2.5 flex flex-col gap-2.5 border-t border-border-subtle pt-3">
-          <h3 className="m-0 px-1 text-[13px] font-bold text-fg-muted">{selectedLabel(selected, todayKey)}</h3>
+          <h3 className="m-0 flex items-baseline gap-1.5 px-1 text-[13px] font-bold text-fg-strong">
+            {selectedDay.date}{' '}
+            {selectedDay.today ? <span className="text-fg-brand">오늘</span> : null}
+          </h3>
           {selectedEvents.length ? (
             <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
               {selectedEvents.map((event) => (
@@ -100,13 +118,21 @@ export function ScheduleSection({ events, today }: ScheduleSectionProps) {
                   <span className={['min-h-9 w-1 self-stretch rounded-pill', CATEGORY_COLOR[event.category]].join(' ')} aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <p className="m-0 text-body font-semibold text-fg-strong">{event.title}</p>
-                    {event.detail ? <p className="m-0 mt-0.5 text-caption text-fg-muted">{event.detail}</p> : null}
+                    {event.detail ? <MetaLine items={splitMeta(event.detail)} accent="strong" className="mt-0.5 text-caption text-fg-muted" /> : null}
                   </div>
                 </li>
               ))}
             </ul>
+          ) : status === 'loading' ? (
+            <div role="status" className="flex flex-col gap-2 px-1 pb-1 pt-0.5">
+              <span className="sr-only">{STATUS_TEXT.loading}</span>
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-3 w-1/3" />
+            </div>
+          ) : status === 'error' ? (
+            <InlineEmpty icon="cloud-warning" tone="error" title={STATUS_TEXT.error} className="px-1 pb-1 pt-0.5" />
           ) : (
-            <p className="m-0 px-1 pb-1 pt-0.5 text-body-sm text-fg-subtle">{emptyLabel(events, selected, todayKey)}</p>
+            <InlineEmpty icon="calendar-blank" title={empty.text} detail={empty.next} className="px-1 pb-1 pt-0.5" />
           )}
         </div>
       </GlassCard>

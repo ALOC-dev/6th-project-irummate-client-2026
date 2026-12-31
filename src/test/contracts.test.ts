@@ -1,7 +1,8 @@
 // 두 영역에서 함께 쓰는 계약 5종의 모양을 고정한다. 여기서 타입 오류가 나면 계약이 깨진 것이다.
 import { describe, expectTypeOf, it } from 'vitest';
 
-import { paths } from '@app/router/paths';
+import { paths, type PolicyKey } from '@app/router/paths';
+import type { PublicPolicyKey } from '@features/terms';
 import { getAccessToken, useSession, type OnboardingStage, type SessionUser } from '@features/auth';
 import { apiClient, AppError, type AppErrorKind } from '@shared/api';
 import { externalBrowser, push, type Unsubscribe } from '@shared/platform';
@@ -9,17 +10,26 @@ import {
   Avatar,
   BrandIcon,
   BottomNav,
+  ChoiceGroup,
   BottomSheet,
   Button,
   EmptyState,
   FilterChip,
   GlassCard,
   IconButton,
+  CheckMark,
+  ListItem,
+  PageDots,
   PageHeader,
+  SchoolLogo,
+  SnapCarousel,
+  StepFormLayout,
   Switch,
   TextField,
   Toast,
+  type ChoiceGroupProps,
   type IconButtonProps,
+  type SnapCarouselProps,
   type SwitchProps,
   type TextFieldProps,
 } from '@shared/ui';
@@ -30,11 +40,14 @@ describe('계약', () => {
     expectTypeOf(paths.notifications).toEqualTypeOf<'/notifications'>();
     expectTypeOf(paths.chatRoom).toEqualTypeOf<(roomId: string) => string>();
     expectTypeOf(paths.matePost).parameter(0).toBeString();
+    // MY 약관 문서 키: 화면 주소 키와 terms의 문서 키가 같아야 한다(ADR 0010 결정 6).
+    expectTypeOf<PolicyKey>().toEqualTypeOf<'tos' | 'privacy' | 'operation'>();
+    expectTypeOf<PolicyKey>().toEqualTypeOf<PublicPolicyKey>();
   });
 
   it('features/auth', () => {
     expectTypeOf<OnboardingStage>()
-      .toEqualTypeOf<'login' | 'terms' | 'intro' | 'profile' | 'certification' | 'pending' | 'certified' | 'admin'>();
+      .toEqualTypeOf<'login' | 'terms' | 'intro' | 'profile' | 'nickname' | 'certification' | 'pending' | 'uncertified' | 'certified' | 'admin'>();
     expectTypeOf<SessionUser>()
       .toEqualTypeOf<{ id: string; nickname: string; dormRoom: string | null; stage: OnboardingStage }>();
     expectTypeOf(useSession).returns.toEqualTypeOf<{
@@ -78,5 +91,14 @@ describe('계약', () => {
     expectTypeOf<IconButtonProps['label']>().toBeString();
     expectTypeOf<TextFieldProps['label']>().toBeString();
     expectTypeOf<SwitchProps['onCheckedChange']>().toEqualTypeOf<(checked: boolean) => void>();
+    expectTypeOf(ChoiceGroup).toBeFunction();
+    expectTypeOf(StepFormLayout).toBeFunction();
+    expectTypeOf(SnapCarousel).toBeFunction();
+    expectTypeOf(PageDots).toBeFunction();
+    expectTypeOf(ListItem).toBeFunction();
+    expectTypeOf(SchoolLogo).toBeFunction();
+    expectTypeOf(CheckMark).toBeFunction();
+    expectTypeOf<ChoiceGroupProps<'남' | '여'>['onChange']>().toEqualTypeOf<(value: '남' | '여') => void>();
+    expectTypeOf<SnapCarouselProps['onIndexChange']>().toEqualTypeOf<(index: number) => void>();
   });
 });

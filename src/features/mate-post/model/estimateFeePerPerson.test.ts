@@ -17,3 +17,15 @@ describe('estimateFeePerPerson', () => {
     })).toBe(expected);
   });
 });
+
+describe('estimateFeePerPerson 1인 금액', () => {
+  it.each(['NONE', 'JOINED', 'MINE'] as const)('FIXED는 인원과 관계없이 정한 금액(%s)', (participating) => {
+    expect(estimateFeePerPerson({
+      estimatedFee: 5000,
+      priceType: 'FIXED',
+      nowParticipants: 3,
+      maxParticipants: 5,
+      participating,
+    })).toBe(5000);
+  });
+});

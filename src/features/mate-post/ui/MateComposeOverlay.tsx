@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 
+import { attachLiquidGlass, usePresence } from '@shared/lib';
 import { Button, FilterChip, TextField } from '@shared/ui';
 
 import {
@@ -11,6 +12,8 @@ import {
 import { DateTimeField } from './DateTimeField';
 import { MateCategoryIcon } from './MateCategoryIcon';
 import { MateIcon } from './MateIcon';
+
+const refract = (element: HTMLElement | null) => (element ? attachLiquidGlass(element, { radius: 32, afterMotion: true }) : undefined);
 
 const INITIAL_DRAFT: MatePostDraft = {
   category: 'MEAL',
@@ -25,13 +28,29 @@ const INITIAL_DRAFT: MatePostDraft = {
 
 interface MateComposeOverlayProps {
   open: boolean;
+  /** 올리는 중이면 버튼을 잠근다. */
+  submitting?: boolean;
   onClose: () => void;
-  onSubmit: (draft: MatePostDraft) => void;
+  /** 실패하면 거부(reject)한다. 그때는 입력을 지우지 않는다. */
+  onSubmit: (draft: MatePostDraft) => Promise<void> | void;
 }
 
-export function MateComposeOverlay({ open, onClose, onSubmit }: MateComposeOverlayProps) {
+// 서버 규칙: 활동은 지금부터 1시간 뒤부터 고를 수 있다.
+const MIN_LEAD_MS = 60 * 60 * 1000;
+
+export function MateComposeOverlay({ open, submitting = false, onClose, onSubmit }: MateComposeOverlayProps) {
   const [draft, setDraft] = useState(INITIAL_DRAFT);
   const [picker, setPicker] = useState<'activity' | 'deadline' | null>(null);
+  const { present, closing, onAnimationEnd } = usePresence(open);
+  // 입력은 다시 열 때 비운다. 닫을 때 비우면 닫히는 애니메이션 동안 빈 칸이 비친다. 올리기에 실패하면 창이 열린 채라 입력이 남는다.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setDraft(INITIAL_DRAFT);
+      setPicker(null);
+    }
+  }
   const categories = mateCategories.filter((category): category is MateCategory => category !== 'ALL');
   const isPurchase = draft.category === 'GROUP_BUY';
   const activityAt = new Date(draft.activityAt).getTime();
@@ -40,10 +59,10 @@ export function MateComposeOverlay({ open, onClose, onSubmit }: MateComposeOverl
     draft.title.trim()
     && draft.activityAt
     && draft.deadlineAt
-    && activityAt > Date.now()
+    && activityAt >= Date.now() + MIN_LEAD_MS
     && deadlineAt > Date.now()
     && deadlineAt < activityAt
-    && (isPurchase || draft.place.trim()),
+    && (isPurchase ? Number(draft.estimatedFee) > 0 : draft.place.trim()),
   );
 
   useEffect(() => {
@@ -53,34 +72,45 @@ export function MateComposeOverlay({ open, onClose, onSubmit }: MateComposeOverl
     return () => { document.body.style.overflow = previousOverflow; };
   }, [open]);
 
-  if (!open) return null;
+  if (!present) return null;
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!valid) return;
-    onSubmit(draft);
-    setDraft(INITIAL_DRAFT);
-    setPicker(null);
+    if (!valid || submitting) return;
+    try {
+      await onSubmit(draft);
+    } catch {
+      // 실패하면 창과 입력을 그대로 둔다.
+    }
   };
 
-  const cancel = () => {
-    setDraft(INITIAL_DRAFT);
-    setPicker(null);
-    onClose();
-  };
+  const cancel = onClose;
 
   return (
-    <div className="fixed inset-0 z-50">
-      <button type="button" aria-label="작성 닫기" className="absolute inset-0 cursor-default bg-surface-overlay" onClick={cancel} />
+    <div className={['fixed inset-0 z-50', closing ? 'pointer-events-none' : ''].join(' ')}>
+      <button
+        type="button"
+        aria-label="작성 닫기"
+        className={[
+          'absolute inset-0 cursor-default bg-surface-overlay motion-reduce:animate-none',
+          closing ? 'animate-irum-fade-out' : 'animate-irum-fade-in',
+        ].join(' ')}
+        onClick={cancel}
+      />
       <div
+        ref={refract}
         role="dialog"
         aria-modal="true"
         aria-labelledby="mate-compose-title"
+        // 유리는 움직이는 상자에 직접 준다. 안쪽 상자에 주면 열림 움직임 때문에 뒤 화면이 흐려지지 않는다.
         className={[
-          'absolute inset-x-2 bottom-[calc(12px+var(--safe-area-bottom))] top-[calc(8px+var(--safe-area-top))] mx-auto flex max-w-[464px] items-center',
+          'absolute inset-x-2 bottom-[calc(12px+var(--safe-area-bottom))] top-[calc(8px+var(--safe-area-top))] mx-auto flex max-w-[464px] items-center overflow-hidden rounded-sheet glass-panel',
+          'motion-reduce:animate-none',
+          closing ? 'animate-irum-rise-out' : 'animate-irum-rise-in',
         ].join(' ')}
+        onAnimationEnd={onAnimationEnd}
       >
-        <div className="flex h-full w-full flex-col overflow-hidden rounded-[32px] bg-glass-sheet shadow-lg [backdrop-filter:var(--glass-filter)]">
+        <div className="flex h-full w-full flex-col">
           {/* 제목을 가운데 두려고 닫기 버튼과 같은 폭(44px)의 빈칸을 왼쪽에 둔다. */}
           <header className="grid h-[52px] shrink-0 grid-cols-[44px_1fr_44px] items-center px-1.5 pt-1">
             <span aria-hidden="true" />
@@ -144,6 +174,9 @@ export function MateComposeOverlay({ open, onClose, onSubmit }: MateComposeOverl
               open={picker === 'activity'}
               onToggle={() => setPicker((current) => current === 'activity' ? null : 'activity')}
               onChange={(activityAt) => setDraft((current) => ({ ...current, activityAt }))}
+              errorMessage={draft.activityAt && activityAt < Date.now() + MIN_LEAD_MS
+                ? '활동 일시는 지금부터 1시간 뒤부터 고를 수 있어요.'
+                : undefined}
             />
             <DateTimeField
               label="모집 마감 일시"
@@ -169,7 +202,7 @@ export function MateComposeOverlay({ open, onClose, onSubmit }: MateComposeOverl
 
           <fieldset>
             <legend className="mb-2 text-body-sm font-semibold text-fg-body">추가로 모집할 인원</legend>
-            <div className="flex items-center justify-between rounded-control bg-glass-input p-2 ring-1 ring-inset ring-border-subtle">
+            <div className="flex items-center justify-between rounded-control bg-glass-input p-2 ring-1 ring-inset ring-glass-edge">
               <button
                 type="button"
                 className="size-11 rounded-pill bg-surface-card text-title-2 text-fg-body shadow-xs disabled:opacity-40"
@@ -190,7 +223,7 @@ export function MateComposeOverlay({ open, onClose, onSubmit }: MateComposeOverl
 
           </div>
           <div className="shrink-0 px-5 pb-4 pt-3">
-            <Button type="submit" size="lg" fullWidth disabled={!valid}>
+            <Button type="submit" size="lg" fullWidth disabled={!valid} loading={submitting}>
               모집 글 올리기
             </Button>
           </div>

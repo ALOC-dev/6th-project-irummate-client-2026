@@ -1,7 +1,9 @@
 // 계약 파일: 바꿀 때 상대의 리뷰가 필요하다. 기존 이름은 바꾸지 않고 필드만 추가한다.
 // 화면 이동은 이 파일의 경로로만 한다.
 
-export type PolicyKey = 'tos' | 'privacy' | 'marketing';
+// MY 약관 메뉴(MY-03)의 문서: 이용약관·개인정보 처리방침·운영정책(ADR 0010 결정 6).
+// features/terms의 PublicPolicyKey와 같은 값이다(contracts.test.ts가 확인).
+export type PolicyKey = 'tos' | 'privacy' | 'operation';
 
 export const paths = {
   entry: '/',
@@ -11,10 +13,12 @@ export const paths = {
     terms: '/onboarding/terms',
     intro: '/onboarding/intro',
     profile: '/onboarding/profile',
+    nickname: '/onboarding/nickname',
     certification: '/onboarding/certification',
   },
   home: '/home',
   notifications: '/notifications',
+  notices: '/notices',
   match: '/match',
   mateProfile: (mateId: string) => `/match/mates/${encodeURIComponent(mateId)}`,
   matchResult: (mateId: string) => `/match/mates/${encodeURIComponent(mateId)}/result`,
@@ -26,10 +30,24 @@ export const paths = {
   my: '/my',
   survey: '/my/survey',
   policy: (policyKey: PolicyKey) => `/my/policies/${policyKey}`,
-  blocked: '/my/blocked',
   notificationSettings: '/my/notifications',
+  blockedUsers: '/my/blocks',
+  // 관리자 화면(AD-01~10). 이름은 서버 관리자 API 경로에 맞춘다.
+  // 사용자·인증·신고 상세는 목록 아래 중첩 화면이다(넓은 화면은 목록 옆 패널, 좁은 화면은 전체 화면).
   admin: {
     home: '/admin',
+    users: '/admin/users',
+    user: (userId: string) => `/admin/users/${encodeURIComponent(userId)}`,
+    certifications: '/admin/certifications',
+    certification: (certificationId: string) => `/admin/certifications/${encodeURIComponent(certificationId)}`,
+    monitoring: '/admin/monitoring',
+    reports: '/admin/reports',
+    report: (reportId: string) => `/admin/reports/${encodeURIComponent(reportId)}`,
+    matchingConfig: '/admin/matching-config',
+    dormitorySchedules: '/admin/dormitory-schedules',
+    faqs: '/admin/faqs',
+    // 공지 알림 발송. 사용자 알림 목록(/notifications)과 헷갈리지 않게 이름을 다르게 둔다.
+    announcement: '/admin/announcement',
   },
 } as const;
 
@@ -41,6 +59,9 @@ export const routePatterns = {
   matchResult: '/match/mates/:mateId/result',
   chatRoom: '/chats/:roomId',
   policy: '/my/policies/:policyKey',
+  adminUser: '/admin/users/:userId',
+  adminCertification: '/admin/certifications/:certificationId',
+  adminReport: '/admin/reports/:reportId',
 } as const;
 
 // 하단 탭 4개의 루트. 뒤로가기 처리(앱 종료 확인)에 쓴다.

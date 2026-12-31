@@ -34,7 +34,7 @@ export function TextField({
     'h-12 w-full rounded-control bg-glass-input px-4 text-body text-fg-strong shadow-xs',
     'ring-1 ring-inset placeholder:text-fg-subtle focus:outline-none focus:shadow-[var(--focus-ring)]',
     'transition-[box-shadow] duration-[var(--duration-fast)] ease-irum-out',
-    errorMessage ? 'ring-danger' : 'ring-border-subtle focus:ring-border-focus',
+    errorMessage ? 'ring-danger' : 'ring-glass-edge',
     leading && 'pl-11',
     trailing && 'pr-11',
     'disabled:cursor-not-allowed disabled:text-fg-disabled disabled:opacity-60',
@@ -45,7 +45,7 @@ export function TextField({
     <div className={['w-full', containerClassName].filter(Boolean).join(' ')}>
       <label
         htmlFor={inputId}
-        className={labelHidden ? 'sr-only' : 'mb-2 block text-body-sm font-semibold text-fg-body'}
+        className={labelHidden ? 'sr-only' : 'mb-2 block text-body-sm font-medium text-fg-body'}
       >
         {label}
       </label>
