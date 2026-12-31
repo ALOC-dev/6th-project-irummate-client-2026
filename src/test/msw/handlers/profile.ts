@@ -29,12 +29,21 @@ function hasDetails(): boolean {
 export const MSW_TAKEN_NICKNAMES: readonly string[] = ['이룸매이트', '룸메찾아요'];
 // 서버와 같은 입력 규칙: 한글·영문·숫자 2~10자(앞뒤 공백도 거절)
 const NICKNAME_RULE = /^[가-힣a-zA-Z0-9]{2,10}$/;
+// 서버 PROFILE_AVATAR_PATTERN과 같은 규칙: 이루매 파일 이름 1~53번
+const PROFILE_AVATAR_RULE = /^profile-avatar-([1-9]|[1-4][0-9]|5[0-3])\.png$/;
 
 // 이 사용자가 정한 닉네임(가짜 서버 기록). 서버처럼 가입 때는 비어 있다.
 let savedNickname: string | null = null;
 
 export function resetMswNickname(): void {
   savedNickname = null;
+}
+
+// 이 사용자가 고른 이루매(가짜 서버 기록). 고르지 않았으면 null이다.
+let savedProfileImageUrl: string | null = null;
+
+export function resetMswProfileImage(): void {
+  savedProfileImageUrl = null;
 }
 
 // 지금 서버 닉네임. 가입 중이면 null, 가입을 마친 시나리오는 정한 닉네임(없으면 기본값)이다.
@@ -71,7 +80,7 @@ export const profileHandlers: HttpHandler[] = [
     return ok({
       nickname: currentMswNickname(),
       email: null,
-      profileImageUrl: null,
+      profileImageUrl: savedProfileImageUrl,
       role: serverUserBase.role,
       status: serverUserBase.status,
       detail: hasDetails() ? mswUserDetail : EMPTY_DETAIL,
@@ -92,13 +101,20 @@ export const profileHandlers: HttpHandler[] = [
     return ok({ ...mswUserDetail, ...body }, 201);
   }),
 
+  // 프로필 이미지: 이루매 파일 이름만 받는다(위반 400). 몇 번이든 바꿀 수 있다.
   // 닉네임 설정: 규칙 위반 400, 이미 정했으면 409 NICKNAME_ALREADY_SET, 다른 사람이 쓰는 닉네임 409 DUPLICATE_NICKNAME.
   // 한 번만 정할 수 있다. 정하면 가입을 마친 것이라 인증을 요청했으면 심사 중, 건너뛰었으면 미인증이 된다.
   http.patch('*/api/users/me', async ({ request }) => {
     if (!authorized(request)) return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
-    const body = (await request.json()) as { nickname?: unknown };
+    const body = (await request.json()) as { nickname?: unknown; profileImageUrl?: unknown };
+    if (body.profileImageUrl !== undefined && body.profileImageUrl !== null) {
+      if (typeof body.profileImageUrl !== 'string' || !PROFILE_AVATAR_RULE.test(body.profileImageUrl)) {
+        return fail(400, 'INVALID_INPUT', 'profileImageUrl은 공백일 수 없습니다.');
+      }
+    }
     if (body.nickname === undefined || body.nickname === null) {
-      return ok({ nickname: currentMswNickname(), profileImageUrl: null });
+      if (typeof body.profileImageUrl === 'string') savedProfileImageUrl = body.profileImageUrl;
+      return ok({ nickname: currentMswNickname(), profileImageUrl: savedProfileImageUrl });
     }
     if (typeof body.nickname !== 'string' || !NICKNAME_RULE.test(body.nickname)) {
       return fail(400, 'INVALID_INPUT', '닉네임은 한글·영문·숫자 2~10자여야 합니다.');
@@ -109,10 +125,11 @@ export const profileHandlers: HttpHandler[] = [
       return fail(409, 'DUPLICATE_NICKNAME', '이미 사용 중인 닉네임입니다.');
     }
     savedNickname = body.nickname;
+    if (typeof body.profileImageUrl === 'string') savedProfileImageUrl = body.profileImageUrl;
     const scenario = getSessionScenario();
     if (scenario.session === 'onboarding' && scenario.stage === 'nickname') setSessionScenario({ session: 'pending' });
     else if (scenario.session === 'onboarding' && scenario.stage === 'certification') setSessionScenario({ session: 'uncertified' });
-    return ok({ nickname: savedNickname, profileImageUrl: null });
+    return ok({ nickname: savedNickname, profileImageUrl: savedProfileImageUrl });
   }),
 
   http.patch('*/api/users/details', async ({ request }) => {

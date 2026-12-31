@@ -1,3 +1,4 @@
+import { profileAvatarSrc } from '@shared/lib';
 import { Avatar, MetaLine, splitMeta } from '@shared/ui';
 
 import { MATCH_COPY } from '../config/matchCopy';
@@ -17,7 +18,7 @@ export function RecommendationCardBody({ card, active }: { card: MatchCard; acti
   return (
     <div className="p-4">
       <div className="flex items-center gap-3">
-        <Avatar name={card.displayName} src={card.imageUrl ?? undefined} size={76} decorative />
+        <Avatar name={card.displayName} src={profileAvatarSrc(card.imageUrl)} size={76} decorative />
         <div className="min-w-0 flex-1">
           <p className="m-0 truncate text-title-2 font-bold tracking-irum-tight text-fg-strong">{card.displayName}</p>
           {card.department ? <MetaLine items={splitMeta(card.department)} accentLast className="mt-0.5 text-caption text-fg-muted" /> : null}

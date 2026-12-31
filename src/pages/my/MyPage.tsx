@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
 import { useLogout, useWithdraw } from '@features/auth';
-import { StudentIdCard, useMyProfile } from '@features/profile';
+import { ProfileAvatarSheet, StudentIdCard, useMyProfile } from '@features/profile';
 import { ReportGuideCard, ReportGuideSheet } from '@features/report';
 import { PrivacySettingsSheet, PUBLIC_POLICIES, PUBLIC_POLICY_KEYS } from '@features/terms';
 import { env } from '@shared/config/env';
@@ -19,6 +19,7 @@ const MESSAGES = {
   inquiryUnavailable: '문의 창구를 준비하고 있어요',
   inquiryFailed: '오픈채팅방을 열지 못했어요',
   withdrawFailed: '탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요',
+  avatarSaved: '프로필 사진을 바꿨어요',
 } as const;
 
 function MenuCard({ children }: { children: ReactNode }) {
@@ -29,7 +30,8 @@ function MenuCard({ children }: { children: ReactNode }) {
   );
 }
 
-// MY-01. 학생증 카드와 메뉴를 조립한다. 시트는 ?settings=privacy(개인정보 설정)·?confirm=withdraw(회원탈퇴)·?guide=report(신고 방법)로 연다.
+// MY-01. 학생증 카드와 메뉴를 조립한다. 시트는 ?settings=privacy(개인정보 설정)·?confirm=withdraw(회원탈퇴)·?guide=report(신고 방법)·
+// ?edit=avatar(프로필 사진)로 연다.
 // 로그아웃·탈퇴 뒤 화면 이동은 가드가 한다(비로그인 → 로그인 화면).
 export default function MyPage() {
   const navigate = useNavigate();
@@ -39,6 +41,7 @@ export default function MyPage() {
   const settings = useQueryOverlay('settings');
   const confirm = useQueryOverlay('confirm');
   const guide = useQueryOverlay('guide');
+  const edit = useQueryOverlay('edit');
   const [toast, setToast] = useState<string | null>(null);
   // 설문을 마치고 돌아오면 설문 화면이 남긴 안내를 한 번 띄운다.
   useEffect(() => {
@@ -77,6 +80,7 @@ export default function MyPage() {
           basicInfo={profile.data?.basicInfo ?? null}
           nickname={profile.data?.nickname ?? ''}
           profileImageUrl={profile.data?.profileImageUrl ?? null}
+          onEditAvatar={profile.data ? () => edit.open('avatar') : undefined}
         />
 
         <MenuCard>
@@ -120,6 +124,12 @@ export default function MyPage() {
       </div>
 
       <ReportGuideSheet open={guide.value === 'report'} onClose={guide.close} />
+      <ProfileAvatarSheet
+        open={edit.value === 'avatar'}
+        profileImageUrl={profile.data?.profileImageUrl ?? null}
+        onClose={edit.close}
+        onSaved={() => setToast(MESSAGES.avatarSaved)}
+      />
       <PrivacySettingsSheet open={settings.value === 'privacy'} onClose={settings.close} />
       <WithdrawConfirmSheet
         open={confirm.value === 'withdraw'}
