@@ -44,7 +44,7 @@ describe('가드', () => {
   it.each(cases)('%s', async (_name, scenario, from, to, screenId) => {
     setSessionScenario(scenario);
     const { router } = renderWithProviders({ route: from });
-    expect(await screen.findByRole('heading', { name: screenHeading(screenId) }, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: screenHeading(screenId) })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(to);
   });
 });

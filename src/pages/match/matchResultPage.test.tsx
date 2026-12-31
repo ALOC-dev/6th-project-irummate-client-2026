@@ -92,6 +92,8 @@ describe('좋아요 보냄', () => {
     const { user, router } = open('mate-prev-4');
     await screen.findByRole('button', { name: RESULT_COPY.back });
     await router.navigate(paths.matchResult('mate-prev-1'));
+    // 새 화면이 뜰 때까지 기다린다. 넘어가기 전이면 이전 화면(주소로 바로 연 화면)의 돌아가기를 눌러 매칭 탭으로 간다.
+    await screen.findByRole('heading', { name: RESULT_COPY.matchedLine(NAME) });
     await user.click(await screen.findByRole('button', { name: RESULT_COPY.back }));
     await waitFor(() => expect(router.state.location.pathname).toBe(paths.matchResult('mate-prev-4')));
   });
