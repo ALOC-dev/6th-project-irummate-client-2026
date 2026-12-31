@@ -74,15 +74,8 @@ export default function CertificationPage() {
     <>
       <StepFormLayout
         {...(signingUp ? { step: { current: 2, total: 2 } } : {})}
-        eyebrow="기숙사 인증"
-        title="합격 화면을 올려주세요"
-        description={
-          <>
-            대학 행정 페이지에서 내 이름이 보이는
-            <br />
-            기숙사 합격 화면을 캡처해 주세요
-          </>
-        }
+        eyebrow="생활관 합격 인증"
+        description="대학 행정에서 생활관 합격 화면을 이름이 보이도록 캡처해 주세요."
         onBack={signingUp ? () => void navigate(paths.onboarding.profile) : backToMatch}
         backLabel={signingUp ? '기본 정보 고치기' : '뒤로'}
         footer={

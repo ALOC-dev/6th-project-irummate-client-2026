@@ -19,6 +19,16 @@ describe('StepFormLayout', () => {
     expect(onBack).toHaveBeenCalledOnce();
   });
 
+  it('제목이 없으면 머리말을 h1으로 그린다', () => {
+    render(
+      <StepFormLayout eyebrow="닉네임" description="한 번 정하면 변경할 수 없어요." footer={<button type="button">다음</button>}>
+        <p>본문</p>
+      </StepFormLayout>,
+    );
+    expect(screen.getByRole('heading', { level: 1, name: '닉네임' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading')).toHaveLength(1);
+  });
+
   it('onSubmit이 있으면 하단 제출 버튼으로 제출한다', async () => {
     const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
     render(

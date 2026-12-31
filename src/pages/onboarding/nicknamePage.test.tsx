@@ -41,7 +41,7 @@ describe('닉네임', () => {
     expect(screen.queryByRole('progressbar', { name: '진행 단계' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '기본 정보 고치기' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '뒤로' })).not.toBeInTheDocument();
-    expect(screen.getByText('정한 뒤에는 바꿀 수 없어요')).toBeInTheDocument();
+    expect(screen.getByText('한 번 정하면 변경할 수 없어요.')).toBeInTheDocument();
     const next = screen.getByRole('button', { name: '다음' });
     expect(next).toBeDisabled();
 
@@ -52,7 +52,7 @@ describe('닉네임', () => {
 
     // 한 번 더 묻는다. 받침 없는 이름이라 "로".
     const sheet = await screen.findByRole('dialog', { name: '‘이룸이’로 정할까요?' });
-    expect(sheet).toHaveTextContent('정한 뒤에는 바꿀 수 없어요');
+    expect(sheet).toHaveTextContent('한 번 정하면 변경할 수 없어요.');
     await user.click(within(sheet).getByRole('button', { name: '좋아요' }));
 
     await expectScreen('HM-01');

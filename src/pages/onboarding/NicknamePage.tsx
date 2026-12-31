@@ -5,7 +5,7 @@ import { BottomSheet, Button, StepFormLayout } from '@shared/ui';
 
 import { useAdvanceStage } from './useAdvanceStage';
 
-const LOCKED_NOTICE = '정한 뒤에는 바꿀 수 없어요';
+const LOCKED_NOTICE = '한 번 정하면 변경할 수 없어요.';
 
 // ON-06 닉네임. 기숙사 인증(요청 또는 건너뛰기) 다음의 마지막 가입 단계이고, 단계 표시(n/2)에는 넣지 않는다.
 // 확인 시트에서 "좋아요"를 눌러 저장되면 확정이라 다시 고칠 수 없고, 앞 단계로 돌아가는 버튼도 두지 않는다.
@@ -34,7 +34,6 @@ export default function NicknamePage() {
   return (
     <StepFormLayout
       eyebrow="닉네임"
-      title="이룸매이트에서 쓸 이름을 정해 주세요"
       description={LOCKED_NOTICE}
       fillBody
       onSubmit={(event) => {
