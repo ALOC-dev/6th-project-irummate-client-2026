@@ -34,29 +34,26 @@ export default function LoginPage() {
   return (
     <div className="relative mx-auto flex h-dvh w-full max-w-[480px] flex-col overflow-hidden">
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-7 pt-[calc(64px+var(--safe-area-top))] pb-[calc(28px+var(--safe-area-bottom))]">
-        <img src="/brand/irummate-wordmark-blue.png" alt="이룸매이트" className="block h-auto w-full max-w-[300px] self-start" />
-        <h1 className="mt-9 text-[30px] leading-10 font-bold tracking-irum-tight break-keep text-fg-strong">
-          나와 결이 맞는
-          <br />
-          룸메이트를 찾는
-          <br />
-          가장 쉬운 방법
-        </h1>
-        <p className="mt-3.5 text-body leading-5.5 text-fg-muted">기숙사생만을 위한 룸메이트 매칭 서비스</p>
-        <div className="flex flex-1 items-center justify-center py-5">
+        {/* 위에서부터 캐릭터 → 워드마크 → 소개 문구. 셋 모두 가로 가운데에 두고, 버튼 위 남는 공간의 세로 가운데에 묶어 둔다. */}
+        <div className="flex flex-1 flex-col items-center justify-center py-5 text-center">
           <img
             src="/brand/irumae.webp"
             alt="이룸매이트 캐릭터"
-            className="block h-auto w-[212px] drop-shadow-[var(--shadow-lg)]"
+            className="block h-auto w-[194px] origin-bottom animate-irum-jump drop-shadow-[var(--shadow-lg)] motion-reduce:animate-none"
           />
+          <img src="/brand/irummate-wordmark-blue.png" alt="이룸매이트" className="mt-6 block h-auto w-full max-w-[243px]" />
+          {/* 화면 제목은 회색 소개 문구 하나다. 글자 크기는 13.86px. */}
+          <h1 className="mt-4 text-[13.86px] leading-4.5 font-medium tracking-irum-tight break-keep text-fg-muted">
+            서울시립대 학생들의 생활을 돕는 통합 매칭 서비스
+          </h1>
         </div>
-        <div className="flex flex-col items-center gap-3.5">
-          {/* 버튼 사이 12px: Apple 규정의 바깥 여백(버튼 높이의 1/10, 약 4.6px)보다 넉넉하게 둔다. */}
-          <div className="flex w-full max-w-[336px] flex-col gap-3">
+        {/* 버튼 칸만 좌우 여백을 12px씩 덜 써서 버튼을 조금 넓힌다(최대 368px, 비율 유지).
+            버튼 사이 12px: Apple 규정의 바깥 여백(버튼 높이의 1/10, 약 5px)보다 넉넉하게 둔다. */}
+        <div className="-mx-3 flex flex-col items-center">
+          <div className="flex w-full max-w-[368px] flex-col gap-3">
             <KakaoLoginButton loading={isStarting} onClick={start} />
             {showApple ? <AppleLoginButton loading={apple.isLoggingIn} onClick={startApple} /> : null}
           </div>
-          <span className="text-caption text-fg-subtle">기숙사 합격생 인증 후 이용할 수 있어요</span>
         </div>
       </div>
       <Toast
