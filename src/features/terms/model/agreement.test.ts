@@ -10,9 +10,9 @@ import {
   type AgreementState,
 } from './agreement';
 
-const all: AgreementState = { termsOfService: true, profileCollection: true, aiCertTraining: true };
-const requiredOnly: AgreementState = { termsOfService: true, profileCollection: true, aiCertTraining: false };
-const oneRequired: AgreementState = { termsOfService: true, profileCollection: false, aiCertTraining: true };
+const all: AgreementState = { termsOfService: true, profileCollection: true, aiCertTraining: true, usageAnalytics: true };
+const requiredOnly: AgreementState = { termsOfService: true, profileCollection: true, aiCertTraining: false, usageAnalytics: false };
+const oneRequired: AgreementState = { termsOfService: true, profileCollection: false, aiCertTraining: true, usageAnalytics: true };
 
 describe('agreement', () => {
   it.each<[string, AgreementState, boolean, boolean]>([
@@ -35,7 +35,7 @@ describe('agreement', () => {
 
   it('선택 하나를 끄면 전체 동의가 풀린다', () => {
     const next = toggleOne(all, 'aiCertTraining');
-    expect(next).toEqual(requiredOnly);
+    expect(next).toEqual({ ...all, aiCertTraining: false });
     expect(isAllAgreed(next)).toBe(false);
     expect(isRequiredSatisfied(next)).toBe(true);
   });

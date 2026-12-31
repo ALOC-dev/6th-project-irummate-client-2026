@@ -5,6 +5,7 @@ import { EMPTY_AGREEMENT, type AgreementState } from './agreement';
 import {
   toOnboardingConsentRequest,
   toRequiredReagreements,
+  toUsageAnalyticsAgreement,
   type OnboardingConsentRequest,
 } from './consentRequest';
 
@@ -19,7 +20,7 @@ describe('toOnboardingConsentRequest', () => {
   it.each<[string, AgreementState, OnboardingConsentRequest]>([
     [
       '필수만 동의 → AI는 거부로 보냄',
-      { termsOfService: true, profileCollection: true, aiCertTraining: false },
+      { termsOfService: true, profileCollection: true, aiCertTraining: false, usageAnalytics: false },
       {
         termsOfService: { agreed: true, documentVersion: v },
         profileCollection: { agreed: true, documentVersion: v },
@@ -28,7 +29,7 @@ describe('toOnboardingConsentRequest', () => {
     ],
     [
       '모두 동의',
-      { termsOfService: true, profileCollection: true, aiCertTraining: true },
+      { termsOfService: true, profileCollection: true, aiCertTraining: true, usageAnalytics: true },
       {
         termsOfService: { agreed: true, documentVersion: v },
         profileCollection: { agreed: true, documentVersion: v },
@@ -69,5 +70,17 @@ describe('toRequiredReagreements', () => {
       { type: 'TERMS_OF_SERVICE', documentVersion: '1.1' },
       { type: 'PROFILE_COLLECTION', documentVersion: v },
     ]);
+  });
+});
+
+describe('toUsageAnalyticsAgreement', () => {
+  it('켜져 있을 때만 그 항목의 문서 버전으로 보낸다', () => {
+    expect(toUsageAnalyticsAgreement({ ...EMPTY_AGREEMENT, usageAnalytics: true })).toEqual({ documentVersion: v });
+    expect(toUsageAnalyticsAgreement(EMPTY_AGREEMENT)).toBeNull();
+  });
+
+  it('항목의 문서 버전을 쓴다', () => {
+    const revised = CONSENT_ITEMS.map((item) => (item.key === 'usageAnalytics' ? { ...item, documentVersion: '1.1' } : item));
+    expect(toUsageAnalyticsAgreement({ ...EMPTY_AGREEMENT, usageAnalytics: true }, revised)).toEqual({ documentVersion: '1.1' });
   });
 });

@@ -7,6 +7,7 @@ export const EMPTY_AGREEMENT: AgreementState = {
   termsOfService: false,
   profileCollection: false,
   aiCertTraining: false,
+  usageAnalytics: false,
 };
 
 export function isAllAgreed(state: AgreementState, items: readonly ConsentItem[] = CONSENT_ITEMS): boolean {

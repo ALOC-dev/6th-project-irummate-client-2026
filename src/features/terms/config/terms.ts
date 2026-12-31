@@ -1,10 +1,11 @@
 // 가입 동의 항목과 약관 본문. 화면 컴포넌트는 이 데이터를 그리기만 한다.
-// 항목은 v1.6 디자인의 7종에서 3종으로 바꿨다(ADR 0010). 키 이름은 서버 동의 종류에 맞춘다.
+// 항목은 필수 2 + 선택 2다(ADR 0010, 0022). 키 이름은 서버 동의 종류에 맞춘다.
 // - termsOfService: 서버 TERMS_OF_SERVICE(가입 동의 제출에 필수로 함께 보낸다)
 // - profileCollection: 서버 PROFILE_COLLECTION
 // - aiCertTraining: 서버 AI_CERT_TRAINING
+// - usageAnalytics: 서버 USAGE_ANALYTICS(가입 동의 제출에 넣지 않고, 제출 뒤 따로 보낸다)
 
-export type ConsentKey = 'termsOfService' | 'profileCollection' | 'aiCertTraining';
+export type ConsentKey = 'termsOfService' | 'profileCollection' | 'aiCertTraining' | 'usageAnalytics';
 
 export interface PolicySection {
   heading: string;
@@ -83,6 +84,21 @@ const AI_CERT_TRAINING_DOC: PolicyDoc = {
   placeholder: true,
 };
 
+// 보유 기간은 팀이 정하기 전이라 자리 표시 문구를 둔다(출시 전 확정).
+const USAGE_ANALYTICS_DOC: PolicyDoc = {
+  title: '서비스 이용 기록 분석 동의',
+  sections: [
+    { heading: '수집 항목', body: '화면 방문 기록, 버튼 사용 기록, 이용 시각, 앱 버전, 기기 종류와 운영체제 버전' },
+    { heading: '이용 목적', body: '서비스 이용 통계 분석, 오류와 불편한 화면 개선' },
+    { heading: '보유 기간', body: '정해지면 이 자리에 표시돼요.' },
+    {
+      heading: '동의 거부 권리',
+      body: '동의하지 않아도 서비스를 그대로 이용할 수 있어요. MY > 개인정보 설정에서 언제든 끌 수 있어요.',
+    },
+  ],
+  placeholder: true,
+};
+
 export const CONSENT_ITEMS: readonly ConsentItem[] = [
   {
     key: 'termsOfService',
@@ -105,6 +121,13 @@ export const CONSENT_ITEMS: readonly ConsentItem[] = [
     doc: AI_CERT_TRAINING_DOC,
     documentVersion: TERMS_DOCUMENT_VERSION,
   },
+  {
+    key: 'usageAnalytics',
+    required: false,
+    label: '서비스 이용 기록 분석 동의',
+    doc: USAGE_ANALYTICS_DOC,
+    documentVersion: TERMS_DOCUMENT_VERSION,
+  },
 ];
 
 // 주소의 ?doc= 값처럼 바깥에서 온 문자열을 항목으로 바꾼다. 모르는 값이면 null.
@@ -114,7 +137,7 @@ export function findConsentItem(key: string | null | undefined): ConsentItem | n
 
 // MY 약관 메뉴(MY-03)에서 모두에게 공개하는 문서 3종(ADR 0010 결정 6).
 // 키는 화면 주소 키(app/router/paths.ts의 PolicyKey)와 같은 값이다. feature는 app을 import할 수 없어 여기서 따로 둔다.
-// AI 학습 활용 동의서는 선택 동의서라 여기 넣지 않고, MY 개인정보 설정에서 보여 준다.
+// 선택 동의서(AI 학습 활용, 이용 기록 분석)는 여기 넣지 않고, MY 개인정보 설정에서 보여 준다.
 export type PublicPolicyKey = 'tos' | 'privacy' | 'operation';
 
 const PRIVACY_POLICY_DOC: PolicyDoc = {

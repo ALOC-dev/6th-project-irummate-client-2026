@@ -2,8 +2,9 @@ import { useId, useState } from 'react';
 
 import { BottomSheet, Button, Switch } from '@shared/ui';
 
-import { findConsentItem } from '../config/terms';
-import { useAiConsent } from '../hooks/useAiConsent';
+import { findConsentItem, type ConsentKey } from '../config/terms';
+import { useAiConsent, useUsageAnalyticsConsent } from '../hooks/useAiConsent';
+import type { OptionalConsent } from '../hooks/useOptionalConsent';
 import { PolicyDocument } from './PolicyDocument';
 
 export interface PrivacySettingsSheetProps {
@@ -12,23 +13,33 @@ export interface PrivacySettingsSheetProps {
   onClose(): void;
 }
 
-// MY 개인정보 설정 시트. 선택 동의(인증 사진 AI 학습 활용)를 켜고 끄고, 동의서 본문을 펼쳐 볼 수 있다.
-// 철회는 동의만큼 쉬워야 해서 스위치 하나로 바로 바뀐다(ADR 0010 결정 6).
+// MY 개인정보 설정 시트. 선택 동의(인증 사진 AI 학습 활용, 서비스 이용 기록 분석)를 켜고 끄고, 동의서 본문을 펼쳐 볼 수 있다.
+// 철회는 동의만큼 쉬워야 해서 스위치 하나로 바로 바뀐다(ADR 0010 결정 6, ADR 0022).
 export function PrivacySettingsSheet({ open, onClose }: PrivacySettingsSheetProps) {
   return (
     <BottomSheet open={open} title="개인정보 설정" onClose={onClose}>
-      <AiConsentRow />
+      <div className="flex flex-col gap-5">
+        <AiConsentRow />
+        <UsageAnalyticsConsentRow />
+      </div>
     </BottomSheet>
   );
 }
 
 // 시트가 열렸을 때만 그려져, 동의 상태도 그때 읽는다.
 function AiConsentRow() {
-  const consent = useAiConsent();
+  return <OptionalConsentRow consentKey="aiCertTraining" consent={useAiConsent()} />;
+}
+
+function UsageAnalyticsConsentRow() {
+  return <OptionalConsentRow consentKey="usageAnalytics" consent={useUsageAnalyticsConsent()} />;
+}
+
+function OptionalConsentRow({ consentKey, consent }: { consentKey: ConsentKey; consent: OptionalConsent }) {
   const [docOpen, setDocOpen] = useState(false);
   const docId = useId();
-  const item = findConsentItem('aiCertTraining');
-  const label = item?.label ?? '인증 사진 AI 학습 활용 동의';
+  const item = findConsentItem(consentKey);
+  const label = item?.label ?? '';
 
   return (
     <div className="flex flex-col gap-3">
