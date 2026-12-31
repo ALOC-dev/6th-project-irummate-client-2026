@@ -63,11 +63,11 @@ export default function LoginPage() {
             role="checkbox"
             aria-checked={ageConfirmed}
             onClick={() => setAgeConfirmed((value) => !value)}
-            className="flex w-full max-w-[368px] items-start gap-2.5 rounded-control px-1 py-1 text-left focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
+            className="flex w-full max-w-[368px] items-center gap-2.5 rounded-control px-1 py-1 text-left focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
           >
             <Icon
               name={ageConfirmed ? 'check-circle' : 'circle'}
-              className={['mt-px size-6 shrink-0 transition-colors', ageConfirmed ? 'text-primary' : 'text-ink-300'].join(' ')}
+              className={['size-6 shrink-0 transition-colors', ageConfirmed ? 'text-primary' : 'text-ink-300'].join(' ')}
             />
             <span className="text-body font-semibold break-keep text-fg-strong">{AGE_CONFIRMATION_TEXT}</span>
           </button>
