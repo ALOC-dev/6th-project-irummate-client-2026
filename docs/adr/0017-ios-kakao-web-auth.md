@@ -37,7 +37,9 @@
 - [ ] iOS 실기기 첫 로그인: 가입 단계 화면 이동, 앱을 다시 열어도 로그인 유지
 - [ ] 인증 창 취소: 안내 없이 로그인 화면에 남고 다시 누를 수 있음
 - [ ] iOS 17.4 미만: `prompt=login`으로 로그인 화면이 뜨고 Universal Link로 앱에 돌아옴
-- [ ] 운영 출시: 운영 도메인 `www.irummate.com`에도 같은 설정이 필요하다. 운영 빌드의 `App.entitlements`에 `webcredentials:www.irummate.com`, 운영 도메인의 `apple-app-site-association`에 같은 `webcredentials`를 넣는다.
+- [x] 운영 출시: `App.entitlements`에 `applinks:www.irummate.com`, `webcredentials:www.irummate.com` 추가. `apple-app-site-association`은 `public/.well-known`의 같은 파일을 운영 도메인에서도 내보낸다.
+- [ ] 운영 출시: 2026-12-31에 확인했을 때 운영 웹은 아직 배포 전이었다(인증서 만료, 404). 운영 배포 뒤 `https://www.irummate.com/.well-known/apple-app-site-association`이 200과 JSON으로 열리는지 확인해야 한다.
+- [ ] 운영 출시: 운영 웹 배포는 출시 빌드(Archive) 전에 해야 한다. 그래야 iOS 카카오 로그인이 앱으로 돌아온다.
 
 ## 영향
 

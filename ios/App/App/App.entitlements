@@ -6,6 +6,8 @@
 	<array>
 		<string>applinks:test.irummate.com</string>
 		<string>webcredentials:test.irummate.com</string>
+		<string>applinks:www.irummate.com</string>
+		<string>webcredentials:www.irummate.com</string>
 	</array>
 	<key>com.apple.developer.applesignin</key>
 	<array>
