@@ -1,5 +1,5 @@
 // 서버 시각 모양: 한국 시각, 시간대 표시 없음(Java LocalDateTime, 예: 2026-11-29T10:00:00).
-// 가짜 서버 응답은 이 모양으로 시각을 만든다(uukdo 담당 핸들러에서 씀).
+// 가짜 서버 응답은 이 모양으로 시각을 만든다(block·chat·mate-post·notification 핸들러에서 씀).
 const pad = (value: number) => String(value).padStart(2, '0');
 
 export function toServerDateTime(date: Date): string {

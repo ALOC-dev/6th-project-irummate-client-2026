@@ -13,7 +13,7 @@ import { mswAccessToken, mswUserId } from '../fixtures/session';
 import { getSessionScenario } from '../scenarios/session';
 import { fail, ok } from './envelope';
 
-// admin 핸들러 (iaruok 담당). 이 feature 담당자만 이 파일을 고친다.
+// admin 핸들러.
 // 신고·매칭 일정·생활관 일정·FAQ·공지 발송은 adminOperations.ts에 있고, 아래 공통 검사(denyUnlessAdmin·readPage 등)를 함께 쓴다.
 // 서버 AdminUserController·AdminCertificationController·AdminMonitoringController 흉내.
 // 관리자 세션(?session=admin)만 통과하고, 그 밖의 로그인 사용자는 서버처럼 403 FORBIDDEN을 받는다.

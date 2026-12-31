@@ -2,8 +2,8 @@
 
 - 날짜: 2026-12-31
 - 단계: 출시 준비
-- 상태: 제안됨 (uukdo 합의 필요)
-- 결정한 사람: iaruok
+- 상태: 결정됨 (uukdo 승인, PR 리뷰)
+- 결정한 사람: iaruok, uukdo
 - 관련: 0002(결정 4, iOS 빌드 분담)
 
 ## 배경
@@ -22,7 +22,7 @@
 
 ## 결과
 
-- `AGENTS.md`의 소유권 절과 공통 UI 절, `CONTRIBUTING.md`, `.github/CODEOWNERS`를 이 결정에 맞춰 고쳤다.
+- `AGENTS.md`의 소유권 절과 공통 UI 절, `CONTRIBUTING.md`, `.github/CODEOWNERS`를 이 결정에 맞춰 고쳤다. 소스 주석에 남은 담당자 표기(MSW 핸들러 첫 주석의 "이 feature 담당자만 이 파일을 고친다", `ChatSocketProvider.tsx` 등)도 지웠다.
 - 앞선 ADR에 남은 소유 문구는 그 당시의 기록으로 두고 고치지 않는다. 이 ADR이 그 문구를 대신한다.
   - 0002 결정 4의 "코드는 iaruok가 쓴다"
   - 0016·0017·0020의 "상대 담당이라 리뷰를 받는다"(계약 파일에 해당하는 부분은 결정 3에 따라 계속 유효)

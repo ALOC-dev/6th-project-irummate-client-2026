@@ -5,7 +5,7 @@ import { getSessionScenario } from '../scenarios/session';
 import { fail, ok } from './envelope';
 import { getMswMatchingPhase, hasMswSurvey, kstDate, resetMswRoommateSurvey, roommateSurveyHandlers } from './roommateSurvey';
 
-// roommate 핸들러 (iaruok 담당). 이 feature 담당자만 이 파일을 고친다.
+// roommate 핸들러.
 // 서버 MatchingController(/api/matching/*) 흉내. 카드 상태 9가지를 모두 담아 화면이 깨지지 않는지 본다.
 // 사람 정보는 가짜 값이다. 설문·매칭 기간 흉내는 roommateSurvey.ts에 있다.
 

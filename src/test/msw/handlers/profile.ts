@@ -4,7 +4,7 @@ import { mswAccessToken, serverUserBase } from '../fixtures/session';
 import { getSessionScenario, setSessionScenario } from '../scenarios/session';
 import { fail, ok } from './envelope';
 
-// profile 핸들러 (iaruok 담당). 이 feature 담당자만 이 파일을 고친다.
+// profile 핸들러.
 // 서버 UserController(/api/users/me, /api/users/details) 흉내. 개인정보는 가짜 값이다.
 
 export const mswUserDetail = {

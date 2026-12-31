@@ -7,7 +7,7 @@ import { isMswBlocked } from './block';
 import { fail, ok } from './envelope';
 import { getMswCardStatus } from './roommate';
 
-// chat 핸들러 (uukdo 담당). 이 feature 담당자만 이 파일을 고친다.
+// chat 핸들러.
 // 서버 ChatController·FaqChatController 흉내: 방 목록·메시지(최신순, cursor보다 오래된 것)·읽음·안 읽은 수·챗봇.
 // 사용자 번호는 서버처럼 암호화된 글자다. 로그인한 사용자는 세션 가짜 응답과 같은 mswUserId다.
 // 메시지 보내기는 서버가 실시간 연결(STOMP)로만 받아서 흉내 내지 않는다.

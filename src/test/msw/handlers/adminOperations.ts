@@ -12,7 +12,7 @@ import { denyUnlessAdmin, invalidInput, pageOf, readPage } from './admin';
 import { fail, ok } from './envelope';
 import { setMswMatchingPeriod } from './roommateSurvey';
 
-// admin 운영 핸들러 (iaruok 담당). 서버 ReportController(관리자 부분)·MatchingConfigController(설정)·
+// admin 운영 핸들러. 서버 ReportController(관리자 부분)·MatchingConfigController(설정)·
 // AdminFaqController·AdminNotificationController·AdminRecruitmentController 흉내. 관리자 세션만 통과한다(admin.ts의 denyUnlessAdmin).
 // 생활관 일정은 adminSchedules.ts에 있다.
 

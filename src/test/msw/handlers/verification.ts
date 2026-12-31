@@ -4,7 +4,7 @@ import { mswAccessToken } from '../fixtures/session';
 import { getSessionScenario, setSessionScenario } from '../scenarios/session';
 import { fail, ok } from './envelope';
 
-// verification 핸들러 (iaruok 담당). 이 feature 담당자만 이 파일을 고친다.
+// verification 핸들러.
 // 서버 CertificationController(/api/certifications/...) 흉내. 업로드 주소는 가짜 저장소 주소다.
 
 export const MSW_UPLOAD_URL = 'https://msw-storage.test/certifications/upload';
