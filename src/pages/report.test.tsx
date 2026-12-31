@@ -67,12 +67,15 @@ describe('신고', () => {
     const dialog = await screen.findByRole('alertdialog');
     await user.type(within(dialog).getByLabelText('신고 사유'), '허위');
     await user.click(within(dialog).getByRole('button', { name: '신고하기' }));
+    // 알림은 2.2초 뒤 사라진다. 닫기 동작이 느려도 놓치지 않게 닫기 전에 찾기 시작하고,
+    // 끝난 뒤에는 이미 사라졌을 수 있으니 떴는지만 본다(못 찾으면 찾기가 실패한다).
+    const reported = screen.findByText('신고가 접수됐어요');
 
     if (how === 'Esc') await user.keyboard('{Escape}');
     else if (how === '바깥 영역') await user.click(screen.getByRole('button', { name: '확인창 닫기' }));
     else await act(() => router.navigate(-1));
 
-    expect(await screen.findByText('신고가 접수됐어요')).toBeInTheDocument();
+    expect(await reported).toHaveTextContent('신고가 접수됐어요');
     expect(router.state.location).toMatchObject({ pathname: paths.mate, search: '' });
   });
 
@@ -87,8 +90,8 @@ describe('신고', () => {
     renderWithProviders({ route: paths.chatRoom('2') });
     const report = async (text: string) => {
       fireEvent.pointerDown(await screen.findByText(text), { button: 0, clientX: 10, clientY: 10 });
-      // 꾹 누르기 타이머(450ms)를 실제로 기다리므로, 느린 CI에서도 넘치지 않게 기본 대기(1초)보다 길게 둔다.
-      await user.click(await screen.findByRole('menuitem', { name: '신고하기' }, { timeout: 3000 }));
+      // 꾹 누르기 타이머(450ms)를 실제로 기다린다. 기본 대기(src/test/setup.ts, 3초) 안에 들어온다.
+      await user.click(await screen.findByRole('menuitem', { name: '신고하기' }));
       const dialog = await screen.findByRole('alertdialog', { name: '이 메시지를 신고하겠습니까?' });
       await user.type(within(dialog).getByLabelText('신고 사유'), '욕설');
       await user.click(within(dialog).getByRole('button', { name: '신고하기' }));

@@ -26,8 +26,8 @@ describe('매칭 화면의 기숙사 인증 안내', () => {
   it.each(screens)('심사 중이면 %s(%s)에 안내를 띄운다', async (route, screenId, back) => {
     setSessionScenario({ session: 'pending' });
     renderWithProviders({ route });
-    // 화면은 지연 로딩이라 파일의 첫 경우(매칭 탭)는 처음 불러오는 데 1초를 넘길 수 있다.
-    expect(await screen.findByRole('heading', { name: new RegExp(`^${screenId} `) }, { timeout: 3000 })).toBeInTheDocument();
+    // 화면은 지연 로딩이라 파일의 첫 경우(매칭 탭)는 처음 불러오는 데 1초를 넘길 수 있다(기본 대기 3초, src/test/setup.ts).
+    expect(await screen.findByRole('heading', { name: new RegExp(`^${screenId} `) })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '매칭', level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: TITLE })).toBeInTheDocument();
     expect(screen.getByText('인증이 끝나면 바로 매칭을 시작할 수 있어요.')).toBeInTheDocument();
@@ -37,7 +37,7 @@ describe('매칭 화면의 기숙사 인증 안내', () => {
   it.each(screens)('인증을 건너뛰었으면 %s(%s)에 인증하기 안내를 띄운다', async (route, screenId, back) => {
     setSessionScenario({ session: 'uncertified' });
     renderWithProviders({ route });
-    expect(await screen.findByRole('heading', { name: new RegExp(`^${screenId} `) }, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: new RegExp(`^${screenId} `) })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '기숙사 인증이 필요해요' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '기숙사 인증하기' })).toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();

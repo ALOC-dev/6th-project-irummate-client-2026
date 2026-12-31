@@ -1,6 +1,6 @@
 // Vitest 준비 파일: MSW 서버 시작 → 테스트마다 화면·핸들러·시나리오 초기화 → 종료
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
 import { authClientBindings } from '@features/auth';
@@ -54,6 +54,10 @@ if (typeof window !== 'undefined' && typeof window.localStorage?.setItem !== 'fu
   }
   Object.defineProperty(window, 'localStorage', { configurable: true, value: new MemoryStorage() });
 }
+
+// findBy·waitFor의 기본 대기(1초)를 3초로 늘린다. 병렬 실행에서는 지연 로딩 화면이 처음 뜨는 데 1초를 넘길 때가 있다.
+// 통과하는 시험은 기다리지 않으므로 평소 속도는 그대로다. 이보다 더 필요한 곳만 시험에서 따로 timeout을 준다.
+configure({ asyncUtilTimeout: 3000 });
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {

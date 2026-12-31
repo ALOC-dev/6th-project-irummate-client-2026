@@ -57,6 +57,8 @@ export default defineConfig(({ mode }) => {
       // middleware.test.ts: 저장소 루트의 Vercel 미들웨어 테스트, releaseEnv.test.ts: 출시 앱 빌드 검사 테스트
       include: ['src/**/*.test.{ts,tsx}', 'middleware.test.ts', 'releaseEnv.test.ts'],
       restoreMocks: true,
+      // 시험 하나의 제한 시간. 찾기 기본 대기(3초, src/test/setup.ts)와 시험 안의 5초 대기가 들어가도록 기본(5초)보다 넉넉히 둔다.
+      testTimeout: 10_000,
     },
   };
 });
