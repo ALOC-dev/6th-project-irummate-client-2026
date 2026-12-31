@@ -7,20 +7,22 @@ export interface LoginImageButtonProps {
   label: string;
   onClick: () => void;
   loading?: boolean;
+  // 만 14세 확인 전처럼 누를 수 없을 때
+  disabled?: boolean;
   // 로딩 표시 색(버튼 배경 위에서 보이는 색)
   spinnerClassName: string;
   className?: string;
 }
 
-export function LoginImageButton({ src, label, onClick, loading = false, spinnerClassName, className }: LoginImageButtonProps) {
+export function LoginImageButton({ src, label, onClick, loading = false, disabled = false, spinnerClassName, className }: LoginImageButtonProps) {
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={loading}
+      disabled={loading || disabled}
       aria-busy={loading || undefined}
       aria-label={label}
-      className={['relative inline-flex w-full max-w-[368px] items-center justify-center', className].filter(Boolean).join(' ')}
+      className={['relative inline-flex w-full max-w-[368px] items-center justify-center disabled:cursor-not-allowed', className].filter(Boolean).join(' ')}
     >
       <img
         src={src}
@@ -28,7 +30,7 @@ export function LoginImageButton({ src, label, onClick, loading = false, spinner
         width={336}
         height={46}
         draggable={false}
-        className={['block aspect-[336/46] h-auto w-full select-none', loading && 'opacity-60'].filter(Boolean).join(' ')}
+        className={['block aspect-[336/46] h-auto w-full select-none', loading && 'opacity-60', disabled && !loading && 'opacity-40'].filter(Boolean).join(' ')}
       />
       {loading ? (
         <span

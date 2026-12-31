@@ -13,26 +13,40 @@ export interface PrivacySettingsSheetProps {
   onClose(): void;
 }
 
-// MY 개인정보 설정 시트. 선택 동의(인증 사진 AI 학습 활용, 서비스 이용 기록 분석)를 켜고 끄고, 동의서 본문을 펼쳐 볼 수 있다.
-// 철회는 동의만큼 쉬워야 해서 스위치 하나로 바로 바뀐다(ADR 0010 결정 6, ADR 0022).
+// MY 개인정보 설정 시트. 동의안 v2.0부터 인증 사진 AI 학습 활용·서비스 이용 기록 분석은 서버에서 비활성이라 새로 동의받지 않는다.
+// 예전에 동의한 사람만 그 항목이 보이고, 스위치를 끄면 바로 철회된다(철회는 동의만큼 쉬워야 함, ADR 0010 결정 6).
 export function PrivacySettingsSheet({ open, onClose }: PrivacySettingsSheetProps) {
   return (
     <BottomSheet open={open} title="개인정보 설정" onClose={onClose}>
-      <div className="flex flex-col gap-5">
-        <AiConsentRow />
-        <UsageAnalyticsConsentRow />
-      </div>
+      <PrivacySettingsContent />
     </BottomSheet>
   );
 }
 
 // 시트가 열렸을 때만 그려져, 동의 상태도 그때 읽는다.
-function AiConsentRow() {
-  return <OptionalConsentRow consentKey="aiCertTraining" consent={useAiConsent()} />;
+function PrivacySettingsContent() {
+  const rows: { key: ConsentKey; consent: OptionalConsent }[] = [
+    { key: 'aiCertTraining', consent: useAiConsent() },
+    { key: 'usageAnalytics', consent: useUsageAnalyticsConsent() },
+  ];
+  const visible = rows.filter(({ consent }) => isWithdrawable(consent));
+  const loading = rows.some(({ consent }) => consent.agreed === null && !consent.loadErrorMessage);
+
+  if (visible.length === 0 && !loading) {
+    return <p className="text-body text-fg-muted">지금은 따로 설정할 선택 동의가 없어요.</p>;
+  }
+  return (
+    <div className="flex flex-col gap-5">
+      {visible.map(({ key, consent }) => (
+        <OptionalConsentRow key={key} consentKey={key} consent={consent} />
+      ))}
+    </div>
+  );
 }
 
-function UsageAnalyticsConsentRow() {
-  return <OptionalConsentRow consentKey="usageAnalytics" consent={useUsageAnalyticsConsent()} />;
+// 동의한 상태이거나(철회할 수 있음) 철회하는 중이거나, 상태를 읽지 못해 다시 시도해야 할 때 보인다.
+function isWithdrawable(consent: OptionalConsent): boolean {
+  return consent.agreed === true || consent.isChanging || Boolean(consent.loadErrorMessage);
 }
 
 function OptionalConsentRow({ consentKey, consent }: { consentKey: ConsentKey; consent: OptionalConsent }) {
@@ -61,8 +75,11 @@ function OptionalConsentRow({ consentKey, consent }: { consentKey: ConsentKey; c
         <Switch
           label={label}
           checked={consent.agreed === true}
-          disabled={consent.agreed === null || consent.isChanging}
-          onCheckedChange={consent.change}
+          disabled={consent.agreed !== true || consent.isChanging}
+          onCheckedChange={(checked) => {
+            // 새 동의는 받지 않는다. 끄기(철회)만 보낸다.
+            if (!checked) consent.change(false);
+          }}
         />
       </div>
       {consent.loadErrorMessage ? (

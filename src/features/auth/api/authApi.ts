@@ -2,6 +2,7 @@
 // 재발급(POST /api/auth/refresh)은 shared/api의 refreshAccessToken 한 곳에서만 만든다.
 import { apiClient, AppError, publicClient, unwrap, type ApiEnvelope } from '@shared/api';
 
+import type { AgeConfirmation } from '../model/ageConfirmation';
 import { readAuthStatus, type AuthStatusUser } from '../model/authStatus';
 import { readRequiredConsentsAgreed } from '../model/requiredConsents';
 
@@ -18,11 +19,12 @@ export async function fetchRequiredConsentsAgreed(): Promise<boolean> {
   return readRequiredConsentsAgreed(unwrap(response.data));
 }
 
-// GET /api/auth/kakao/callback?code= (operationId: kakaoCallback). 공개 클라이언트로 보내 재발급 쿠키를 받는다.
+// GET /api/auth/kakao/callback?code=&ageConfirmed=&ageDocumentVersion= (operationId: kakaoCallback).
+// 공개 클라이언트로 보내 재발급 쿠키를 받는다. 만 14세 확인 값이 없으면 서버가 403(AGE_CONFIRMATION_REQUIRED)이다.
 // 돌려받은 접근 토큰은 저장하지 않고 넘긴다. 저장과 사용자 확인은 AuthContext의 로그인 완료가 한다.
-export async function kakaoCallback(code: string): Promise<string> {
+export async function kakaoCallback(code: string, age: AgeConfirmation): Promise<string> {
   const response = await publicClient.get<ApiEnvelope<{ accessToken?: unknown } | null>>('/api/auth/kakao/callback', {
-    params: { code },
+    params: { code, ageConfirmed: age.ageConfirmed, ageDocumentVersion: age.ageDocumentVersion },
   });
   return readAccessToken(unwrap(response.data));
 }
@@ -35,7 +37,7 @@ export async function appleNonce(): Promise<string> {
   return nonce;
 }
 
-export interface AppleLoginRequest {
+export interface AppleLoginRequest extends AgeConfirmation {
   identityToken: string;
   authorizationCode: string;
   nonce: string;

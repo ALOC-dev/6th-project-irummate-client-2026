@@ -11,5 +11,12 @@ export type { PrivacySettingsSheetProps } from './components/PrivacySettingsShee
 export { useAiConsent } from './hooks/useAiConsent';
 export type { AiConsent } from './hooks/useAiConsent';
 export type { PolicyDocumentProps } from './components/PolicyDocument';
-export { findConsentItem, findPublicPolicy, PUBLIC_POLICIES, PUBLIC_POLICY_KEYS } from './config/terms';
+export {
+  AGE_CONFIRMATION_TEXT,
+  findConsentItem,
+  findPublicPolicy,
+  LOGIN_NOTICE_DOC,
+  PUBLIC_POLICIES,
+  PUBLIC_POLICY_KEYS,
+} from './config/terms';
 export type { ConsentItem, ConsentKey, PolicyDoc, PublicPolicyKey } from './config/terms';

@@ -9,6 +9,10 @@ export const paths = {
   entry: '/',
   login: '/login',
   kakaoCallback: '/oauth/kakao/callback',
+  // 로그인 없이 외부 브라우저에서 바로 여는 공개 문서(앱 심사·스토어 등록용).
+  // 계정 삭제 안내는 새 화면이 아니라 /privacy#delete-account(개인정보 처리방침 제5항 책갈피)다.
+  termsOfService: '/terms',
+  privacyPolicy: '/privacy',
   onboarding: {
     terms: '/onboarding/terms',
     intro: '/onboarding/intro',

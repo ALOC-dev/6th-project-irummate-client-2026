@@ -4,8 +4,8 @@ import { CONSENT_ITEMS, type ConsentItem, type ConsentKey } from '../config/term
 import type { AgreementState } from './agreement';
 
 // 화면의 동의 상태 → 서버 가입 동의 요청(POST /api/privacy/consents/onboarding).
-// 서버는 이용약관(termsOfService)·개인정보 수집(profileCollection)·AI 학습(aiCertTraining) 세 항목을 모두 필수 필드로 받는다
-// (ConsentRequests.OnboardingRequest). 이용약관·개인정보 수집에 동의하지 않으면 서버가 403으로 거절한다.
+// 서버는 이용약관(termsOfService)·개인정보 수집(profileCollection)을 필수 필드로 받는다(ConsentRequests.OnboardingRequest).
+// 동의하지 않으면 서버가 403으로 거절한다. AI 학습(aiCertTraining)은 동의안 v2.0에서 비활성이라 보내지 않는다.
 // 생성 타입(schema.d.ts)이 이용약관 필드를 반영하기 전이라 여기서 더한다. gen:api로 갱신하면 이 확장은 지운다.
 type Agreement = components['schemas']['Agreement'];
 
@@ -42,17 +42,7 @@ export function toOnboardingConsentRequest(
   return {
     termsOfService: { agreed: state.termsOfService, documentVersion: versionOf(items, 'termsOfService') },
     profileCollection: { agreed: state.profileCollection, documentVersion: versionOf(items, 'profileCollection') },
-    aiCertTraining: { agreed: state.aiCertTraining, documentVersion: versionOf(items, 'aiCertTraining') },
   };
-}
-
-// 이용 기록 분석 동의는 가입 동의 제출에 넣지 않고, 제출이 성공한 뒤 켜져 있을 때만 따로 보낸다.
-// 꺼져 있으면 보내지 않는다(서버가 DECLINE을 받지 않는다).
-export function toUsageAnalyticsAgreement(
-  state: AgreementState,
-  items: readonly ConsentItem[] = CONSENT_ITEMS,
-): { documentVersion: string } | null {
-  return state.usageAnalytics ? { documentVersion: versionOf(items, 'usageAnalytics') } : null;
 }
 
 // 이미 가입 동의를 낸 사용자가 약관 화면에 다시 온 경우(필수 동의가 빠졌거나 예전 버전) 다시 받을 항목.

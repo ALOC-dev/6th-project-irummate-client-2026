@@ -49,6 +49,15 @@ const publicRoutes: RouteObject[] = [
       { path: paths.kakaoCallback, lazy: page(() => import('@pages/onboarding/KakaoCallbackPage')) },
     ],
   },
+  // 공개 약관: 로그인 여부와 관계없이 열린다(가드 밖).
+  {
+    path: paths.termsOfService,
+    lazy: async () => ({ Component: (await import('@pages/policy/PublicPolicyPage')).TermsOfServicePage }),
+  },
+  {
+    path: paths.privacyPolicy,
+    lazy: async () => ({ Component: (await import('@pages/policy/PublicPolicyPage')).PrivacyPolicyPage }),
+  },
 ];
 
 const adminRoute: RouteObject = {

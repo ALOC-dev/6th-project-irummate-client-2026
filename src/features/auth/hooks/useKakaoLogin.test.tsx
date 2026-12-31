@@ -7,6 +7,7 @@ import { paths } from '@app/router/paths';
 import { env } from '@shared/config/env';
 import { externalBrowser, runtime, webAuth } from '@shared/platform';
 
+import { AGE_CONFIRMATION, AgeConfirmationRequiredError } from '../model/ageConfirmation';
 import { kakaoOAuthState } from '../model/kakaoOAuthState';
 import { buildKakaoAuthorizeUrl, useKakaoLogin } from './useKakaoLogin';
 
@@ -58,7 +59,7 @@ describe('useKakaoLogin: 웹', () => {
     const start = vi.spyOn(webAuth, 'start');
     const { result, redirect } = renderLogin();
 
-    await act(() => result.current.kakao.login());
+    await act(() => result.current.kakao.login(AGE_CONFIRMATION));
 
     expect(start).not.toHaveBeenCalled();
     expect(redirect).toHaveBeenCalledTimes(1);
@@ -78,7 +79,7 @@ describe('useKakaoLogin: Android', () => {
     const open = vi.spyOn(externalBrowser, 'open').mockResolvedValue();
     const { result, redirect } = renderLogin();
 
-    await act(() => result.current.kakao.login());
+    await act(() => result.current.kakao.login(AGE_CONFIRMATION));
 
     expect(start).not.toHaveBeenCalled();
     expect(redirect).not.toHaveBeenCalled();
@@ -95,9 +96,20 @@ describe('useKakaoLogin: Android', () => {
     const { result } = renderLogin();
 
     await act(async () => {
-      await expect(result.current.kakao.login()).rejects.toThrow('cannot open');
+      await expect(result.current.kakao.login(AGE_CONFIRMATION)).rejects.toThrow('cannot open');
     });
 
+    expect(result.current.kakao.isStarting).toBe(false);
+  });
+
+  it('만 14세 확인 없이 부르면 카카오로 가지 않고 거부한다', async () => {
+    const { result, redirect } = renderLogin();
+
+    await act(async () => {
+      await expect(result.current.kakao.login()).rejects.toBeInstanceOf(AgeConfirmationRequiredError);
+    });
+
+    expect(redirect).not.toHaveBeenCalled();
     expect(result.current.kakao.isStarting).toBe(false);
   });
 });
@@ -112,7 +124,7 @@ describe('useKakaoLogin: iOS', () => {
     });
     const { result } = renderLogin();
 
-    await act(() => result.current.kakao.login());
+    await act(() => result.current.kakao.login(AGE_CONFIRMATION));
 
     expect(open).not.toHaveBeenCalled();
     const options = start.mock.calls[0]?.[0];
@@ -133,7 +145,7 @@ describe('useKakaoLogin: iOS', () => {
     const open = vi.spyOn(externalBrowser, 'open');
     const { result } = renderLogin();
 
-    await act(() => result.current.kakao.login());
+    await act(() => result.current.kakao.login(AGE_CONFIRMATION));
 
     expect(open).not.toHaveBeenCalled();
     expect(result.current.location.pathname).toBe(paths.login);
@@ -146,7 +158,7 @@ describe('useKakaoLogin: iOS', () => {
     const open = vi.spyOn(externalBrowser, 'open').mockResolvedValue();
     const { result } = renderLogin();
 
-    await act(() => result.current.kakao.login());
+    await act(() => result.current.kakao.login(AGE_CONFIRMATION));
 
     expect(open).toHaveBeenCalledTimes(1);
     const url = new URL(open.mock.calls[0]?.[0] as string);
@@ -162,7 +174,7 @@ describe('useKakaoLogin: iOS', () => {
     const { result } = renderLogin();
 
     await act(async () => {
-      await expect(result.current.kakao.login()).rejects.toThrow('failed');
+      await expect(result.current.kakao.login(AGE_CONFIRMATION)).rejects.toThrow('failed');
     });
 
     expect(result.current.location.pathname).toBe(paths.login);
@@ -179,7 +191,7 @@ describe('useKakaoLogin: iOS', () => {
     const { result } = renderLogin();
 
     await act(async () => {
-      await expect(result.current.kakao.login()).rejects.toThrow();
+      await expect(result.current.kakao.login(AGE_CONFIRMATION)).rejects.toThrow();
     });
 
     expect(result.current.location.pathname).toBe(paths.login);

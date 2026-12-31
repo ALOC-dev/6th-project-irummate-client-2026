@@ -30,6 +30,13 @@ function serverUser(scenario: Exclude<SessionScenario, { session: 'anonymous' }>
   }
 }
 
+// 서버 AuthService.requireAge와 같은 순서: 확인 없음 → 403, 문서 버전이 다름 → 409.
+function ageConfirmationError(confirmed: boolean, version: unknown) {
+  if (!confirmed) return fail(403, 'AGE_CONFIRMATION_REQUIRED', '만 14세 이상 확인이 필요합니다.');
+  if (version !== '1.0') return fail(409, 'CONSENT_VERSION_CONFLICT', '동의 문서 버전이 최신이 아닙니다.');
+  return null;
+}
+
 const MSW_APPLE_NONCE_PREFIX = 'msw-apple-nonce-';
 let appleNonceCount = 0;
 let issuedAppleNonce: string | null = null;
@@ -60,7 +67,11 @@ export function createAuthHandlers({ refresh = 'ok' }: AuthHandlerOptions = {}) 
     }),
     // 로그인하면 비로그인 시나리오를 인증 완료로 바꾼다(가짜 서버에 사용자가 생긴 것처럼).
     // 로그아웃·탈퇴하면 비로그인으로 돌린다. 개발 서버에서 로그인 → 로그아웃을 이어서 시험할 수 있다.
-    http.get('*/api/auth/kakao/callback', () => {
+    // 서버처럼 만 14세 확인 값(ageConfirmed=true, ageDocumentVersion=1.0)이 없으면 403이다.
+    http.get('*/api/auth/kakao/callback', ({ request }) => {
+      const query = new URL(request.url).searchParams;
+      const ageError = ageConfirmationError(query.get('ageConfirmed') === 'true', query.get('ageDocumentVersion'));
+      if (ageError) return ageError;
       if (getSessionScenario().session === 'anonymous') setSessionScenario({ session: 'certified' });
       return ok({ accessToken: mswAccessToken });
     }),
@@ -70,7 +81,9 @@ export function createAuthHandlers({ refresh = 'ok' }: AuthHandlerOptions = {}) 
       return ok(issuedAppleNonce);
     }),
     http.post('*/api/auth/apple/login', async ({ request }) => {
-      const body = (await request.json()) as { nonce?: unknown } | null;
+      const body = (await request.json()) as { nonce?: unknown; ageConfirmed?: unknown; ageDocumentVersion?: unknown } | null;
+      const ageError = ageConfirmationError(body?.ageConfirmed === true, body?.ageDocumentVersion);
+      if (ageError) return ageError;
       if (!issuedAppleNonce || body?.nonce !== issuedAppleNonce) {
         return fail(401, 'UNAUTHORIZED', '유효하지 않거나 사용한 Apple nonce입니다.');
       }

@@ -31,5 +31,7 @@ export type { KakaoLoginButtonProps } from './components/KakaoLoginButton';
 export { AppleLoginButton } from './components/AppleLoginButton';
 export type { AppleLoginButtonProps } from './components/AppleLoginButton';
 export { canUseAppleLogin } from './model/appleLogin';
+export { AGE_CONFIRMATION, AGE_DOCUMENT_VERSION } from './model/ageConfirmation';
+export type { AgeConfirmation } from './model/ageConfirmation';
 export { useAppleLogin } from './hooks/useAppleLogin';
 export type { AppleLogin, AppleLoginResult } from './hooks/useAppleLogin';

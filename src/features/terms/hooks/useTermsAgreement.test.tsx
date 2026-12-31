@@ -55,7 +55,13 @@ describe('useTermsAgreement', () => {
 
     act(() => result.current.agreeFromSheet('profileCollection'));
     expect(result.current.canSubmit).toBe(true);
-    expect(result.current.allAgreed).toBe(false);
+    // 동의안 v2.0부터 가입 화면 항목은 필수 두 개뿐이라 둘 다 동의하면 전체 동의다.
+    expect(result.current.allAgreed).toBe(true);
+  });
+
+  it('가입 화면은 필수 항목(이용약관·개인정보 수집)만 보여 준다', () => {
+    const { result } = setup();
+    expect(result.current.items.map((item) => item.key)).toEqual(['termsOfService', 'profileCollection']);
   });
 
   it('필수가 모자라면 submit은 요청을 보내지 않는다', async () => {
@@ -162,22 +168,8 @@ describe('useTermsAgreement', () => {
     expect(result.current.error).toBeNull();
   });
 
-  describe('서비스 이용 기록 분석 동의(선택)', () => {
-    it('체크하지 않으면 가입 동의만 내고 따로 보내지 않는다', async () => {
-      const { result, onSubmitted } = setup();
-      const calls = recordConsentRequests();
-      act(() => result.current.toggle('termsOfService'));
-      act(() => result.current.toggle('profileCollection'));
-
-      await act(() => result.current.submit());
-
-      expect(calls).toEqual(['POST /api/privacy/consents/onboarding']);
-      expect(onSubmitted).toHaveBeenCalledTimes(1);
-      expect(getMswUsageAnalyticsConsent()).toBe('NOT_DECIDED');
-      server.events.removeAllListeners('request:start');
-    });
-
-    it('체크하면 가입 동의가 접수된 뒤 동의를 보내고, 가입 요청 본문에는 넣지 않는다', async () => {
+  describe('비활성 선택 동의(동의안 v2.0)', () => {
+    it('전체 동의를 눌러도 가입 동의만 내고, 이용 기록 분석·AI 학습은 보내지 않는다', async () => {
       const { result, onSubmitted } = setup();
       const calls = recordConsentRequests();
       let onboardingBody: Record<string, unknown> = {};
@@ -185,44 +177,14 @@ describe('useTermsAgreement', () => {
         if (request.url.includes('/onboarding')) onboardingBody = (await request.clone().json()) as Record<string, unknown>;
       });
       act(() => result.current.toggleAll());
-      expect(result.current.state.usageAnalytics).toBe(true);
-
-      await act(() => result.current.submit());
-
-      expect(calls).toEqual(['POST /api/privacy/consents/onboarding', 'PUT /api/privacy/consents/USAGE_ANALYTICS']);
-      expect(onboardingBody).not.toHaveProperty('usageAnalytics');
-      expect(getMswUsageAnalyticsConsent()).toBe('AGREED');
-      expect(onSubmitted).toHaveBeenCalledTimes(1);
-      server.events.removeAllListeners('request:start');
-    });
-
-    it('동의 전송이 실패해도 가입은 계속한다', async () => {
-      const { result, onSubmitted } = setup();
-      server.use(
-        http.put('*/api/privacy/consents/USAGE_ANALYTICS', () => fail(500, 'INTERNAL_SERVER_ERROR', '서버 오류')),
-      );
-      act(() => result.current.toggleAll());
-
-      await act(() => result.current.submit());
-
-      expect(result.current.error).toBeNull();
-      expect(onSubmitted).toHaveBeenCalledTimes(1);
-      expect(result.current.isSubmitting).toBe(false);
-    });
-
-    it('가입 동의가 실패하면 보내지 않는다', async () => {
-      const { result } = setup();
-      const calls = recordConsentRequests();
-      server.use(
-        http.post('*/api/privacy/consents/onboarding', () =>
-          fail(409, 'CONSENT_VERSION_CONFLICT', '현재 동의서를 다시 확인해 주세요.'),
-        ),
-      );
-      act(() => result.current.toggleAll());
 
       await act(() => result.current.submit());
 
       expect(calls).toEqual(['POST /api/privacy/consents/onboarding']);
+      expect(onboardingBody).not.toHaveProperty('aiCertTraining');
+      expect(onboardingBody).not.toHaveProperty('usageAnalytics');
+      expect(getMswUsageAnalyticsConsent()).toBe('NOT_DECIDED');
+      expect(onSubmitted).toHaveBeenCalledTimes(1);
       server.events.removeAllListeners('request:start');
     });
   });

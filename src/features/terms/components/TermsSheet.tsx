@@ -12,7 +12,7 @@ export interface TermsSheetProps {
   onAgree(key: ConsentKey): void;
 }
 
-// 약관 시트: 공통 BottomSheet 안에 약관 본문과 "동의" 버튼.
+// 약관 시트: 공통 BottomSheet 안에 약관 본문, 원문의 동의 문장, "동의" 버튼.
 export function TermsSheet({ item, onClose, onAgree }: TermsSheetProps) {
   return (
     <BottomSheet
@@ -21,9 +21,14 @@ export function TermsSheet({ item, onClose, onAgree }: TermsSheetProps) {
       onClose={onClose}
       footer={
         item ? (
-          <Button size="lg" fullWidth onClick={() => onAgree(item.key)}>
-            동의
-          </Button>
+          <div className="flex flex-col gap-2.5">
+            {item.agreementText ? (
+              <p className="text-body-sm font-bold break-keep text-fg-strong">{item.agreementText}</p>
+            ) : null}
+            <Button size="lg" fullWidth onClick={() => onAgree(item.key)}>
+              동의
+            </Button>
+          </div>
         ) : null
       }
     >

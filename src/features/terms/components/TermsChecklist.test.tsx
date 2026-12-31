@@ -64,7 +64,8 @@ describe('TermsSheet', () => {
 
     expect(screen.getByRole('dialog', { name: '서비스 이용약관' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '제1조 목적' })).toBeInTheDocument();
-    expect(screen.getByText('시행일 2026년 9월 1일')).toBeInTheDocument();
+    expect(screen.getByText('약관 버전 2.0 · 시행일 2027년 1월 1일')).toBeInTheDocument();
+    expect(screen.getByText('[가입 필수] 이룸매이트 서비스 이용약관에 동의합니다.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '동의' }));
     expect(onAgree).toHaveBeenCalledWith('termsOfService');
@@ -72,7 +73,7 @@ describe('TermsSheet', () => {
 });
 
 describe('PolicyDocument', () => {
-  it('본문이 아직 없는 문서는 자리 표시 문구만 보이고 시행일은 숨긴다', () => {
+  it('본문이 아직 없는 문서는 자리 표시 문구만 보인다', () => {
     const ai = CONSENT_ITEMS.find((item) => item.key === 'aiCertTraining');
     if (!ai) throw new Error('AI 항목 없음');
     render(<PolicyDocument doc={ai.doc} />);
@@ -83,7 +84,7 @@ describe('PolicyDocument', () => {
 
   it('본문은 HTML로 해석하지 않고 글자로만 그린다', () => {
     const { container } = render(
-      <PolicyDocument doc={{ title: '시험', sections: [{ heading: '제목', body: '<b>굵게</b>' }] }} />,
+      <PolicyDocument doc={{ title: '시험', body: '### 제목\n\n<b>굵게</b>' }} />,
     );
     expect(screen.getByText('<b>굵게</b>')).toBeInTheDocument();
     expect(container.querySelector('b')).toBeNull();

@@ -9,6 +9,7 @@ import { server } from '@test/msw/server';
 
 import { authClientBindings } from '../model/clientBindings';
 import { getOnboardingStage } from '../model/onboardingStage';
+import { AGE_CONFIRMATION } from '../model/ageConfirmation';
 import { tokenStorage } from '../model/tokenStorage';
 import { appleLogin, appleNonce, fetchAuthStatus, fetchRequiredConsentsAgreed, kakaoCallback, logout } from './authApi';
 
@@ -22,23 +23,23 @@ describe('authApi', () => {
   });
 
   it('kakaoCallback: 코드를 보내고 접근 토큰을 돌려준다(저장은 하지 않음)', async () => {
-    let sentCode: string | null = null;
+    let sent: Record<string, string> = {};
     server.use(
       http.get('*/api/auth/kakao/callback', ({ request }) => {
-        sentCode = new URL(request.url).searchParams.get('code');
+        sent = Object.fromEntries(new URL(request.url).searchParams);
         return ok({ accessToken: mswAccessToken });
       }),
     );
 
-    await expect(kakaoCallback('auth-code')).resolves.toBe(mswAccessToken);
-    expect(sentCode).toBe('auth-code');
+    await expect(kakaoCallback('auth-code', AGE_CONFIRMATION)).resolves.toBe(mswAccessToken);
+    expect(sent).toEqual({ code: 'auth-code', ageConfirmed: 'true', ageDocumentVersion: '1.0' });
     expect(tokenStorage.get()).toBeNull();
   });
 
   it('kakaoCallback: 응답에 토큰이 없으면 서버 오류', async () => {
     server.use(http.get('*/api/auth/kakao/callback', () => ok(null)));
 
-    await expect(kakaoCallback('auth-code')).rejects.toMatchObject({ kind: 'server' } satisfies Partial<AppError>);
+    await expect(kakaoCallback('auth-code', AGE_CONFIRMATION)).rejects.toMatchObject({ kind: 'server' } satisfies Partial<AppError>);
   });
 
   it('appleNonce: 서버가 준 nonce를 돌려준다', async () => {
@@ -53,7 +54,7 @@ describe('authApi', () => {
     await expect(appleNonce()).rejects.toMatchObject({ kind: 'server' } satisfies Partial<AppError>);
   });
 
-  it('appleLogin: 토큰·코드·nonce만 보내고 접근 토큰을 돌려준다(저장은 하지 않음)', async () => {
+  it('appleLogin: 토큰·코드·nonce와 만 14세 확인만 보내고 접근 토큰을 돌려준다(저장은 하지 않음)', async () => {
     let sentBody: unknown = null;
     server.use(
       http.post('*/api/auth/apple/login', async ({ request }) => {
@@ -62,7 +63,7 @@ describe('authApi', () => {
       }),
     );
 
-    const request = { identityToken: 'id-token', authorizationCode: 'auth-code', nonce: 'server-nonce' };
+    const request = { identityToken: 'id-token', authorizationCode: 'auth-code', nonce: 'server-nonce', ...AGE_CONFIRMATION };
     await expect(appleLogin(request)).resolves.toBe(mswAccessToken);
     expect(sentBody).toEqual(request);
     expect(tokenStorage.get()).toBeNull();
@@ -73,7 +74,7 @@ describe('authApi', () => {
     server.use(http.post('*/api/auth/apple/login', () => fail(401, 'UNAUTHORIZED', 'Apple nonce가 일치하지 않습니다.')));
 
     await expect(
-      appleLogin({ identityToken: 'id-token', authorizationCode: 'auth-code', nonce: 'server-nonce' }),
+      appleLogin({ identityToken: 'id-token', authorizationCode: 'auth-code', nonce: 'server-nonce', ...AGE_CONFIRMATION }),
     ).rejects.toMatchObject({ response: { status: 401 } });
   });
 

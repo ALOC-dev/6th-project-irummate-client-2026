@@ -4,6 +4,7 @@ import { LoginImageButton } from './LoginImageButton';
 export interface AppleLoginButtonProps {
   onClick: () => void;
   loading?: boolean;
+  disabled?: boolean;
   className?: string;
 }
 

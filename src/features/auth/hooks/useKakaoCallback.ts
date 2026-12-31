@@ -32,18 +32,19 @@ export function useKakaoCallback(): KakaoCallbackResult {
     const params = new URLSearchParams(search);
     const code = params.get('code');
     // state는 결과와 상관없이 여기서 지운다(같은 값으로 다시 들어오지 못하게).
-    const stateMatched = kakaoOAuthState.consume(params.get('state'));
+    const { matched: stateMatched, age } = kakaoOAuthState.take(params.get('state'));
 
     if (params.get('error')) {
       setResult({ status: 'error', reason: 'cancelled' });
       return;
     }
-    if (!code || !stateMatched) {
+    // 만 14세 확인 없이 시작된 로그인(이전 버전 앱에서 시작한 경우 등)은 서버도 거부하므로 보내지 않는다.
+    if (!code || !stateMatched || !age) {
       setResult({ status: 'error', reason: 'invalid' });
       return;
     }
 
-    kakaoCallback(code)
+    kakaoCallback(code, age)
       .then((accessToken) => completeLogin(accessToken))
       .then((user) => setResult({ status: 'success', user }))
       .catch((error: unknown) => setResult({ status: 'error', reason: 'failed', error: toAppError(error) }));

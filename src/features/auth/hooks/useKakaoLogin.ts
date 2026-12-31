@@ -5,6 +5,7 @@ import { paths } from '@app/router/paths';
 import { env } from '@shared/config/env';
 import { externalBrowser, runtime, webAuth } from '@shared/platform';
 
+import { AgeConfirmationRequiredError, type AgeConfirmation } from '../model/ageConfirmation';
 import { kakaoOAuthState } from '../model/kakaoOAuthState';
 
 const KAKAO_AUTHORIZE_URL = 'https://kauth.kakao.com/oauth/authorize';
@@ -32,7 +33,8 @@ export interface UseKakaoLoginOptions {
 }
 
 export interface KakaoLogin {
-  login(): Promise<void>;
+  // 만 14세 확인을 받은 뒤에 부른다. 없으면 카카오로 가지 않고 AgeConfirmationRequiredError로 거부한다.
+  login(age?: AgeConfirmation): Promise<void>;
   isStarting: boolean;
 }
 
@@ -43,9 +45,10 @@ export function useKakaoLogin({ redirect = assignLocation }: UseKakaoLoginOption
   const [isStarting, setIsStarting] = useState(false);
   const navigate = useNavigate();
 
-  const login = useCallback(async () => {
+  const login = useCallback(async (age?: AgeConfirmation) => {
+    if (!age) throw new AgeConfirmationRequiredError();
     setIsStarting(true);
-    const state = kakaoOAuthState.issue();
+    const state = kakaoOAuthState.issue(age);
     try {
       // MSW 개발 모드: 카카오에 가지 않고 가짜 코드로 바로 콜백 화면에 간다.
       if (env.enableMocks) {
