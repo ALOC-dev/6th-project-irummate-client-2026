@@ -5,7 +5,7 @@ import { paths, type TabRoot } from '../router/paths';
 const ICON: Record<TabRoot, IconName> = {
   [paths.home]: 'home',
   [paths.match]: 'users',
-  [paths.mate]: 'hand-heart',
+  [paths.mate]: 'mate',
   [paths.my]: 'user',
 };
 

@@ -12,6 +12,7 @@ const ICON = {
   dollar: 'coins',
   ellipsis: 'more',
   'hand-heart': 'hand-heart',
+  mail: 'mail',
   map: 'map-pin',
   palette: 'palette',
   pencil: 'pencil',

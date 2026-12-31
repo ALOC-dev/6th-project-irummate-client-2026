@@ -135,7 +135,7 @@ export function MateBoard({ onReport, reportHint, reportDemo = false, onReportOp
         title={<img src="/brand/mate-wordmark-blue.png" alt="매이트" className="block h-[var(--wordmark-height)] w-auto" />}
         actions={(
           <IconButton label="채팅" variant="ghost" size="sm" onClick={() => navigate(paths.chats)}>
-            <MateIcon name="chat" className="size-[22px] text-fg-brand" />
+            <MateIcon name="mail" className="size-[22px] text-fg-brand" />
           </IconButton>
         )}
       />
