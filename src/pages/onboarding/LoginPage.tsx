@@ -6,7 +6,12 @@ import { AppleLoginButton, canUseAppleLogin, KakaoLoginButton, useAppleLogin, us
 import { LOGIN_NOTICE_DOC, PolicyDocument } from '@features/terms';
 import { BottomSheet, Toast } from '@shared/ui';
 
+import { useQueryOverlay } from '../useQueryOverlay';
 import { loginErrorMessage } from './loginError';
+import { ReviewLoginSheet } from './ReviewLoginSheet';
+
+const TEXT_LINK =
+  'rounded-control px-1 py-0.5 text-caption font-medium text-fg-subtle underline underline-offset-2 focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]';
 
 // ON-01 로그인. 카카오 콜백이 실패하면 주소의 오류 표시(?error=이유)를 읽어 토스트로 알리고, 표시는 바로 지운다.
 // 버튼은 카카오 위, Apple 아래다. Apple 버튼은 iOS 앱에서만 보인다.
@@ -22,6 +27,8 @@ export default function LoginPage() {
   const [message, setMessage] = useState<string | null>(() => loginErrorMessage(searchParams.get('error')));
   const [showApple] = useState(canUseAppleLogin);
   const [noticeOpen, setNoticeOpen] = useState(false);
+  const sheet = useQueryOverlay('sheet');
+  const reviewOpen = sheet.value === 'review';
 
   // 가입 화면에서 돌아왔으면 가입을 그만둔 것이다. 남은 임시 가입 토큰을 지운다.
   useEffect(() => cancelSignup(), [cancelSignup]);
@@ -59,18 +66,25 @@ export default function LoginPage() {
         {/* 버튼 칸만 좌우 여백을 12px씩 덜 써서 버튼을 조금 넓힌다(최대 368px, 비율 유지).
             버튼 사이 12px: Apple 규정의 바깥 여백(버튼 높이의 1/10, 약 5px)보다 넉넉하게 둔다.
             버튼 아래에 로그인 전 안내(동의안 B 전문)를 둔다. */}
-        <div className="-mx-3 flex flex-col items-center gap-3.5">
+        {/* 심사용 로그인 시트가 열리면 숨긴다. 반투명한 시트 뒤로 카카오 버튼의 노란색이 비치지 않게 한다. */}
+        <div
+          className={[
+            '-mx-3 flex flex-col items-center gap-3.5 transition-opacity duration-[var(--duration-fast)] motion-reduce:transition-none',
+            reviewOpen ? 'opacity-0' : '',
+          ].join(' ')}
+        >
           <div className="flex w-full max-w-[368px] flex-col gap-3">
             <KakaoLoginButton loading={isStarting} onClick={start} />
             {showApple ? <AppleLoginButton loading={apple.isLoggingIn} onClick={startApple} /> : null}
           </div>
-          <button
-            type="button"
-            onClick={() => setNoticeOpen(true)}
-            className="rounded-control px-1 py-0.5 text-caption font-medium text-fg-subtle underline underline-offset-2 focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
-          >
-            로그인 전 안내 보기
-          </button>
+          <div className="flex flex-col items-center gap-2">
+            <button type="button" onClick={() => setNoticeOpen(true)} className={TEXT_LINK}>
+              로그인 전 안내 보기
+            </button>
+            <button type="button" onClick={() => sheet.open('review')} className={TEXT_LINK}>
+              심사용 계정 로그인
+            </button>
+          </div>
         </div>
       </div>
       <BottomSheet open={noticeOpen} title={LOGIN_NOTICE_DOC.title} onClose={() => setNoticeOpen(false)}>
@@ -78,6 +92,11 @@ export default function LoginPage() {
           <PolicyDocument doc={LOGIN_NOTICE_DOC} />
         </div>
       </BottomSheet>
+      <ReviewLoginSheet
+        open={reviewOpen}
+        onClose={sheet.close}
+        onSuccess={() => void navigate(paths.entry, { replace: true })}
+      />
       <Toast
         open={message !== null}
         onDismiss={() => {

@@ -102,3 +102,44 @@ describe('Apple 로그인', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe(paths.signup), slow);
   });
 });
+
+describe('심사용 계정 로그인', () => {
+  async function openSheet() {
+    const view = await openLogin();
+    await view.user.click(screen.getByRole('button', { name: '심사용 계정 로그인' }));
+    const sheet = await screen.findByRole('dialog', { name: '심사용 계정 로그인' });
+    return { ...view, sheet };
+  }
+
+  it('아이디와 비밀번호로 로그인하면 홈으로 간다', async () => {
+    const { user, router, sheet } = await openSheet();
+    expect(within(sheet).getByRole('button', { name: '로그인' })).toBeDisabled();
+
+    await user.type(within(sheet).getByLabelText('아이디'), 'irummate.review.c@irummate.com');
+    await user.type(within(sheet).getByLabelText('비밀번호'), 'test-password');
+    await user.click(within(sheet).getByRole('button', { name: '로그인' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(paths.home), slow);
+  });
+
+  it('틀리면 시트 안에 안내하고 로그인 화면에 남는다', async () => {
+    const { user, router, sheet } = await openSheet();
+
+    await user.type(within(sheet).getByLabelText('아이디'), 'irummate.review.c');
+    await user.type(within(sheet).getByLabelText('비밀번호'), 'wrong{Enter}');
+
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent('아이디 또는 비밀번호를 확인해 주세요');
+    expect(router.state.location.pathname).toBe(paths.login);
+  });
+
+  it('닫았다 다시 열면 입력한 값이 남지 않는다', async () => {
+    const { user, router, sheet } = await openSheet();
+    await user.type(within(sheet).getByLabelText('비밀번호'), 'test-password');
+    await user.click(within(sheet).getByRole('button', { name: '닫기' }));
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+
+    await user.click(screen.getByRole('button', { name: '심사용 계정 로그인' }));
+
+    await waitFor(() => expect(screen.getByLabelText('비밀번호')).toHaveValue(''));
+  });
+});
