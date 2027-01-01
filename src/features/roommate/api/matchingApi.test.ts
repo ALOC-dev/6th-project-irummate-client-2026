@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { isAppError, registerAuthHandlers } from '@shared/api';
 import { mswAccessToken } from '@test/msw/fixtures/session';
+import { setMswFeatureConsent } from '@test/msw/handlers/featureConsents';
 import { getMswCardStatus, MSW_MATE_IDS, setMswMatchingBlock } from '@test/msw/handlers/roommate';
 import { server } from '@test/msw/server';
 import { setSessionScenario } from '@test/msw/scenarios/session';
@@ -114,6 +115,9 @@ describe('sendConfirm · getConfirmedContact', () => {
     await sendConfirm('mate-prev-1');
     expect(getMswCardStatus('mate-prev-1')).toBe('CONFIRM_PENDING');
     await sendConfirm('mate-prev-1');
+    // 둘 다 확정해도 내가 제공에 동의하기 전에는 막힌다.
+    expect(await errorCodeOf(getConfirmedContact('mate-prev-1'))).toBe('CONTACT_UNAVAILABLE');
+    setMswFeatureConsent('CONTACT_PROVISION', 'AGREED');
     await expect(getConfirmedContact('mate-prev-1')).resolves.toEqual({
       partnerName: '가짜상대',
       partnerPhoneNumber: '010-0000-0000',

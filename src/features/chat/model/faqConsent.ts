@@ -11,15 +11,32 @@ export const FAQ_CONSENT_NOTICE =
 
 export const FAQ_CONSENT_REQUIRED_CODE = 'FAQ_OPENAI_TRANSFER_CONSENT_REQUIRED';
 
-// 동의함은 상태가 AGREED이고 동의한 버전이 서버의 현재 버전과 같을 때뿐이다. 항목이 없거나 모양이 다르면 동의 안 함으로 본다.
-export function readFaqConsentAgreed(raw: unknown): boolean {
-  if (!raw || typeof raw !== 'object') return false;
+interface FaqConsentView {
+  status?: unknown;
+  documentVersion?: unknown;
+  currentDocumentVersion?: unknown;
+  decisionId?: unknown;
+}
+
+function findFaqView(raw: unknown): FaqConsentView | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
   const { consents } = raw as { consents?: unknown };
-  if (!Array.isArray(consents)) return false;
-  const view = consents.find(
-    (item): item is { status?: unknown; documentVersion?: unknown; currentDocumentVersion?: unknown } =>
+  if (!Array.isArray(consents)) return undefined;
+  return consents.find(
+    (item): item is FaqConsentView =>
       typeof item === 'object' && item !== null && (item as { type?: unknown }).type === FAQ_CONSENT_TYPE,
   );
+}
+
+// 마지막 동의·철회 기록 번호. 철회한 뒤 다시 동의할 때 함께 보내지 않으면 서버가 409 CONSENT_STATE_CHANGED로 거절한다.
+export function readFaqConsentDecisionId(raw: unknown): number | null {
+  const id = findFaqView(raw)?.decisionId;
+  return typeof id === 'number' ? id : null;
+}
+
+// 동의함은 상태가 AGREED이고 동의한 버전이 서버의 현재 버전과 같을 때뿐이다. 항목이 없거나 모양이 다르면 동의 안 함으로 본다.
+export function readFaqConsentAgreed(raw: unknown): boolean {
+  const view = findFaqView(raw);
   return (
     view?.status === 'AGREED' &&
     typeof view.documentVersion === 'string' &&

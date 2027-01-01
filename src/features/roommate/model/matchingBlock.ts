@@ -4,8 +4,9 @@ import { isAppError } from '@shared/api';
 import { MATCHING_ERROR_CODES } from '../api/matchingApi';
 
 // surveyRequired 설문 필요, notOpen 매칭 기간 아님, certificationRequired 기숙사 인증 필요(심사 중 포함),
+// consentRequired 추천에 필요한 개인정보 동의 없음,
 // network 연결 끊김, unknown 그 밖(다시 시도)
-export type MatchingBlock = 'surveyRequired' | 'notOpen' | 'certificationRequired' | 'network' | 'unknown';
+export type MatchingBlock = 'surveyRequired' | 'notOpen' | 'certificationRequired' | 'consentRequired' | 'network' | 'unknown';
 
 const BY_CODE: Record<string, MatchingBlock> = {
   [MATCHING_ERROR_CODES.surveyRequired]: 'surveyRequired',
@@ -13,6 +14,7 @@ const BY_CODE: Record<string, MatchingBlock> = {
   // 매칭 기간이 아직 설정되지 않음: 화면에는 기간 아님과 같게 보인다.
   [MATCHING_ERROR_CODES.matchDateNotFound]: 'notOpen',
   [MATCHING_ERROR_CODES.certificationRequired]: 'certificationRequired',
+  [MATCHING_ERROR_CODES.consentRequired]: 'consentRequired',
 };
 
 export function toMatchingBlock(error: unknown): MatchingBlock {

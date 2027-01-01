@@ -11,7 +11,8 @@ import {
   useSubmitProof,
   useVerificationStatus,
 } from '@features/verification';
-import { Button, StepFormLayout, Toast } from '@shared/ui';
+import { FeatureConsentPanel, useFeatureConsents } from '@features/terms';
+import { BottomSheet, Button, StepFormLayout, Toast } from '@shared/ui';
 
 import { proofExampleSeen } from './proofExampleSeen';
 import { SkipCertificationSheet } from './SkipCertificationSheet';
@@ -40,6 +41,23 @@ export default function CertificationPage() {
   const [submitted, setSubmitted] = useState(false);
   const proof = useSubmitProof({ onSubmitted: () => setSubmitted(true) });
   const openExample = example.open;
+  // 인증 자료 수집·이용 동의(CERTIFICATION_COLLECTION)가 있어야 서버가 업로드 주소를 준다. 없으면 동의 시트(?consent=1)를 먼저 연다.
+  const consents = useFeatureConsents();
+  const consentSheet = useQueryOverlay('consent');
+  const [sendAfterConsent, setSendAfterConsent] = useState(false);
+  const request = () => {
+    if (!file) return;
+    if (consents.states?.CERTIFICATION_COLLECTION.agreed) void proof.submit(file);
+    else consentSheet.open('1');
+  };
+  // 시트의 주소 기록을 먼저 닫고 나서 보낸다. 보낸 뒤에는 화면이 넘어가므로 기록이 남으면 뒤로가기가 어긋난다.
+  const consentSheetOpen = consentSheet.value === '1';
+  const submitProof = proof.submit;
+  useEffect(() => {
+    if (!sendAfterConsent || consentSheetOpen || !file) return;
+    setSendAfterConsent(false);
+    void submitProof(file);
+  }, [sendAfterConsent, consentSheetOpen, file, submitProof]);
 
   useEffect(() => {
     if (proofExampleSeen.get()) return;
@@ -91,7 +109,7 @@ export default function CertificationPage() {
               fullWidth
               disabled={!file || busy}
               loading={proof.isSubmitting}
-              onClick={() => file && void proof.submit(file)}
+              onClick={request}
             >
               {view.buttonLabel}
             </Button>
@@ -114,6 +132,15 @@ export default function CertificationPage() {
         <ProofPrivacyNote />
       </StepFormLayout>
       <ProofExampleSheet open={example.value === '1'} onClose={example.close} />
+      <BottomSheet open={consentSheetOpen} title="기숙사 인증 동의" onClose={consentSheet.close}>
+        <FeatureConsentPanel
+          types={['CERTIFICATION_COLLECTION']}
+          onAgreed={() => {
+            setSendAfterConsent(true);
+            consentSheet.close();
+          }}
+        />
+      </BottomSheet>
       <SkipCertificationSheet open={skipSheetOpen} onClose={skipSheet.close} onSkip={skip} />
       <Toast open={submitted} onDismiss={() => void advance()}>
         {SUBMITTED_MESSAGE}

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
-import { useLogout, useWithdraw } from '@features/auth';
+import { useLogout, useRevalidateSession, useWithdraw } from '@features/auth';
 import { forgetRegisteredDevice, unregisterCurrentDevice } from '@features/notification';
 import { ProfileAvatarSheet, StudentIdCard, useMyProfile } from '@features/profile';
 import { ReportGuideCard, ReportGuideSheet } from '@features/report';
@@ -35,6 +35,7 @@ function MenuCard({ children }: { children: ReactNode }) {
 // ?edit=avatar(프로필 사진)로 연다.
 // 로그아웃·탈퇴 뒤 화면 이동은 가드가 한다(비로그인 → 로그인 화면).
 export default function MyPage() {
+  const revalidateSession = useRevalidateSession();
   const navigate = useNavigate();
   const profile = useMyProfile();
   const { logout, isPending: isLoggingOut } = useLogout();
@@ -139,7 +140,7 @@ export default function MyPage() {
         onClose={edit.close}
         onSaved={() => setToast(MESSAGES.avatarSaved)}
       />
-      <PrivacySettingsSheet open={settings.value === 'privacy'} onClose={settings.close} />
+      <PrivacySettingsSheet open={settings.value === 'privacy'} onClose={settings.close} onFeatureWithdrawn={revalidateSession} />
       <WithdrawConfirmSheet
         open={confirm.value === 'withdraw'}
         isPending={isWithdrawing}

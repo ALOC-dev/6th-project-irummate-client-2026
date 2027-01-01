@@ -88,7 +88,7 @@ const CONSENT_SAVE_FAILED = '동의를 저장하지 못했어요. 잠시 후 다
 const CONSENT_VERSION_CHANGED = '안내 문구가 바뀌었어요. 앱을 업데이트한 뒤 다시 시도해 주세요';
 
 function consentErrorMessage(error: unknown): string {
-  if (isAppError(error) && error.status === 409) return CONSENT_VERSION_CHANGED;
+  if (isAppError(error) && error.code === 'CONSENT_VERSION_CONFLICT') return CONSENT_VERSION_CHANGED;
   if (isAppError(error) && error.kind === 'network') return error.message;
   return CONSENT_SAVE_FAILED;
 }

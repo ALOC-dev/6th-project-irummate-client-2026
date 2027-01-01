@@ -7,7 +7,7 @@ export function ProofPrivacyNote() {
       <li className="flex gap-2">
         <Icon name="shield-check" className="mt-0.5 size-4 shrink-0 text-mint-600" />
         <span>
-          사진은 검토 후 <b className="text-fg-strong">72시간 이내 영구 삭제</b>돼요
+          사진은 승인·반려되면 <b className="text-fg-strong">지체 없이 삭제</b>돼요. 심사가 끝나지 않아도 제출 후 7일 안에 삭제돼요
         </span>
       </li>
       <li className="flex gap-2">

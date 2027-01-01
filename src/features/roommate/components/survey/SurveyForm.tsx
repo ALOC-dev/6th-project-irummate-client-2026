@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { isAppError } from '@shared/api';
 import { Button, ChoiceGroup, EmptyState, Icon, IconButton, Skeleton, StepFormLayout } from '@shared/ui';
@@ -35,9 +35,18 @@ export interface SurveyFormProps {
   // 설문을 닫는다(첫 쪽의 뒤로, 닫기 버튼)
   onExit(): void;
   onDone(result: SurveyResult): void;
+  // 자기소개 수집·이용 동의. 동의 전에는 입력칸을 막고 content(동의 체크)를 보이며, 자기소개를 보내지 않는다.
+  // feature끼리 import하지 않으므로 페이지가 terms의 것을 넘긴다.
+  introduceConsent: { agreed: boolean; content: ReactNode };
 }
 
-function StepBody({ step, draft, onChange }: { step: SurveyStep; draft: SurveyDraft; onChange(next: SurveyDraft): void }) {
+interface StepBodyProps extends Pick<SurveyFormProps, 'introduceConsent'> {
+  step: SurveyStep;
+  draft: SurveyDraft;
+  onChange(next: SurveyDraft): void;
+}
+
+function StepBody({ step, draft, introduceConsent, onChange }: StepBodyProps) {
   switch (step.kind) {
     case 'answer':
       return (
@@ -61,12 +70,16 @@ function StepBody({ step, draft, onChange }: { step: SurveyStep; draft: SurveyDr
       );
     case 'introduce':
       return (
-        <IntroduceField
-          label={step.question}
-          value={draft.introduce}
-          maxLength={step.maxLength}
-          onChange={(introduce) => onChange({ ...draft, introduce })}
-        />
+        <div className="flex flex-col gap-4">
+          {introduceConsent.agreed ? null : introduceConsent.content}
+          <IntroduceField
+            label={step.question}
+            value={introduceConsent.agreed ? draft.introduce : ''}
+            maxLength={step.maxLength}
+            disabled={!introduceConsent.agreed}
+            onChange={(introduce) => onChange({ ...draft, introduce })}
+          />
+        </div>
       );
     case 'important':
       return (
@@ -97,6 +110,7 @@ function LoadedSurveyForm({
   onBack,
   onExit,
   onDone,
+  introduceConsent,
 }: SurveyFormProps & { initial: MySurvey | null }) {
   const isEdit = initial !== null;
   // 첫 제출에는 임시 저장이 있으면 이어서 한다. 수정은 서버에 저장된 답으로 시작한다(임시 저장은 첫 제출에만 쓴다).
@@ -128,7 +142,8 @@ function LoadedSurveyForm({
 
   const submit = () => {
     save.mutate(
-      { draft, isEdit },
+      // 동의를 철회했거나 동의 전이면 남아 있던 자기소개를 보내지 않는다.
+      { draft: introduceConsent.agreed ? draft : { ...draft, introduce: '' }, isEdit },
       {
         onSuccess: () => {
           surveyDraftStorage.clear(userId);
@@ -145,7 +160,7 @@ function LoadedSurveyForm({
       step={{ current: index + 1, total }}
       eyebrow={SURVEY_COPY.stepLabel(index + 1)}
       title={step.question}
-      description={isEdit ? SURVEY_COPY.editHint : undefined}
+      description={step.kind === 'introduce' ? SURVEY_COPY.introduceOptional : isEdit ? SURVEY_COPY.editHint : undefined}
       onBack={index === 0 ? onExit : onBack}
       backLabel={index === 0 ? SURVEY_COPY.close : SURVEY_COPY.back}
       headerAction={<CloseButton onExit={onExit} />}
@@ -169,7 +184,7 @@ function LoadedSurveyForm({
         </>
       )}
     >
-      <StepBody step={step} draft={draft} onChange={setDraft} />
+      <StepBody step={step} draft={draft} introduceConsent={introduceConsent} onChange={setDraft} />
     </StepFormLayout>
   );
 }

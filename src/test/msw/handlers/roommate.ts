@@ -3,6 +3,7 @@ import { http, HttpResponse, type HttpHandler } from 'msw';
 import { mswAccessToken } from '../fixtures/session';
 import { getSessionScenario } from '../scenarios/session';
 import { fail, ok } from './envelope';
+import { getMswFeatureConsent, hasMswFeatureConsent, isMswContactAvailable, mswSemester } from './featureConsents';
 import { getMswMatchingPhase, hasMswSurvey, kstDate, resetMswRoommateSurvey, roommateSurveyHandlers } from './roommateSurvey';
 
 // roommate 핸들러.
@@ -101,6 +102,9 @@ function guard(request: Request, needsMatchDate = true) {
   if (needsMatchDate && getMswMatchingPhase() === 'unset') {
     return fail(404, 'MATCH_DATE_NOT_FOUND', '매칭 날짜가 설정되어 있지 않습니다.');
   }
+  if (!['CERTIFICATION_COLLECTION', 'SURVEY_COLLECTION', 'MATCH_PROFILE_PROVISION'].every((type) => hasMswFeatureConsent(type as 'SURVEY_COLLECTION'))) {
+    return fail(403, 'CONSENT_REQUIRED', '이 기능의 개인정보 동의가 필요합니다.');
+  }
   if (block === 'surveyRequired' || !hasMswSurvey()) return fail(403, 'SURVEY_REQUIRED', '설문 작성이 필요합니다.');
   if (needsMatchDate && (block === 'notOpen' || getMswMatchingPhase() !== 'matching')) {
     return fail(403, 'MATCH_NOT_OPEN', '오늘은 매칭 가능 날짜가 아닙니다.');
@@ -120,6 +124,28 @@ const HEART_NEXT: Partial<Record<CardStatus, CardStatus>> = {
 
 // 서버 reject 규칙: 최종 확정 전에는 누구나 거절할 수 있다(내가 먼저 확정했어도 상대가 확정하기 전이면 가능)
 const REJECTABLE: readonly CardStatus[] = ['RECOMMENDED', 'HEART_SENT', 'HEART_RECEIVED', 'HEART_MATCHED', 'CONFIRM_PENDING'];
+
+// 최종 확정 건별 연락처 제공 동의 문맥(ConsentsResponse.ContactContext). 가짜 서버는 동의 기록 하나를 모든 확정 건이 나눠 쓴다.
+export function mswContactContexts() {
+  const mine = getMswFeatureConsent('CONTACT_PROVISION');
+  return [...cards].flatMap(([partnerId, status], index) =>
+    status === 'FINAL_CONFIRMED'
+      ? [{
+          pairRef: `00000000-0000-4000-8000-00000000000${index}`,
+          revision: 0,
+          semester: mswSemester,
+          partnerId,
+          partnerNickname: '가짜닉네임',
+          myName: '김이룸',
+          myPhone: '010-1111-2222',
+          status: mine.status,
+          decisionId: mine.decisionId,
+          available: isMswContactAvailable(),
+          canAgree: true,
+        }]
+      : [],
+  );
+}
 
 export const roommateHandlers: HttpHandler[] = [
   http.get('*/api/matching/status', ({ request }) => {
@@ -182,6 +208,7 @@ export const roommateHandlers: HttpHandler[] = [
     if (current !== 'FINAL_CONFIRMED') {
       return fail(403, 'FORBIDDEN', '서로 최종 확정된 상대의 연락처만 조회할 수 있습니다.');
     }
+    if (!isMswContactAvailable()) return fail(403, 'CONTACT_UNAVAILABLE', '연락처를 조회할 수 없습니다.');
     return ok({ partnerName: '가짜상대', partnerPhoneNumber: '010-0000-0000' });
   }),
 

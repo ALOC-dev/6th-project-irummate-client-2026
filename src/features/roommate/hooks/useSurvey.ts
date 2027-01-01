@@ -12,13 +12,16 @@ import {
 } from '../api/surveyApi';
 import { toSurveyRequest, type SurveyDraft } from '../model/surveyAnswers';
 
-// 내 설문. 아직 내지 않았으면(403 SURVEY_REQUIRED) 오류가 아니라 null이다.
+// 내 설문. 아직 내지 않았거나(403 SURVEY_REQUIRED) 설문 동의 전이면(403 CONSENT_REQUIRED) 오류가 아니라 null이다.
+// 동의는 설문 화면이 먼저 받고, 받은 뒤 이 값을 비워 다시 읽는다.
 // 매칭 탭은 이 값으로 "설문 시작"과 "설문 수정" 버튼을 고른다.
 async function getMySurvey(): Promise<MySurvey | null> {
   try {
     return await getUserPreferences();
   } catch (error) {
-    if (isAppError(error) && error.code === SURVEY_ERROR_CODES.surveyRequired) return null;
+    if (isAppError(error) && (error.code === SURVEY_ERROR_CODES.surveyRequired || error.code === SURVEY_ERROR_CODES.consentRequired)) {
+      return null;
+    }
     throw error;
   }
 }

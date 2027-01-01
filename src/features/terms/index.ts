@@ -22,3 +22,11 @@ export {
   PUBLIC_POLICY_KEYS,
 } from './config/terms';
 export type { ConsentItem, ConsentKey, PolicyDoc, PublicPolicyKey } from './config/terms';
+export { FeatureConsentPanel } from './components/FeatureConsentPanel';
+export type { FeatureConsentPanelProps } from './components/FeatureConsentPanel';
+export { SurveyIntroConsent } from './components/SurveyIntroConsent';
+export { ContactConsentPanel } from './components/ContactConsentPanel';
+export { useContactConsent, useFeatureConsents } from './hooks/useFeatureConsents';
+export type { ContactConsent } from './hooks/useFeatureConsents';
+export { FEATURE_CONSENTS } from './config/featureConsents';
+export type { FeatureConsentType } from './config/featureConsents';

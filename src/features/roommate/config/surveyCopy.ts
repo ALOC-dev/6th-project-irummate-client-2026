@@ -11,6 +11,7 @@ export const SURVEY_COPY = {
   submittedToast: '설문을 마쳤어요. 잘 맞는 룸메이트를 찾아 드릴게요',
   // 진행 막대 옆에 "3 / 12"가 있어 쪽 번호만 둔다(v1.6 sNum).
   stepLabel: (current: number) => `Q${current}`,
+  introduceOptional: '자기소개는 선택이에요. 쓰지 않아도 다음으로 넘어갈 수 있어요.',
   introducePlaceholder: '생활 습관, 바라는 룸메이트 모습 등을 자유롭게 적어 주세요.',
   importantHint: (max: number) => `최대 ${max}개까지 고를 수 있어요`,
   loadError: '설문을 불러오지 못했어요',

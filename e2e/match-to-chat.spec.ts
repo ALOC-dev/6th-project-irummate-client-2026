@@ -76,5 +76,14 @@ test('매칭 결과의 채팅 시작 → 그 상대의 채팅방 → 확정하�
   await page.getByRole('button', { name: '채팅 시작' }).click();
 
   await panel.getByRole('button', { name: '연락처 보기' }).click();
-  await expect(page.getByRole('dialog')).toContainText('010-0000-0000');
+  // 확정만으로는 연락처가 보이지 않는다. 내가 동의하면(가짜 서버의 상대는 이미 동의) 보인다.
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('checkbox', { name: /내 실명과 휴대전화번호를 제공/ }).click();
+  await sheet.getByRole('button', { name: '동의하고 연락처 교환하기' }).click();
+  await expect(sheet).toContainText('010-0000-0000');
+
+  // 철회하면 연락처가 바로 사라지고 동의 전 상태로 돌아간다.
+  await sheet.getByRole('button', { name: '연락처 제공 동의 철회' }).click();
+  await expect(sheet).not.toContainText('010-0000-0000');
+  await expect(sheet.getByRole('button', { name: '동의하고 연락처 교환하기' })).toBeVisible();
 });

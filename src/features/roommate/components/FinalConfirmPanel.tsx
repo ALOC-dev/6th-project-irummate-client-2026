@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { BottomSheet, Button, GlassCard, Icon, InlineEmpty, Skeleton } from '@shared/ui';
 
@@ -18,6 +18,17 @@ export interface FinalConfirmPanelProps {
   canConfirm?: boolean;
   // 확정이 서버에 받아들여졌거나(상태가 바뀜) 상태가 이미 바뀌어 있었을 때. 페이지가 채팅방 정보를 다시 받는다.
   onConfirmed?(): void;
+  // 확정 건별 연락처 제공 동의(terms). 둘 다 동의하기 전에는 연락처를 부르지 않고 content(동의서·대기 안내)를 보인다.
+  contactConsent: ContactConsentSlot;
+}
+
+export interface ContactConsentSlot {
+  available: boolean;
+  // 확정 건·공개 세대·내 동의 번호를 이은 값
+  grant: string;
+  content: ReactNode;
+  // 시트를 열거나 연락처 조회에 실패하면 동의 상태를 다시 읽는다(상대가 그 사이 동의·철회했을 수 있음).
+  refresh(): void;
 }
 
 type Sheet = 'confirm' | 'contact' | null;
@@ -30,6 +41,7 @@ export function FinalConfirmPanel({
   confirmedByMe,
   canConfirm,
   onConfirmed,
+  contactConsent,
 }: FinalConfirmPanelProps) {
   const [sheet, setSheet] = useState<Sheet>(null);
   const state = confirmPanelState({ matchStatus, confirmedByMe, canConfirm });
@@ -38,7 +50,10 @@ export function FinalConfirmPanel({
 
   return (
     <>
-      <PanelBanner state={state} name={name} onOpen={setSheet} />
+      <PanelBanner state={state} name={name} onOpen={(next) => {
+        if (next === 'contact') contactConsent.refresh();
+        setSheet(next);
+      }} />
       {state === 'confirm' || state === 'partnerConfirmed' ? (
         <ConfirmSheet
           open={sheet === 'confirm'}
@@ -49,7 +64,7 @@ export function FinalConfirmPanel({
         />
       ) : null}
       {state === 'confirmed' ? (
-        <ContactSheet open={sheet === 'contact'} partnerId={partnerId} onClose={() => setSheet(null)} />
+        <ContactSheet open={sheet === 'contact'} partnerId={partnerId} consent={contactConsent} onClose={() => setSheet(null)} />
       ) : null}
     </>
   );
@@ -147,9 +162,16 @@ function ConfirmSheet({ open, partnerId, name, onClose, onConfirmed }: ConfirmSh
   );
 }
 
-function ContactSheet({ open, partnerId, onClose }: { open: boolean; partnerId: string; onClose(): void }) {
-  // 시트를 열 때만 부른다(확정 전에는 403).
-  const contact = useConfirmedContact(partnerId, open);
+interface ContactSheetProps {
+  open: boolean;
+  partnerId: string;
+  consent: ContactConsentSlot;
+  onClose(): void;
+}
+
+function ContactSheet({ open, partnerId, consent, onClose }: ContactSheetProps) {
+  // 시트를 열었고 둘 다 동의했을 때만 부른다(그 전에는 403).
+  const contact = useConfirmedContact(partnerId, open && consent.available, consent.grant);
 
   return (
     <BottomSheet
@@ -162,7 +184,9 @@ function ContactSheet({ open, partnerId, onClose }: { open: boolean; partnerId: 
         </Button>
       )}
     >
-      {contact.isPending ? (
+      {!consent.available ? (
+        consent.content
+      ) : contact.isPending ? (
         <div role="status" className="flex flex-col gap-3 rounded-control bg-surface-sunken p-4">
           <span className="sr-only">{CONFIRM_COPY.contactLoading}</span>
           <Skeleton className="h-4 w-2/5" />
@@ -171,7 +195,10 @@ function ContactSheet({ open, partnerId, onClose }: { open: boolean; partnerId: 
       ) : contact.isError ? (
         <div role="alert" className="flex items-center gap-3">
           <InlineEmpty icon="cloud-warning" tone="error" title={CONFIRM_COPY.contactFailed} className="flex-1" />
-          <Button size="sm" variant="secondary" onClick={() => void contact.refetch()}>
+          <Button size="sm" variant="secondary" onClick={() => {
+            consent.refresh();
+            void contact.refetch();
+          }}>
             {CONFIRM_COPY.retry}
           </Button>
         </div>
@@ -194,6 +221,7 @@ function ContactSheet({ open, partnerId, onClose }: { open: boolean; partnerId: 
           </div>
         </dl>
       )}
+      {consent.available ? <div className="mt-4">{consent.content}</div> : null}
     </BottomSheet>
   );
 }

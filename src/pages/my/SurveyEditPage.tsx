@@ -1,8 +1,11 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
 import { useSession } from '@features/auth';
-import { SURVEY_COPY, SurveyForm, type SurveyResult } from '@features/roommate';
+import { roommateQueryKeys, SURVEY_COPY, SurveyForm, type SurveyResult } from '@features/roommate';
+import { FeatureConsentPanel, SurveyIntroConsent, useFeatureConsents } from '@features/terms';
+import { StepFormLayout } from '@shared/ui';
 
 import { oneTimeToast } from '../oneTimeToast';
 
@@ -36,6 +39,8 @@ export default function SurveyEditPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useSession();
+  const queryClient = useQueryClient();
+  const { states } = useFeatureConsents();
   const [params] = useSearchParams();
   const stepIndex = readStep(params.get('q'));
   const nav = readNavState(location.state, location.key === 'default');
@@ -64,7 +69,17 @@ export default function SurveyEditPage() {
     <>
       <h2 className="sr-only">MY-02 생활 패턴 설문</h2>
       {/* 임시 저장을 사용자별로 나누므로 세션을 확인한 뒤 그린다(앱에서는 가드가 먼저 확인한다). */}
-      {user ? (
+      {/* 설문을 읽고, 쓰고, 기기에 임시 저장하기 전에 수집·이용 동의를 받는다(ADR 0026). */}
+      {user && !states?.SURVEY_COLLECTION.agreed ? (
+        <StepFormLayout eyebrow="생활 패턴 설문" onBack={exit} backLabel={SURVEY_COPY.close} footer={null}>
+          <FeatureConsentPanel
+            types={['SURVEY_COLLECTION']}
+            // 동의 전에 읽은 "설문 없음"을 비운다. 그대로 두면 이미 낸 설문이 있어도 첫 제출로 열린다.
+            onAgreed={() => queryClient.removeQueries({ queryKey: roommateQueryKeys.mySurvey() })}
+          />
+        </StepFormLayout>
+      ) : null}
+      {user && states?.SURVEY_COLLECTION.agreed ? (
         <SurveyForm
           userId={user.id}
           stepIndex={stepIndex}
@@ -75,6 +90,7 @@ export default function SurveyEditPage() {
           onBack={() => void navigate(-1)}
           onExit={exit}
           onDone={done}
+          introduceConsent={{ agreed: states.SURVEY_INTRO_COLLECTION.agreed, content: <SurveyIntroConsent /> }}
         />
       ) : null}
     </>
