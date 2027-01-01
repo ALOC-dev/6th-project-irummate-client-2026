@@ -22,8 +22,9 @@ export function TermsSheet({ item, onClose, onAgree }: TermsSheetProps) {
       footer={
         item ? (
           <div className="flex flex-col gap-2.5">
+            {/* 동의 문장은 시트 제목이 아니라 위 본문 카드의 글자 시작선(카드 안쪽 여백 18px)에 맞춘다. */}
             {item.agreementText ? (
-              <p className="text-body-sm font-bold break-keep text-fg-strong">{item.agreementText}</p>
+              <p className="px-4.5 text-body-sm font-bold break-keep text-fg-strong">{item.agreementText}</p>
             ) : null}
             <Button size="lg" fullWidth onClick={() => onAgree(item.key)}>
               동의
