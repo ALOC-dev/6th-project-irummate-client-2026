@@ -8,5 +8,5 @@ export function useScrollToAnchor(id: string) {
   }, [id]);
 }
 
-/** 주소의 #책갈피를 id로 바꾼다. */
-export const anchorFromHash = (hash: string) => decodeURIComponent(hash.slice(1));
+/** 주소의 #책갈피를 id로 바꾼다. 책갈피는 영문뿐이라 디코딩하지 않는다(깨진 주소면 예외가 나 화면이 뜨지 않는다). */
+export const anchorFromHash = (hash: string) => hash.slice(1);

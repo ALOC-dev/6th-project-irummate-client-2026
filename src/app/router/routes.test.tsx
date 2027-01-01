@@ -83,6 +83,12 @@ describe('라우트 골격 (앱)', () => {
     expect(heading).toHaveAttribute('id', 'delete-account');
   });
 
+  it('책갈피가 깨진 주소여도 개인정보 처리방침이 열린다', async () => {
+    setSessionScenario(anonymous);
+    renderWithProviders({ route: `${paths.privacyPolicy}#%` });
+    expect(await screen.findByRole('heading', { level: 1, name: '개인정보 처리방침' })).toBeInTheDocument();
+  });
+
   it('코드 없이 카카오 콜백에 오면 로그인으로 간다', async () => {
     setSessionScenario(anonymous);
     const { router } = renderWithProviders({ route: paths.kakaoCallback });

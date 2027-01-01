@@ -33,7 +33,24 @@ describe('알림 설정의 이 기기 알림', () => {
     await waitFor(() => expect(screen.getByRole('switch', { name: NAME })).toHaveAttribute('aria-checked', 'true'));
   });
 
-  it('기기 설정에서 껐으면 켤 수 없고 안내를 보인다', async () => {
+  it('신청한 뒤 기기 설정에서 껐으면 신청을 해제할 수 있고, 해제하면 다시 켤 수 없다', async () => {
+    vi.spyOn(runtime, 'isNative').mockReturnValue(true);
+    vi.spyOn(runtime, 'platform').mockReturnValue('ios');
+    vi.spyOn(push, 'checkPermission').mockResolvedValue('denied');
+    const deleteToken = vi.spyOn(push, 'deleteToken').mockResolvedValue();
+    window.localStorage.setItem('irummate.pushOptIn', 'on');
+    open();
+
+    const toggle = await screen.findByRole('switch', { name: NAME });
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(toggle);
+
+    await waitFor(() => expect(deleteToken).toHaveBeenCalledTimes(1));
+    expect(window.localStorage.getItem('irummate.pushOptIn')).toBe('off');
+    await waitFor(() => expect(screen.getByRole('switch', { name: NAME })).toBeDisabled());
+  });
+
+  it('신청하지 않았고 기기 설정에서 껐으면 켤 수 없고 안내를 보인다', async () => {
     vi.spyOn(runtime, 'isNative').mockReturnValue(true);
     vi.spyOn(push, 'checkPermission').mockResolvedValue('denied');
     open();

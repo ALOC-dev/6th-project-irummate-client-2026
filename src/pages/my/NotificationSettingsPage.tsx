@@ -20,7 +20,8 @@ export default function NotificationSettingsPage() {
       deviceNotificationsEnabled={enabled}
       onOpenDeviceSettings={openSettings}
       deviceOptIn={optIn.supported ? {
-        checked: enabled && optIn.value === 'on' && permission === 'granted',
+        // 기기 설정에서 껐어도 신청은 남아 있으므로 켜진 채로 보여, 여기서 해제할 수 있게 한다.
+        checked: optIn.value === 'on' && permission !== 'prompt',
         isChanging: optIn.isChanging,
         onChange: async (checked) => {
           if (!checked) return (await optIn.disable()) ? null : '알림은 껐어요. 등록 해제는 연결되면 마저 할게요';

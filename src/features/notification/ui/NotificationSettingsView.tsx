@@ -119,7 +119,8 @@ export function NotificationSettingsView({
               label="이 기기에서 푸시 알림 받기"
               description="끄면 이 기기로 새 푸시 알림을 보내지 않아요. 앱 내 알림함은 그대로 이용할 수 있어요. 휴대전화 설정에서 알림 표시만 꺼도 기기 등록은 남을 수 있어요."
               checked={deviceOptIn.checked}
-              disabled={deviceOptIn.isChanging || !deviceNotificationsEnabled}
+              // 기기 알림이 꺼져 있으면 새로 신청할 수는 없고, 이미 한 신청은 해제할 수 있다.
+              disabled={deviceOptIn.isChanging || (!deviceNotificationsEnabled && !deviceOptIn.checked)}
               onChange={(checked) => void deviceOptIn.onChange(checked).then((message) => message && setToast(message))}
             />
           ) : null}
