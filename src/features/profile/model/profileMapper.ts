@@ -4,12 +4,15 @@ import type { components } from '@shared/api/generated/schema';
 
 import { BASIC_INFO_MESSAGES, type BasicInfoErrors, type BasicInfoField, type BasicInfoForm, type Gender } from './basicInfoSchema';
 
-export type DetailsCreateRequest = components['schemas']['UserDetailsRequestDto'];
+// verificationId: 전화번호 문자 인증 ID(서버 docs/phone-verification-app-integration.md). 생성 타입에 아직 없어 더한다.
+type PhoneVerificationProof = { verificationId?: string };
+export type DetailsCreateRequest = components['schemas']['UserDetailsRequestDto'] & PhoneVerificationProof;
 // 서버 스키마에는 검증용 값(realNameValid 등)이 섞여 있어 보내는 칸만 고른다.
 export type DetailsUpdateRequest = Pick<
   components['schemas']['UserDetailsUpdateRequestDto'],
   'realName' | 'studentId' | 'age' | 'gender' | 'department' | 'phoneNumber'
->;
+> &
+  PhoneVerificationProof;
 
 const FIELDS: readonly BasicInfoField[] = ['realName', 'age', 'gender', 'phoneNumber', 'studentId', 'department'];
 
@@ -38,7 +41,11 @@ export function toBasicInfoForm(detail: unknown): BasicInfoForm | null {
 }
 
 // 처음 등록(POST /api/users/details). 모두 채운 값만 받는다(isBasicInfoComplete로 확인한 뒤).
-export function toDetailsCreateRequest(form: BasicInfoForm & { gender: Gender }): DetailsCreateRequest {
+// 전화번호 인증 ID가 있으면 함께 보낸다.
+export function toDetailsCreateRequest(
+  form: BasicInfoForm & { gender: Gender },
+  verificationId: string | null = null,
+): DetailsCreateRequest {
   return {
     realName: form.realName.trim(),
     studentId: form.studentId,
@@ -46,19 +53,28 @@ export function toDetailsCreateRequest(form: BasicInfoForm & { gender: Gender })
     gender: form.gender,
     department: form.department,
     phoneNumber: form.phoneNumber,
+    ...(verificationId ? { verificationId } : {}),
   };
 }
 
 // 수정(PATCH /api/users/details). 바뀐 칸만 담는다. 바뀐 것이 없으면 null(요청을 보내지 않는다).
 // 수정은 가입 중 인증 단계에서 기본 정보로 돌아왔을 때만 한다(MY는 조회만). 그때는 성별도 바꿀 수 있다.
 // 서버는 이름·학번·학과가 바뀌면 심사 중·승인된 인증을 만료시키므로, 같은 값은 보내지 않는다.
-export function toDetailsUpdateRequest(before: BasicInfoForm, after: BasicInfoForm): DetailsUpdateRequest | null {
+// 전화번호를 바꿀 때만 전화번호 인증 ID를 함께 보낸다(다른 칸만 고치면 기존 요청 그대로).
+export function toDetailsUpdateRequest(
+  before: BasicInfoForm,
+  after: BasicInfoForm,
+  verificationId: string | null = null,
+): DetailsUpdateRequest | null {
   const request: DetailsUpdateRequest = {};
   const realName = after.realName.trim();
   if (realName !== before.realName.trim()) request.realName = realName;
   if (after.age !== before.age) request.age = Number(after.age);
   if (after.gender !== null && after.gender !== before.gender) request.gender = after.gender;
-  if (after.phoneNumber !== before.phoneNumber) request.phoneNumber = after.phoneNumber;
+  if (after.phoneNumber !== before.phoneNumber) {
+    request.phoneNumber = after.phoneNumber;
+    if (verificationId) request.verificationId = verificationId;
+  }
   if (after.studentId !== before.studentId) request.studentId = after.studentId;
   if (after.department !== before.department) request.department = after.department;
   return Object.keys(request).length > 0 ? request : null;

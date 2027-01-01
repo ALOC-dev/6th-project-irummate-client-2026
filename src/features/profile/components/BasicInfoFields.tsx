@@ -3,16 +3,17 @@ import { useId } from 'react';
 import { ChoiceGroup, type ChoiceOption, Icon, TextField } from '@shared/ui';
 
 import { DEPARTMENTS } from '../config/departments';
+import type { PhoneVerification } from '../hooks/usePhoneVerification';
 import type { BasicInfoErrors, BasicInfoField, BasicInfoForm, Gender } from '../model/basicInfoSchema';
 import {
   AGE_MAX_DIGITS,
   formatAge,
   formatName,
-  formatPhoneNumber,
   formatStudentId,
   NAME_MAX_LENGTH,
   STUDENT_ID_LENGTH,
 } from '../model/inputFormatters';
+import { PhoneVerificationField } from './PhoneVerificationField';
 
 const GENDER_OPTIONS: readonly ChoiceOption<Gender>[] = [
   { value: 'MALE', label: '남' },
@@ -24,11 +25,13 @@ export interface BasicInfoFieldsProps {
   onChange(next: BasicInfoForm): void;
   // 입력칸 아래에 보일 문구(입력 규칙 오류 + 서버 검증 오류)
   errors: BasicInfoErrors;
+  // 전화번호 문자 인증(usePhoneVerification). 페이지가 "다음" 버튼을 켤지 정하는 데도 쓴다.
+  phoneVerification: PhoneVerification;
   disabled?: boolean;
 }
 
-// 기본 정보 6칸(v1.6 ON-04). 입력할 때마다 글자를 정리하고, 숫자 칸은 숫자 키패드를 띄운다.
-export function BasicInfoFields({ value, onChange, errors, disabled = false }: BasicInfoFieldsProps) {
+// 기본 정보 6칸(v1.6 ON-04). 전화번호는 문자 인증을 거친다. 입력할 때마다 글자를 정리하고, 숫자 칸은 숫자 키패드를 띄운다.
+export function BasicInfoFields({ value, onChange, errors, phoneVerification, disabled = false }: BasicInfoFieldsProps) {
   const departmentId = useId();
   const set = (field: BasicInfoField, next: BasicInfoForm[BasicInfoField]) => onChange({ ...value, [field]: next });
 
@@ -66,19 +69,12 @@ export function BasicInfoFields({ value, onChange, errors, disabled = false }: B
           onChange={(gender) => set('gender', gender)}
         />
       </div>
-      <TextField
-        label="전화번호"
-        placeholder="010-0000-0000"
-        type="tel"
-        inputMode="tel"
-        autoComplete="tel-national"
-        enterKeyHint="next"
-        maxLength={13}
-        value={value.phoneNumber}
-        disabled={disabled}
-        helperText="숫자만 입력해 주세요"
+      <PhoneVerificationField
+        phoneNumber={value.phoneNumber}
+        onPhoneNumberChange={(next) => set('phoneNumber', next)}
+        verification={phoneVerification}
         errorMessage={errors.phoneNumber}
-        onChange={(event) => set('phoneNumber', formatPhoneNumber(event.target.value))}
+        disabled={disabled}
       />
       <TextField
         label="학번"

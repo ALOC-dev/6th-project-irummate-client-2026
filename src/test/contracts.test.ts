@@ -5,7 +5,7 @@ import { paths, type PolicyKey } from '@app/router/paths';
 import type { PublicPolicyKey } from '@features/terms';
 import { getAccessToken, useSession, type OnboardingStage, type SessionUser } from '@features/auth';
 import { apiClient, AppError, type AppErrorKind } from '@shared/api';
-import { externalBrowser, push, type Unsubscribe } from '@shared/platform';
+import { externalBrowser, push, smsComposer, type SmsDraft, type Unsubscribe } from '@shared/platform';
 import {
   Avatar,
   BrandIcon,
@@ -70,6 +70,7 @@ describe('계약', () => {
 
   it('shared/platform', () => {
     expectTypeOf(externalBrowser.open).toEqualTypeOf<(url: string) => Promise<void>>();
+    expectTypeOf(smsComposer.open).toEqualTypeOf<(draft: SmsDraft) => void>();
     expectTypeOf(push.onReceive)
       .toEqualTypeOf<(handler: (p: { type: string; targetType?: string; targetId?: string }) => void) => Unsubscribe>();
   });

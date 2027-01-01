@@ -51,6 +51,11 @@ describe('toDetailsCreateRequest', () => {
       phoneNumber: '010-1234-5678',
     });
   });
+
+  it('전화번호 인증 ID가 있으면 함께 보낸다', () => {
+    expect(toDetailsCreateRequest({ ...form, gender: 'FEMALE' }, 'id-1')).toMatchObject({ verificationId: 'id-1' });
+    expect(toDetailsCreateRequest({ ...form, gender: 'FEMALE' })).not.toHaveProperty('verificationId');
+  });
 });
 
 describe('toDetailsUpdateRequest', () => {
@@ -64,6 +69,14 @@ describe('toDetailsUpdateRequest', () => {
     ['성별을 비우면 보내지 않음', { gender: null }, null],
   ])('%s', (_name, patch, expected) => {
     expect(toDetailsUpdateRequest(form, { ...form, ...patch })).toEqual(expected);
+  });
+
+  it.each<[string, Partial<BasicInfoForm>, DetailsUpdateRequest | null]>([
+    ['전화번호를 바꾸면 인증 ID를 함께', { phoneNumber: '010-9999-8888' }, { phoneNumber: '010-9999-8888', verificationId: 'id-1' }],
+    ['다른 칸만 바꾸면 인증 ID 없이', { age: '22' }, { age: 22 }],
+    ['바뀐 것 없음', {}, null],
+  ])('인증 ID: %s', (_name, patch, expected) => {
+    expect(toDetailsUpdateRequest(form, { ...form, ...patch }, 'id-1')).toEqual(expected);
   });
 });
 
