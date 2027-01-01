@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import tsconfigPaths from 'vite-tsconfig-paths';
 
+import { assetLinksPlugin } from './assetLinks';
 import { assertReleaseEnv } from './releaseEnv';
 
 // MSW 워커(public/mockServiceWorker.js)는 로컬 개발과 명시적으로 켠 검수용 빌드에서만 쓴다.
@@ -39,6 +40,8 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       tsconfigPaths(),
+      // 앱 연결 파일의 인증서 지문을 테스트·운영 도메인별로 나눈다(assetLinks.ts, ADR 0006 결정 1)
+      assetLinksPlugin(mode),
       ...(enableMsw ? [] : [dropMswWorker()]),
     ],
     define: {
@@ -54,8 +57,9 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
-      // middleware.test.ts: 저장소 루트의 Vercel 미들웨어 테스트, releaseEnv.test.ts: 출시 앱 빌드 검사 테스트
-      include: ['src/**/*.test.{ts,tsx}', 'middleware.test.ts', 'releaseEnv.test.ts'],
+      // middleware.test.ts: 저장소 루트의 Vercel 미들웨어 테스트, releaseEnv.test.ts: 출시 앱 빌드 검사 테스트,
+      // assetLinks.test.ts: 빌드 모드별 앱 연결 파일 테스트
+      include: ['src/**/*.test.{ts,tsx}', 'middleware.test.ts', 'releaseEnv.test.ts', 'assetLinks.test.ts'],
       restoreMocks: true,
       // 시험 하나의 제한 시간. 찾기 기본 대기(3초, src/test/setup.ts)와 시험 안의 5초 대기가 들어가도록 기본(5초)보다 넉넉히 둔다.
       testTimeout: 10_000,
