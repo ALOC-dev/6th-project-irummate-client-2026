@@ -19,6 +19,8 @@ export interface NotificationSettingsViewProps {
   icons: NotificationSettingsIcons;
   /** 휴대폰 설정에서 이 앱의 알림을 허용했는지. 기기 권한을 읽기 전까지는 페이지가 정한다. */
   deviceNotificationsEnabled?: boolean;
+  /** "설정으로 이동": 기기 설정의 알림 화면을 연다. 열지 못하면 false(준비 중 안내). */
+  onOpenDeviceSettings?: () => Promise<boolean>;
 }
 
 const ACTIVITY_ROWS: Array<{ key: NotificationPreferenceKey; label: string; hint?: string }> = [
@@ -40,6 +42,7 @@ function Section({ title, children }: { title?: string; children: ReactNode }) {
 export function NotificationSettingsView({
   icons,
   deviceNotificationsEnabled = true,
+  onOpenDeviceSettings,
 }: NotificationSettingsViewProps) {
   const goBack = useGoBack(paths.my);
   // 기기 알림이 꺼져 있으면 받을 수 있는 알림이 없어 모두 끈 모습을 보여 준다(서버 설정은 건드리지 않음).
@@ -85,7 +88,11 @@ export function NotificationSettingsView({
             <p className="m-0 flex-1 text-body-sm leading-normal text-fg-muted">
               휴대폰 설정에서 알림이 꺼져 있어요.<br />
               알림을 받으려면 기기 알림을 허용해 주세요.<br />
-              <button type="button" className="font-bold text-fg-link underline" onClick={() => setToast('기기 설정 열기는 준비 중이에요')}>
+              <button type="button" className="font-bold text-fg-link underline" onClick={() => {
+                  void (onOpenDeviceSettings?.() ?? Promise.resolve(false)).then((opened) => {
+                    if (!opened) setToast('기기 설정 열기는 준비 중이에요');
+                  });
+                }}>
                 설정으로 이동
               </button>
             </p>

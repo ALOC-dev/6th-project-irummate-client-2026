@@ -10,3 +10,7 @@ export type {
   NotificationPreferences,
 } from './model/types';
 export { useUnreadNotificationCount } from './hooks/useNotifications';
+// 기기 푸시(이슈 #161): app이 연결하고, MY가 로그아웃 전에 등록을 푼다.
+export { useDevicePushPermission, usePushNotifications } from './hooks/usePushNotifications';
+export type { DevicePushPermission, UsePushNotificationsOptions } from './hooks/usePushNotifications';
+export { forgetRegisteredDevice, unregisterCurrentDevice } from './model/pushRegistration';

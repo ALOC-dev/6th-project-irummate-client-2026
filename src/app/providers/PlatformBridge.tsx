@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 
-import { useRevalidateSession } from '@features/auth';
+import { useRevalidateSession, useSession } from '@features/auth';
+import { usePushNotifications } from '@features/notification';
 import { env } from '@shared/config/env';
 import { appLifecycle, backButton, deepLink, externalBrowser } from '@shared/platform';
 import { Toast } from '@shared/ui';
@@ -34,6 +35,16 @@ export function PlatformBridge() {
   const revalidateSession = useRevalidateSession();
   const [exitToastOpen, setExitToastOpen] = useState(false);
   const lastExitPressRef = useRef(0);
+  const { user } = useSession();
+
+  // 기기 푸시: 가입을 마쳐 앱 본 화면을 쓸 수 있을 때만 권한을 묻고 기기를 등록하고, 누른 알림의 화면으로 옮긴다.
+  const stage = user?.stage;
+  const goTo = useCallback((to: string) => void navigate(to), [navigate]);
+  usePushNotifications({
+    active: stage === 'certified' || stage === 'pending' || stage === 'uncertified',
+    pathname: location.pathname,
+    navigate: goTo,
+  });
 
   // 구독은 한 번만 하고, 처리할 때는 가장 최근 값을 읽는다.
   const latest = useRef({ location, navigate, queryClient, revalidateSession });

@@ -13,7 +13,7 @@ export type { StatusBarOptions } from './statusBar';
 export { externalBrowser } from './externalBrowser';
 export { photoPicker } from './photoPicker';
 export { push } from './push';
-export type { PushPayload } from './push';
+export type { PushPayload, PushPermission } from './push';
 export { deepLink } from './deepLink';
 export { appleSignIn } from './appleSignIn';
 export type { AppleCredential, AppleSignInResult } from './appleSignIn';
