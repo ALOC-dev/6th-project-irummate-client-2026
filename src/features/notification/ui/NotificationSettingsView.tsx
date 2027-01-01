@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
 
 import { paths } from '@app/router/paths';
 import { useGoBack } from '@shared/lib';
@@ -116,19 +117,28 @@ export function NotificationSettingsView({
           {deviceOptIn ? (
             <PreferenceRow
               label="이 기기에서 푸시 알림 받기"
-              description="끄면 이 기기의 알림 등록을 지워요. 앱 안 알림함은 그대로 볼 수 있어요"
+              description="끄면 이 기기로 새 푸시 알림을 보내지 않아요. 앱 내 알림함은 그대로 이용할 수 있어요. 휴대전화 설정에서 알림 표시만 꺼도 기기 등록은 남을 수 있어요."
               checked={deviceOptIn.checked}
-              disabled={deviceOptIn.isChanging || !deviceNotificationsEnabled}
+              // 기기 알림이 꺼져 있으면 새로 신청할 수는 없고, 이미 한 신청은 해제할 수 있다.
+              disabled={deviceOptIn.isChanging || (!deviceNotificationsEnabled && !deviceOptIn.checked)}
               onChange={(checked) => void deviceOptIn.onChange(checked).then((message) => message && setToast(message))}
             />
           ) : null}
           <PreferenceRow
             label="푸시 알림 일시 중단"
-            description="모든 알림 수신을 잠시 멈춰요"
+            description="모든 기기에서 알림 발송을 잠시 멈춰요. 기기 등록과 토큰 갱신은 유지돼요."
             checked={preferences.paused}
             disabled={loading}
             onChange={change('paused')}
           />
+          {deviceOptIn ? (
+            <Link
+              to={`${paths.policy('privacy')}#device-push`}
+              className="mx-5 my-2 inline-block rounded-control text-body-sm font-semibold text-fg-link underline focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
+            >
+              기기 알림 국외 이전 및 해제 방법 보기
+            </Link>
+          ) : null}
         </Section>
 
         <Section title="활동 알림">

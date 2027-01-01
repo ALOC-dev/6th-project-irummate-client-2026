@@ -43,7 +43,8 @@ const HEADING = /^(#{1,4})\s+(.*)$/;
 const RULE = /^-{3,}$/;
 const LIST_ITEM = /^(\s*)(-|\d+\.)\s+(.*)$/;
 const TABLE_DIVIDER = /^\|?\s*:?-{3,}/;
-const SAFE_LINK = /^(https:\/\/|mailto:)/;
+// #으로 시작하면 같은 문서의 책갈피다.
+const SAFE_LINK = /^(https:\/\/|mailto:|#[\w-]+$)/;
 
 export function parsePolicyMarkdown(source: string): Block[] {
   const lines = source.replace(/\r\n/g, '\n').split('\n');
