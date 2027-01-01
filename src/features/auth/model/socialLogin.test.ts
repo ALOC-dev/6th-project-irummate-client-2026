@@ -26,8 +26,9 @@ describe('readSocialLoginResult', () => {
 
 describe('isSignupTokenRejected', () => {
   it.each<[string, AppError, boolean]>([
-    ['401', new AppError({ kind: 'auth', status: 401 }), true],
-    ['만료 코드', new AppError({ kind: 'forbidden', status: 403, code: 'SIGNUP_TOKEN_EXPIRED' }), true],
+    ['서버의 가입 토큰 거절(400 INVALID_SIGNUP_TOKEN)', new AppError({ kind: 'validation', status: 400, code: 'INVALID_SIGNUP_TOKEN' }), true],
+    ['코드 없는 401', new AppError({ kind: 'auth', status: 401 }), false],
+    ['입력 오류(400 INVALID_INPUT)', new AppError({ kind: 'validation', status: 400, code: 'INVALID_INPUT' }), false],
     ['버전 충돌', new AppError({ kind: 'server', status: 409, code: 'CONSENT_VERSION_CONFLICT' }), false],
   ])('%s', (_name, error, expected) => {
     expect(isSignupTokenRejected(error)).toBe(expected);

@@ -77,7 +77,7 @@ interface AuthHandlerOptions {
 }
 
 // 인증 API 흉내: 재발급·상태 조회·카카오 코드 교환·Apple 로그인·가입·만 14세 확인·로그아웃·탈퇴 (2학기 서버 경로·응답 모양)
-// 가입(POST /api/auth/signup)과 만 14세 확인(PUT /api/users/me/age-confirmation)은 서버에 아직 없어, 이슈 #160의 요청·응답 모양을 먼저 정한 것이다.
+// 가입(POST /api/auth/signup·/cancel)과 만 14세 확인(PUT /api/users/me/age-confirmation)은 서버 #77(feature/integration)의 응답에 맞춘다.
 export function createAuthHandlers({ refresh = 'ok' }: AuthHandlerOptions = {}) {
   return [
     http.post('*/api/auth/refresh', () => {
@@ -115,13 +115,19 @@ export function createAuthHandlers({ refresh = 'ok' }: AuthHandlerOptions = {}) 
     http.post('*/api/auth/signup', async ({ request }) => {
       const body = (await request.json()) as SignupBody | null;
       if (!issuedSignupToken || body?.signupToken !== issuedSignupToken) {
-        return fail(401, 'SIGNUP_TOKEN_EXPIRED', '가입 시간이 지났습니다. 다시 로그인해 주세요.');
+        return fail(400, 'INVALID_SIGNUP_TOKEN', '가입 요청이 만료되었거나 유효하지 않습니다. 소셜 인증을 다시 진행해 주세요.');
       }
       const consentError = signupConsentError(body);
       if (consentError) return consentError;
       issuedSignupToken = null;
       setSessionScenario({ session: 'onboarding', stage: 'intro' });
       return ok({ accessToken: mswAccessToken });
+    }),
+    // 가입 취소: 서버처럼 토큰과 상관없이 204다. 받은 토큰이 마지막 토큰이면 더 받지 않는다.
+    http.post('*/api/auth/signup/cancel', async ({ request }) => {
+      const body = (await request.json()) as { signupToken?: unknown } | null;
+      if (body?.signupToken === issuedSignupToken) issuedSignupToken = null;
+      return new HttpResponse(null, { status: 204 });
     }),
     // 기존 회원의 만 14세 확인. 확인하면 서버 단계가 원래 단계로 돌아간다.
     http.put('*/api/users/me/age-confirmation', async ({ request }) => {

@@ -45,10 +45,11 @@ export interface SignupRequest extends SignupConsents {
   signupToken: string;
 }
 
-// 임시 가입 토큰이 만료됐거나 서버가 알아보지 못함. 다시 로그인해 새 토큰을 받아야 한다.
-export const SIGNUP_TOKEN_ERROR_CODES = ['SIGNUP_TOKEN_EXPIRED', 'SIGNUP_TOKEN_INVALID'] as const;
+// 임시 가입 토큰이 만료됐거나, 다른 곳에서 다시 로그인해 새 토큰이 나와 무효가 됨. 서버는 둘 다 400 INVALID_SIGNUP_TOKEN으로 답한다.
+// 다시 로그인해 새 토큰을 받아야 한다.
+export const SIGNUP_TOKEN_ERROR_CODES = ['INVALID_SIGNUP_TOKEN'] as const;
 
 export function isSignupTokenRejected(error: unknown): boolean {
   if (!isAppError(error)) return false;
-  return error.status === 401 || SIGNUP_TOKEN_ERROR_CODES.some((code) => code === error.code);
+  return SIGNUP_TOKEN_ERROR_CODES.some((code) => code === error.code);
 }

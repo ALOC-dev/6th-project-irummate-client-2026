@@ -52,7 +52,7 @@ describe('신규 회원 가입 화면', () => {
 
   it('임시 가입 토큰이 만료됐으면 안내와 함께 로그인 화면으로 간다', async () => {
     const { user, router } = await openSignup();
-    server.use(http.post('*/api/auth/signup', () => fail(401, 'SIGNUP_TOKEN_EXPIRED', '가입 시간이 지났습니다.')));
+    server.use(http.post('*/api/auth/signup', () => fail(400, 'INVALID_SIGNUP_TOKEN', '가입 요청이 만료되었거나 유효하지 않습니다. 소셜 인증을 다시 진행해 주세요.')));
 
     await user.click(screen.getByRole('checkbox', { name: '약관 전체 동의' }));
     await user.click(signupButton());
@@ -72,11 +72,17 @@ describe('신규 회원 가입 화면', () => {
     expect(router.state.location.pathname).toBe(paths.signup);
   });
 
-  it('뒤로 가면 가입을 그만두고 로그인 화면으로 간다. 다시 가입 화면을 열면 로그인 화면으로 돌아간다', async () => {
+  it('뒤로 가면 가입을 그만두고(서버에 취소 알림) 로그인 화면으로 간다. 다시 가입 화면을 열면 로그인 화면으로 돌아간다', async () => {
     const { user, router } = await openSignup();
+    const cancelled: unknown[] = [];
+    server.events.on('request:start', async ({ request }) => {
+      if (new URL(request.url).pathname === '/api/auth/signup/cancel') cancelled.push(await request.clone().json());
+    });
 
     await user.click(screen.getByRole('button', { name: '로그인으로 돌아가기' }));
     await screen.findByRole('heading', { name: screenHeading('ON-01') }, slow);
+    // 서버에 취소를 한 번만 알린다(로그인 화면이 열릴 때 또 부르지만 토큰이 이미 없다).
+    await waitFor(() => expect(cancelled).toEqual([{ signupToken: 'msw-signup-token' }]));
 
     await router.navigate(paths.signup);
     await waitFor(() => expect(router.state.location.pathname).toBe(paths.login));

@@ -15,10 +15,11 @@ export interface OnboardingProgress {
 export function getOnboardingStage(user: AuthStatusUser | null, progress: OnboardingProgress): OnboardingStage {
   // 1. 사용자 없음, 역할을 알 수 없음, 정상 계정이 아님(정지 등) → 로그인
   if (!user || user.role === null || user.status !== 'ACTIVE') return 'login';
-  // 1-1. 만 14세 확인 기록이 없는 기존 회원(동의안 v2.0 이전 가입) → 확인 화면. 한 번 확인하면 서버가 다음 단계를 준다.
-  if (user.serverStage === 'AGE_CONFIRMATION') return 'age';
-  // 2. 관리자
+  // 2. 관리자. 만 14세 확인보다 먼저 본다. 서버는 관리자에게도 AGE_CONFIRMATION 단계를 주지만 확인 전 차단은 일반 회원에게만 하고,
+  //    관리자 웹에는 확인 화면이 없어 먼저 보면 관리자가 들어가지 못한다.
   if (user.role === 'ADMIN') return 'admin';
+  // 2-1. 만 14세 확인 기록이 없는 기존 회원(동의안 v2.0 이전 가입) → 확인 화면. 한 번 확인하면 서버가 다음 단계를 준다.
+  if (user.serverStage === 'AGE_CONFIRMATION') return 'age';
   // 닉네임은 가입의 마지막 단계라, 서버에 닉네임이 있으면 가입 화면을 모두 지난 사용자다.
   const nicknameSet = user.nickname !== null;
   // 서버가 가입 단계를 주면 동의 단계는 그 값을 먼저 본다. 기본 정보·인증 승인만으로 약관 재동의를 건너뛰지 않는다.

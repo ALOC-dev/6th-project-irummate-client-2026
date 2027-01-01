@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 
 import { toAppError } from '@shared/api';
 
-import { signup as signupRequest } from '../api/authApi';
+import { cancelSignup, signup as signupRequest } from '../api/authApi';
 import { signupTokenStorage } from '../model/signupToken';
 import { isSignupTokenRejected, type SignupConsents } from '../model/socialLogin';
 import type { SessionUser } from '../model/types';
@@ -16,7 +16,7 @@ export interface Signup {
   hasPendingSignup(): boolean;
   // 가입 요청 → 로그인 완료(접근 토큰 저장·사용자 확인). 그 밖의 실패는 앱 오류(AppError)를 던진다.
   signup(consents: SignupConsents): Promise<SignupResult>;
-  // 가입을 그만둔다(임시 토큰을 지움). 로그인 화면으로 돌아갈 때 부른다.
+  // 가입을 그만둔다(임시 토큰을 지우고 서버에 취소를 알림). 로그인 화면으로 돌아갈 때 부른다.
   cancel(): void;
   isSubmitting: boolean;
 }
@@ -56,7 +56,12 @@ export function useSignup(): Signup {
   }, [completeLogin]);
 
   const hasPendingSignup = useCallback(() => signupTokenStorage.get() !== null, []);
-  const cancel = useCallback(() => signupTokenStorage.clear(), []);
+  const cancel = useCallback(() => {
+    const signupToken = signupTokenStorage.get();
+    signupTokenStorage.clear();
+    // 서버가 임시 가입 기록을 바로 지우게 알린다. 실패해도 10분 뒤 서버가 정리하므로 기다리지 않고 무시한다.
+    if (signupToken) cancelSignup(signupToken).catch(() => {});
+  }, []);
 
   return { hasPendingSignup, signup, cancel, isSubmitting };
 }

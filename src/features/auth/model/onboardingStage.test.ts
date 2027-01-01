@@ -35,13 +35,14 @@ describe('getOnboardingStage', () => {
     ['정지 계정 → login', { ...signedUp, status: 'BANNED', certificationStatus: 'APPROVED' }, introDone, 'login'],
     ['탈퇴 계정 → login', { status: 'WITHDRAWN' }, introDone, 'login'],
     ['계정 상태를 알 수 없음 → login', { status: null }, introDone, 'login'],
-    // 1-1. 만 14세 확인 전(서버 가입 단계) → 다시 로그인
-    ['서버 단계가 만 14세 확인 → age', { serverStage: 'AGE_CONFIRMATION' }, introDone, 'age'],
-    ['가입을 마쳤어도 만 14세 확인 전이면 age', { ...signedUp, certificationStatus: 'APPROVED', serverStage: 'AGE_CONFIRMATION' }, introDone, 'age'],
-    // 2. 관리자
+    // 2. 관리자(만 14세 확인보다 먼저)
     ['관리자 → admin', { role: 'ADMIN' }, fresh, 'admin'],
+    ['만 14세 확인 기록이 없는 관리자도 admin', { role: 'ADMIN', serverStage: 'AGE_CONFIRMATION' }, fresh, 'admin'],
     ['관리자는 인증 승인이어도 admin', { role: 'ADMIN', certificationStatus: 'APPROVED' }, fresh, 'admin'],
     ['정지된 관리자 → login', { role: 'ADMIN', status: 'BANNED' }, fresh, 'login'],
+    // 2-1. 만 14세 확인 전(서버 가입 단계) → 확인 화면
+    ['서버 단계가 만 14세 확인 → age', { serverStage: 'AGE_CONFIRMATION' }, introDone, 'age'],
+    ['가입을 마쳤어도 만 14세 확인 전이면 age', { ...signedUp, certificationStatus: 'APPROVED', serverStage: 'AGE_CONFIRMATION' }, introDone, 'age'],
     // 3. 인증 승인 + 닉네임 있음
     ['인증 승인 → certified', { ...signedUp, certificationStatus: 'APPROVED' }, introDone, 'certified'],
     ['인증 승인은 다른 기기(소개 표시 없음)여도 certified', { ...signedUp, certificationStatus: 'APPROVED' }, fresh, 'certified'],

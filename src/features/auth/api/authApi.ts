@@ -50,10 +50,16 @@ export async function appleLogin(request: AppleLoginRequest): Promise<SocialLogi
 }
 
 // POST /api/auth/signup. 임시 가입 토큰과 만 14세 확인·필수 약관 동의를 보내 가입한다. 성공하면 계정이 생기고 접근 토큰을 준다.
-// 로그인과 같이 공개 클라이언트로 보내 재발급 쿠키를 받는다. 토큰이 만료됐으면 401(SIGNUP_TOKEN_EXPIRED)이다.
+// 로그인과 같이 공개 클라이언트로 보내 재발급 쿠키를 받는다. 토큰이 만료됐거나 무효면 400(INVALID_SIGNUP_TOKEN)이다.
 export async function signup(request: SignupRequest): Promise<string> {
   const response = await publicClient.post<ApiEnvelope<unknown>>('/api/auth/signup', request);
   return readAccessToken(unwrap(response.data));
+}
+
+// POST /api/auth/signup/cancel. 가입을 그만둘 때 임시 가입 기록을 바로 지운다(Apple은 연결 해제를 앞당김). 성공은 204.
+// 보내지 않아도 서버가 10분 뒤 정리하므로 실패는 부른 쪽이 무시한다.
+export async function cancelSignup(signupToken: string): Promise<void> {
+  await publicClient.post('/api/auth/signup/cancel', { signupToken });
 }
 
 // PUT /api/users/me/age-confirmation. 만 14세 확인 기록이 없는 기존 회원(서버 단계 AGE_CONFIRMATION)이 한 번 보낸다.
