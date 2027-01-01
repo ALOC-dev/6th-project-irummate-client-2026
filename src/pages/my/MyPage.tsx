@@ -10,7 +10,6 @@ import { ProfileAvatarSheet, StudentIdCard, useMyProfile } from '@features/profi
 import { ReportGuideCard, ReportGuideSheet } from '@features/report';
 import { roommateQueryKeys, SurveyDeletePanel, surveyDraftStorage } from '@features/roommate';
 import { PrivacySettingsSheet, PUBLIC_POLICIES, PUBLIC_POLICY_KEYS, type FeatureConsentType } from '@features/terms';
-import { env } from '@shared/config/env';
 import { externalBrowser } from '@shared/platform';
 import { GlassCard, ListItem, PageHeader, Toast } from '@shared/ui';
 
@@ -19,9 +18,11 @@ import { useQueryOverlay } from '../useQueryOverlay';
 import { MyMenuIcon } from './MyMenuIcon';
 import { WithdrawConfirmSheet } from './WithdrawConfirmSheet';
 
+// 문의·신고는 이룸매이트 카카오톡 채널 1:1 채팅으로 받는다. 공개 주소이고 운영·테스트가 같아 환경 변수로 두지 않는다.
+const INQUIRY_CHANNEL_CHAT_URL = 'https://pf.kakao.com/_HPpDX/chat';
+
 const MESSAGES = {
-  inquiryUnavailable: '문의 창구를 준비하고 있어요',
-  inquiryFailed: '오픈채팅방을 열지 못했어요',
+  inquiryFailed: '카카오톡 채널을 열지 못했어요',
   withdrawFailed: '탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요',
   avatarSaved: '프로필 사진을 바꿨어요',
 } as const;
@@ -65,12 +66,8 @@ export default function MyPage() {
   }, []);
 
   const openInquiry = async () => {
-    if (!env.inquiryOpenChatUrl) {
-      setToast(MESSAGES.inquiryUnavailable);
-      return;
-    }
     try {
-      await externalBrowser.open(env.inquiryOpenChatUrl);
+      await externalBrowser.open(INQUIRY_CHANNEL_CHAT_URL);
     } catch {
       setToast(MESSAGES.inquiryFailed);
     }
@@ -112,7 +109,7 @@ export default function MyPage() {
             icon={<MyMenuIcon name="inquiry" />}
             iconTone="sky"
             title="문의 및 신고"
-            subtitle="오픈채팅방으로 연결됩니다"
+            subtitle="카카오톡 채널 채팅으로 연결됩니다"
             onClick={() => void openInquiry()}
           />
           <ListItem
