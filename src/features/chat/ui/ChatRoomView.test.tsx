@@ -293,7 +293,9 @@ describe('ChatRoomView', () => {
     const user = userEvent.setup();
     renderRoom('bot');
     await user.type(screen.getByLabelText('메시지'), '안녕{Enter}');
-    expect(await screen.findByText(message)).toBeInTheDocument();
+    const notice = await screen.findByText(message);
+    expect(notice.textContent).toBe(message.replace('. ', '.\n'));
+    expect(notice).toHaveClass('whitespace-pre-line');
     expect(screen.getByText('안녕')).toBeInTheDocument();
   });
 
