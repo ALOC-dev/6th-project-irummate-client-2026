@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { isAppError } from '@shared/api';
 
@@ -35,6 +35,12 @@ export function useMatchChatRoomId(partnerId: string | null) {
   const query = useQuery({ queryKey: chatKeys.rooms(), queryFn: getChatRooms, enabled: Boolean(partnerId) });
   const roomId = useMemo(() => findMatchRoomId(query.data ?? [], partnerId), [query.data, partnerId]);
   return { roomId, isLoading: Boolean(partnerId) && query.isPending };
+}
+
+/** 이룸봇이 기억한 질문 전송 동의 여부를 버린다(MY에서 철회한 뒤). 다음 질문 때 서버에서 다시 읽는다. */
+export function useForgetFaqConsent(): () => void {
+  const queryClient = useQueryClient();
+  return useCallback(() => void queryClient.invalidateQueries({ queryKey: chatKeys.faqConsent() }), [queryClient]);
 }
 
 /** 안 읽은 채팅 메시지 수(홈의 채팅 버튼 점 등). */
@@ -142,7 +148,8 @@ export function useChatbot(userId: string | null) {
     if (readItems().some((saved) => saved.id === questionId)) append(item);
   };
 
-  // 동의 여부는 한 번 읽으면 이 실행 동안 기억한다. 다른 곳에서 철회했으면 질문 API가 403으로 알려 주고, 그때 다시 묻는다.
+  // 동의 여부는 한 번 읽으면 이 실행 동안 기억한다. MY에서 철회하면 useForgetFaqConsent가 버리고,
+  // 다른 기기에서 철회했으면 질문 API가 403으로 알려 주고 그때 다시 묻는다.
   const hasConsent = () => queryClient.fetchQuery({ queryKey: chatKeys.faqConsent(), queryFn: findFaqConsent, staleTime: Infinity });
 
   // 질문을 보내고 답을 붙인다. 동의가 없다는 403이면 내 말풍선을 거두고 질문을 다시 보관한다.

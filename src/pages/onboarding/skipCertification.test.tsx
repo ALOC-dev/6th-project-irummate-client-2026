@@ -97,7 +97,7 @@ describe('기숙사 인증 건너뛰기', () => {
     await user.click(screen.getByRole('button', { name: '인증 요청 보내기' }));
 
     // 동의 전에는 업로드 주소를 부르지 않는다.
-    const consent = await screen.findByRole('dialog', { name: '기숙사 인증 동의' });
+    const consent = await screen.findByRole('dialog', { name: '기숙사 인증 이미지 수집·이용 동의' });
     await user.click(await within(consent).findByRole('checkbox', { name: /기숙사 인증 자료의 수집·이용/ }));
     expect(uploads).toEqual([]);
     await user.click(within(consent).getByRole('button', { name: '동의하고 계속하기' }));

@@ -11,7 +11,7 @@ import {
   useSubmitProof,
   useVerificationStatus,
 } from '@features/verification';
-import { FeatureConsentPanel, useFeatureConsents } from '@features/terms';
+import { FEATURE_CONSENTS, FeatureConsentPanel, useFeatureConsents } from '@features/terms';
 import { BottomSheet, Button, StepFormLayout, Toast } from '@shared/ui';
 
 import { proofExampleSeen } from './proofExampleSeen';
@@ -156,9 +156,10 @@ export default function CertificationPage() {
         <ProofPrivacyNote />
       </StepFormLayout>
       <ProofExampleSheet open={example.value === '1'} onClose={example.close} />
-      <BottomSheet open={consentSheetOpen} title="기숙사 인증 동의" onClose={consentSheet.close}>
+      <BottomSheet open={consentSheetOpen} title={FEATURE_CONSENTS.CERTIFICATION_COLLECTION.doc.title} onClose={consentSheet.close}>
         <FeatureConsentPanel
           types={['CERTIFICATION_COLLECTION']}
+          hideTitle
           onAgreed={continueWithConsent}
         />
       </BottomSheet>

@@ -72,9 +72,23 @@ export function ContactConsentPanel({ consent }: { consent: ContactConsent }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-body-sm font-bold break-keep text-fg-strong">
-        {semesterLabel(context.semester)} · 최종 확정 상대 {context.partnerNickname} · 내 제공 정보 {context.myName} / {context.myPhone}
-      </p>
+      <dl className="m-0 flex flex-col gap-3 rounded-control bg-surface-reading p-4">
+        <div className="flex items-start justify-between gap-4">
+          <dt className="shrink-0 text-body-sm text-fg-muted">학기</dt>
+          <dd className="m-0 text-right text-body-sm font-semibold break-keep text-fg-strong">{semesterLabel(context.semester)}</dd>
+        </div>
+        <div className="flex items-start justify-between gap-4">
+          <dt className="shrink-0 text-body-sm text-fg-muted">최종 확정 상대</dt>
+          <dd className="m-0 min-w-0 text-right text-body-sm font-semibold break-words text-primary-strong">{context.partnerNickname}</dd>
+        </div>
+        <div className="flex items-start justify-between gap-4">
+          <dt className="shrink-0 text-body-sm text-fg-muted">내 제공 정보</dt>
+          <dd className="m-0 min-w-0 text-right text-body-sm font-semibold break-words text-fg-strong">
+            <span className="block">{context.myName}</span>
+            <span className="block">{context.myPhone}</span>
+          </dd>
+        </div>
+      </dl>
       <PolicyDocument doc={CONTACT_CONSENT.doc} />
       <ConsentCheck
         text={CONTACT_CONSENT.agreementText}

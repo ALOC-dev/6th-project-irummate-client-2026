@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { CONTACT_CONSENT, FEATURE_CONSENTS } from '../config/featureConsents';
-import { CONSENT_ITEMS, LOGIN_NOTICE_DOC, PUBLIC_POLICIES } from '../config/terms';
+import { CONSENT_ITEMS, FAQ_TRANSFER_CONSENT, LOGIN_NOTICE_DOC, PUBLIC_POLICIES } from '../config/terms';
 import { inlineText, parsePolicyMarkdown, type Block, type ListBlock } from '../model/policyMarkdown';
 import { PolicyMarkdown } from './PolicyMarkdown';
 
@@ -26,12 +26,20 @@ function blockTexts(block: Block): string[] {
 }
 
 describe('PolicyMarkdown', () => {
-  it.each([...Object.values(PUBLIC_POLICIES), ...CONSENT_ITEMS.map((item) => item.doc), LOGIN_NOTICE_DOC, ...Object.values(FEATURE_CONSENTS).map((item) => item.doc), CONTACT_CONSENT.doc])(
+  it.each([...Object.values(PUBLIC_POLICIES), ...CONSENT_ITEMS.map((item) => item.doc), LOGIN_NOTICE_DOC, ...Object.values(FEATURE_CONSENTS).map((item) => item.doc), CONTACT_CONSENT.doc, FAQ_TRANSFER_CONSENT.doc])(
     '원문 글자를 빠뜨리지 않는다: $title',
     ({ body }) => {
       const { container } = render(<PolicyMarkdown source={body} />);
       const shown = squash(container.textContent);
       for (const text of parsePolicyMarkdown(body).flatMap(blockTexts)) expect(shown).toContain(squash(text));
+    },
+  );
+
+  it.each([...Object.values(FEATURE_CONSENTS).map((item) => item.doc), CONTACT_CONSENT.doc])(
+    '제목·동의 문장·채울 값은 화면이 따로 그려 본문에 남기지 않는다: $title',
+    ({ title, body }) => {
+      expect(body).not.toMatch(/☐|\{\{/);
+      expect(body).not.toContain(title);
     },
   );
 

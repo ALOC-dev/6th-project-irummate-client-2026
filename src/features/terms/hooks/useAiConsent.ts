@@ -33,11 +33,12 @@ export function useUsageAnalyticsConsent(): OptionalConsent {
   });
 }
 
-// MY 개인정보 동의 관리의 AI FAQ 국외이전. 철회하면 이룸봇은 다음 질문 때 서버의 403을 받고 다시 동의를 묻는다.
-export function useFaqTransferConsent(): OptionalConsent {
+// MY 개인정보 동의 관리의 AI FAQ 국외이전. 이룸봇이 기억한 동의 여부는 chat에 있어, 페이지가 onSettled로 버리게 한다.
+export function useFaqTransferConsent(onSettled?: () => void): OptionalConsent {
   return useOptionalConsent({
     queryKey: termsQueryKeys.faqTransferConsent(),
     find: findMyFaqTransferConsent,
     change: changeFaqTransferConsent,
+    onSettled,
   });
 }

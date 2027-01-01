@@ -8,6 +8,7 @@
 // - ageConfirmation: 만 14세 이상 확인. 서버 동의 종류가 아니라 가입 요청의 ageConfirmed로 보낸다(ADR 0024). CONSENT_ITEMS에 넣지 않는다.
 
 import ageConfirmationV1 from '../content/age-confirmation-v1.0.md?raw';
+import faqOpenaiTransferV1 from '../content/faq-openai-transfer-v1.0.md?raw';
 import privacyPolicyV2 from '../content/privacy-policy-v2.0.md?raw';
 import profileCollectionV2 from '../content/profile-collection-v2.0.md?raw';
 import socialLoginNotice from '../content/social-login-notice.md?raw';
@@ -115,22 +116,13 @@ export const CONSENT_ITEMS: readonly ConsentItem[] = [
 // 기존 회원의 약관 재동의 화면(/onboarding/terms)이 이 항목을 받는다.
 export const SIGNUP_CONSENT_ITEMS: readonly ConsentItem[] = CONSENT_ITEMS.filter((item) => item.required);
 
-// 처리방침 원문에서 한 절의 본문(제목 줄 다음부터 다음 절 제목 전까지)을 꺼낸다. 원문이 바뀌어 절을 못 찾으면 바로 알 수 있게 멈춘다.
-function policySection(markdown: string, heading: string, nextHeading: string): string {
-  const start = markdown.indexOf(heading);
-  const end = markdown.indexOf(nextHeading, start);
-  if (start < 0 || end < 0) throw new Error(`처리방침에서 "${heading}" 절을 찾지 못했습니다.`);
-  return markdown.slice(markdown.indexOf('\n', start) + 1, end).trim();
-}
-
-// AI FAQ 국외이전(서버 FAQ_OPENAI_TRANSFER). 처리방침 원문이 철회 경로를 "마이페이지 → 개인정보 동의 관리 → AI FAQ 국외이전"으로 적으므로 이름을 그대로 쓴다.
-// 본문은 처리방침 제4항 2. ①의 원문이다. 버전은 서버 현재 안내문 버전이고 chat의 FAQ_CONSENT_DOCUMENT_VERSION과 같다.
+// AI FAQ 국외이전(서버 FAQ_OPENAI_TRANSFER, 동의안 I). 이룸봇 첫 질문 전에 받고 MY에서 철회한다.
+// MY에 보일 이름(label)은 원문의 철회 경로("MY → 개인정보 동의 관리 → AI FAQ 국외이전")와 같다.
+// 본문은 원문 그대로이고 제목줄과 ☐ 동의 문장만 뺐다. 버전은 서버 현재 버전이고 chat의 FAQ_CONSENT_DOCUMENT_VERSION과 같다.
 export const FAQ_TRANSFER_CONSENT = {
   label: 'AI FAQ 국외이전',
-  doc: {
-    title: 'AI FAQ 국외이전',
-    body: policySection(privacyPolicyV2, '#### ① AI FAQ 챗봇 국외 이전', '#### ②'),
-  } satisfies PolicyDoc,
+  doc: { title: 'AI FAQ 질문 개인정보 국외이전 동의', body: faqOpenaiTransferV1 } satisfies PolicyDoc,
+  agreementText: 'AI FAQ 이용을 위해 질문에 포함된 개인정보를 OpenAI에 국외이전하는 데 동의합니다.',
   documentVersion: '1.0',
 } as const;
 

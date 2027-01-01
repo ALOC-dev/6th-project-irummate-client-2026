@@ -12,10 +12,12 @@ export interface FeatureConsentPanelProps {
   types: readonly FeatureConsentType[];
   // 모두 동의한 뒤 한 번 부른다. 동의 상태를 다시 읽기 전이라, 동의 전에 받은 화면 데이터를 여기서 비울 수 있다.
   onAgreed(): unknown;
+  // 시트 제목이 이미 동의서 제목이면 여기서는 뺀다(제목이 두 번 나오지 않게).
+  hideTitle?: boolean;
 }
 
 // 기능을 쓰기 전에 받는 동의: 동의서 본문, 동의 문장 체크, 버튼. 화면과 시트가 함께 쓴다.
-export function FeatureConsentPanel({ types, onAgreed }: FeatureConsentPanelProps) {
+export function FeatureConsentPanel({ types, onAgreed, hideTitle = false }: FeatureConsentPanelProps) {
   const { states, isLoadError, isChanging, errorMessage, change, retry } = useFeatureConsents();
   const [checkedType, setCheckedType] = useState<FeatureConsentType | null>(null);
 
@@ -45,8 +47,8 @@ export function FeatureConsentPanel({ types, onAgreed }: FeatureConsentPanelProp
   const checked = checkedType === type;
 
   return (
-    <section aria-label={item.doc.title} className="flex flex-col gap-4">
-      <h3 className="text-title-3 font-bold tracking-irum-tight break-keep text-fg-strong">{item.doc.title}</h3>
+    <section aria-label={hideTitle ? undefined : item.doc.title} className="flex flex-col gap-4">
+      {hideTitle ? null : <h3 className="text-title-3 font-bold tracking-irum-tight break-keep text-fg-strong">{item.doc.title}</h3>}
       <PolicyDocument doc={item.doc} />
       <ConsentCheck
         text={item.agreementText}

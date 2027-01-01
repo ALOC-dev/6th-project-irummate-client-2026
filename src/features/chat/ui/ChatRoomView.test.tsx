@@ -29,9 +29,26 @@ function mockFaqConsentRecord(agreed: boolean) {
   })));
 }
 
+// 동의서와 체크는 페이지가 terms의 것을 넘긴다. 여기서는 같은 모양의 체크만 둔다.
+const CONSENT = { name: '국외이전 동의' };
+const botConsent = {
+  title: CONSENT.name,
+  render: (checked: boolean, onToggle: () => void) => (
+    <label>
+      <input type="checkbox" checked={checked} onChange={onToggle} />
+      동의합니다
+    </label>
+  ),
+};
+
+async function checkAndSend(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('checkbox', { name: '동의합니다' }));
+  await user.click(screen.getByRole('button', { name: '동의하고 보내기' }));
+}
+
 function renderRoom(roomId: string) {
   return renderWithQuery([
-    { path: routePatterns.chatRoom, element: <ChatRoomView today={new Date(2026, 10, 18)} myUserId={mswUserId} /> },
+    { path: routePatterns.chatRoom, element: <ChatRoomView today={new Date(2026, 10, 18)} myUserId={mswUserId} botConsent={botConsent} /> },
     { path: paths.chats, element: <h1>채팅 목록</h1> },
   ], paths.chatRoom(roomId));
 }
@@ -97,12 +114,12 @@ describe('ChatRoomView', () => {
     renderRoom('bot');
     await user.type(screen.getByLabelText('메시지'), '신청 마감 언제예요?{Enter}');
 
-    const dialog = await screen.findByRole('dialog', { name: '질문을 전송할까요?' });
-    expect(dialog).toHaveTextContent('입력한 질문을 OpenAI로 보냅니다');
+    await screen.findByRole('dialog', CONSENT);
+    expect(screen.getByRole('button', { name: '동의하고 보내기' })).toBeDisabled();
     expect(asked).toHaveLength(0);
     expect(screen.queryByText('신청 마감 언제예요?')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: '동의하고 보내기' }));
+    await checkAndSend(user);
     expect(await screen.findByText(/10월 6일 23:59까지예요. 매칭이/)).toBeInTheDocument();
     expect(screen.getByText('신청 마감 언제예요?')).toBeInTheDocument();
     expect(screen.getByLabelText('메시지')).toHaveValue('');
@@ -122,7 +139,7 @@ describe('ChatRoomView', () => {
     const user = userEvent.setup();
     renderRoom('bot');
     await user.type(screen.getByLabelText('메시지'), '신청 마감 언제예요?{Enter}');
-    await screen.findByRole('dialog', { name: '질문을 전송할까요?' });
+    await screen.findByRole('dialog', CONSENT);
 
     await user.click(screen.getByRole('button', { name: '취소' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -136,11 +153,12 @@ describe('ChatRoomView', () => {
     const user = userEvent.setup();
     renderRoom('bot');
     await user.type(screen.getByLabelText('메시지'), '안녕{Enter}');
-    await screen.findByRole('dialog', { name: '질문을 전송할까요?' });
+    await screen.findByRole('dialog', CONSENT);
 
-    await user.click(screen.getByRole('button', { name: '동의하고 보내기' }));
+    await checkAndSend(user);
     expect(await screen.findByRole('alert')).toHaveTextContent('안내 문구가 바뀌었어요. 앱을 업데이트한 뒤 다시 시도해 주세요');
-    expect(screen.getByRole('dialog', { name: '질문을 전송할까요?' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', CONSENT)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
   });
 
   it.each([
@@ -156,7 +174,7 @@ describe('ChatRoomView', () => {
     renderRoom('bot');
     await user.type(await screen.findByLabelText('메시지'), '통금이 언제야?');
     await user.click(screen.getByRole('button', { name: '메시지 보내기' }));
-    await user.click(await screen.findByRole('button', { name: '동의하고 보내기' }));
+    await checkAndSend(user);
 
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(asked).toBe(0);
@@ -169,7 +187,7 @@ describe('ChatRoomView', () => {
     renderRoom('bot');
     await user.type(screen.getByLabelText('메시지'), '안녕{Enter}');
 
-    expect(await screen.findByRole('dialog', { name: '질문을 전송할까요?' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', CONSENT)).toBeInTheDocument();
     expect(screen.queryByText('안녕')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '취소' }));
     expect(screen.getByLabelText('메시지')).toHaveValue('안녕');
