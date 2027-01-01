@@ -1,12 +1,14 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
-import { useLogout, useWithdraw } from '@features/auth';
+import { useLogout, useRevalidateSession, useSession, useWithdraw } from '@features/auth';
 import { forgetRegisteredDevice, unregisterCurrentDevice } from '@features/notification';
 import { ProfileAvatarSheet, StudentIdCard, useMyProfile } from '@features/profile';
 import { ReportGuideCard, ReportGuideSheet } from '@features/report';
-import { PrivacySettingsSheet, PUBLIC_POLICIES, PUBLIC_POLICY_KEYS } from '@features/terms';
+import { roommateQueryKeys, surveyDraftStorage } from '@features/roommate';
+import { PrivacySettingsSheet, PUBLIC_POLICIES, PUBLIC_POLICY_KEYS, type FeatureConsentType } from '@features/terms';
 import { env } from '@shared/config/env';
 import { externalBrowser } from '@shared/platform';
 import { GlassCard, ListItem, PageHeader, Toast } from '@shared/ui';
@@ -35,6 +37,16 @@ function MenuCard({ children }: { children: ReactNode }) {
 // ?edit=avatar(프로필 사진)로 연다.
 // 로그아웃·탈퇴 뒤 화면 이동은 가드가 한다(비로그인 → 로그인 화면).
 export default function MyPage() {
+  const revalidateSession = useRevalidateSession();
+  const queryClient = useQueryClient();
+  const { user } = useSession();
+  // 동의를 철회하면 서버만이 아니라 이 기기에 남은 것도 지운다: 쓰다 만 설문, 다른 화면이 받아 둔 추천 카드·설문.
+  const forgetWithdrawn = (type: FeatureConsentType) => {
+    if (type === 'SURVEY_COLLECTION') surveyDraftStorage.clear(user?.id ?? '');
+    if (type === 'SURVEY_INTRO_COLLECTION') surveyDraftStorage.clearIntroduce(user?.id ?? '');
+    queryClient.removeQueries({ queryKey: roommateQueryKeys.all, type: 'inactive' });
+    return revalidateSession();
+  };
   const navigate = useNavigate();
   const profile = useMyProfile();
   const { logout, isPending: isLoggingOut } = useLogout();
@@ -139,7 +151,7 @@ export default function MyPage() {
         onClose={edit.close}
         onSaved={() => setToast(MESSAGES.avatarSaved)}
       />
-      <PrivacySettingsSheet open={settings.value === 'privacy'} onClose={settings.close} />
+      <PrivacySettingsSheet open={settings.value === 'privacy'} onClose={settings.close} onFeatureWithdrawn={forgetWithdrawn} />
       <WithdrawConfirmSheet
         open={confirm.value === 'withdraw'}
         isPending={isWithdrawing}

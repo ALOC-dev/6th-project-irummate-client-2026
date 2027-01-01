@@ -1,14 +1,19 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
 import { useSession } from '@features/auth';
 import { useUnreadNotificationCount } from '@features/notification';
-import { MatchTabView, RoommateIcon, type LikeFilter } from '@features/roommate';
+import { MatchTabView, RoommateIcon, roommateQueryKeys, type LikeFilter } from '@features/roommate';
+import { FeatureConsentPanel, useFeatureConsents, type FeatureConsentType } from '@features/terms';
 import { IconButton, PageHeader, Toast } from '@shared/ui';
 
 import { oneTimeToast } from '../oneTimeToast';
 import { CertificationGate } from '../CertificationGate';
+
+// 서버가 추천에 요구하는 동의(PrivacyConsentService.Eligibility.canRecommend)
+const MATCH_CONSENTS: readonly FeatureConsentType[] = ['CERTIFICATION_COLLECTION', 'SURVEY_COLLECTION', 'MATCH_PROFILE_PROVISION'];
 
 const FILTERS: readonly LikeFilter[] = ['all', 'likedMe', 'likedByMe'];
 
@@ -21,6 +26,10 @@ export default function MatchPage() {
   const navigate = useNavigate();
   const { user } = useSession();
   const unread = useUnreadNotificationCount();
+  const queryClient = useQueryClient();
+  const { states } = useFeatureConsents();
+  // 상태를 읽지 못했으면(null) 동의가 빠졌는지 모른다. 서버가 동의 없음으로 막았을 때만 동의 화면이 다시 읽기를 안내한다.
+  const needsConsent = states !== null && MATCH_CONSENTS.some((type) => !states[type].agreed);
   const [params, setParams] = useSearchParams();
   const filter = readFilter(params.get('filter'));
   // 설문을 마치고 돌아오면 설문 화면이 넘긴 안내를 한 번 띄운다. 주소 기록에 실어 보낸 것(state)과,
@@ -73,6 +82,15 @@ export default function MatchPage() {
             filter={filter}
             onFilterChange={changeFilter}
             onOpenMate={(mateId) => navigate(paths.mateProfile(mateId))}
+            consentPanel={
+              states === null || needsConsent ? (
+                <FeatureConsentPanel
+                  types={MATCH_CONSENTS}
+                  onAgreed={() => queryClient.resetQueries({ queryKey: roommateQueryKeys.recommendations() })}
+                />
+              ) : null
+            }
+            needsConsent={needsConsent}
             onOpenSurvey={() => navigate(paths.survey, { state: { from: 'match' } })}
           />
         </div>

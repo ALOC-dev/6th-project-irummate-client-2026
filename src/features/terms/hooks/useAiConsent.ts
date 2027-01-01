@@ -13,6 +13,8 @@ export const termsQueryKeys = {
   aiConsent: () => [...termsQueryKeys.all, 'aiConsent'] as const,
   usageAnalyticsConsent: () => [...termsQueryKeys.all, 'usageAnalyticsConsent'] as const,
   faqTransferConsent: () => [...termsQueryKeys.all, 'faqTransferConsent'] as const,
+  featureConsents: () => [...termsQueryKeys.all, 'featureConsents'] as const,
+  contactContexts: () => [...termsQueryKeys.all, 'contactContexts'] as const,
 };
 
 export type AiConsent = OptionalConsent;

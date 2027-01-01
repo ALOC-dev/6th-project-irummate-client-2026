@@ -3,6 +3,7 @@ import { http, HttpResponse, type HttpHandler } from 'msw';
 import { mswAccessToken } from '../fixtures/session';
 import { getSessionScenario, setSessionScenario } from '../scenarios/session';
 import { fail, ok } from './envelope';
+import { hasMswFeatureConsent } from './featureConsents';
 
 // verification 핸들러.
 // 서버 CertificationController(/api/certifications/...) 흉내. 업로드 주소는 가짜 저장소 주소다.
@@ -38,6 +39,7 @@ export const verificationHandlers: HttpHandler[] = [
     if (typeof fileSize !== 'number' || fileSize < 1 || fileSize > MSW_MAX_FILE_SIZE) {
       return fail(400, 'INVALID_INPUT', '입력값이 유효하지 않습니다.');
     }
+    if (!hasMswFeatureConsent('CERTIFICATION_COLLECTION')) return fail(403, 'CONSENT_REQUIRED', '이 기능의 개인정보 동의가 필요합니다.');
     if (currentStatus() !== 'NONE') return fail(409, 'CERTIFICATION_ALREADY_EXISTS', '이미 인증 요청이 존재합니다.');
     return ok({
       uploadUrl: MSW_UPLOAD_URL,

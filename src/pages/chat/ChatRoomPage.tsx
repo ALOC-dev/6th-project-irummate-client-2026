@@ -7,6 +7,7 @@ import { BlockSheet, useBlockedUserIds, useBlockUser } from '@features/block';
 import { ChatRoomView, hiddenChats, type ChatRoomSummary } from '@features/chat';
 import { ReportDialog, ReportHint, useReportHint } from '@features/report';
 import { FinalConfirmPanel } from '@features/roommate';
+import { ContactConsentPanel, useContactConsent } from '@features/terms';
 
 import { Toast } from '@shared/ui';
 
@@ -21,14 +22,34 @@ import { blockedChatPrompt } from './blockedChatPrompt';
 function renderConfirmBanner(room: ChatRoomSummary, refreshRoom: () => void) {
   if (room.category !== 'match' || !room.partnerId || !room.matchStatus) return null;
   if (room.closed && room.matchStatus !== 'FINAL_CONFIRMED') return null;
+  return <ConfirmBanner room={room} partnerId={room.partnerId} matchStatus={room.matchStatus} refreshRoom={refreshRoom} />;
+}
+
+interface ConfirmBannerProps {
+  room: ChatRoomSummary;
+  partnerId: string;
+  matchStatus: string;
+  refreshRoom(): void;
+}
+
+// 최종 확정 패널(roommate)에 연락처 제공 동의(terms)를 잇는다.
+function ConfirmBanner({ room, partnerId, matchStatus, refreshRoom }: ConfirmBannerProps) {
+  const consent = useContactConsent(partnerId, matchStatus === 'FINAL_CONFIRMED');
+  const { context } = consent;
   return (
     <FinalConfirmPanel
-      partnerId={room.partnerId}
+      partnerId={partnerId}
       partnerName={room.name}
-      matchStatus={room.matchStatus}
+      matchStatus={matchStatus}
       confirmedByMe={room.confirmedByMe}
       canConfirm={room.canConfirm}
       onConfirmed={refreshRoom}
+      contactConsent={{
+        available: context?.available ?? false,
+        grant: context ? `${context.pairRef}/${context.revision}/${context.decisionId ?? ''}` : '',
+        content: <ContactConsentPanel consent={consent} />,
+        refresh: consent.refresh,
+      }}
     />
   );
 }

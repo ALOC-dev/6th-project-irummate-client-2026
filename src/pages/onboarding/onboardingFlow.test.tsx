@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { paths } from '@app/router/paths';
 import { photoPicker } from '@shared/platform';
+import { getMswFeatureConsent } from '@test/msw/handlers/featureConsents';
 import { mswUserDetail } from '@test/msw/handlers/profile';
 import { setSessionScenario, type OnboardingStep } from '@test/msw/scenarios/session';
 import { renderWithProviders } from '@test/renderWithProviders';
@@ -138,6 +139,10 @@ describe('가입 흐름', () => {
     await user.click(screen.getByRole('button', { name: /앨범에서 선택/ }));
     await screen.findByRole('img', { name: '업로드한 합격 화면' });
     await user.click(screen.getByRole('button', { name: '인증 요청 보내기' }));
+    const consent = await screen.findByRole('dialog', { name: '기숙사 인증 동의' });
+    await user.click(await within(consent).findByRole('checkbox'));
+    await user.click(within(consent).getByRole('button', { name: '동의하고 계속하기' }));
+    await waitFor(() => expect(getMswFeatureConsent('CERTIFICATION_COLLECTION').status).toBe('AGREED'));
 
     expect(await screen.findByText('인증 요청을 보냈어요. 끝나면 알려드릴게요', undefined, slow)).toBeInTheDocument();
     await expectScreen('ON-06');

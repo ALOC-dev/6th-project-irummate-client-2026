@@ -2,8 +2,11 @@ import { http, HttpResponse, type HttpHandler } from 'msw';
 
 import { mswAccessToken } from '../fixtures/session';
 import { getSessionScenario, setSessionScenario } from '../scenarios/session';
-import { getMswFaqConsent } from './chat';
+import { getMswFaqConsent, getMswFaqDecisionId } from './chat';
 import { fail, ok } from './envelope';
+import { getMswFeatureConsent, mswSemester, setMswFeatureConsent, type MswFeatureConsent } from './featureConsents';
+import { mswContactContexts } from './roommate';
+import { setMswHasSurvey } from './roommateSurvey';
 
 // terms 핸들러.
 // 서버 동의 API(/api/privacy/consents) 흉내. 응답 모양은 서버 PrivacyConsentController와 같다.
@@ -26,6 +29,8 @@ function faqConsentView(agreed: boolean) {
     documentVersion: agreed ? '1.0' : null,
     currentDocumentVersion: '1.0',
     updatedAt: agreed ? '2026-11-28T00:00:00Z' : null,
+    scopeRef: 'GLOBAL',
+    decisionId: getMswFaqDecisionId(),
   };
 }
 
@@ -41,6 +46,62 @@ function consentView(type: ConsentType, status: ConsentStatus) {
     currentDocumentVersion: version,
     updatedAt: decided ? '2026-11-28T00:00:00Z' : null,
   };
+}
+
+const SEMESTER_CONSENTS = ['CERTIFICATION_COLLECTION', 'SURVEY_COLLECTION', 'SURVEY_INTRO_COLLECTION', 'MATCH_PROFILE_PROVISION'] as const;
+
+function featureConsentView(type: MswFeatureConsent) {
+  const { status, decisionId } = getMswFeatureConsent(type);
+  const decided = status !== 'NOT_DECIDED';
+  return {
+    type,
+    required: false,
+    status,
+    documentVersion: decided ? '1.0' : null,
+    currentDocumentVersion: '1.0',
+    updatedAt: decided ? '2026-11-28T00:00:00Z' : null,
+    scopeRef: mswSemester,
+    decisionId,
+  };
+}
+
+interface FeatureChangeBody {
+  action?: unknown;
+  documentVersion?: unknown;
+  scopeRef?: unknown;
+  expectedDecisionId?: unknown;
+  pairRef?: unknown;
+  revision?: unknown;
+}
+
+// 기능별 동의 바꾸기. 서버 규칙: 학기(scopeRef)·확정 건(pairRef, revision)·마지막 결정 번호가 다르면 409 CONSENT_STATE_CHANGED,
+// 동의서 버전이 다르면 409 CONSENT_VERSION_CONFLICT, 성공 204.
+function featureConsentHandler(type: MswFeatureConsent) {
+  return http.put(`*/api/privacy/consents/${type}`, async ({ request }) => {
+    if (request.headers.get('Authorization') !== `Bearer ${mswAccessToken}`) {
+      return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
+    }
+    const body = (await request.json()) as FeatureChangeBody;
+    const changed = () => fail(409, 'CONSENT_STATE_CHANGED', '동의 상태가 변경됐습니다. 다시 확인해 주세요.');
+    if (type === 'CONTACT_PROVISION') {
+      if (!mswContactContexts().some((item) => item.pairRef === body.pairRef && item.revision === body.revision)) return changed();
+    } else if (body.scopeRef !== mswSemester) {
+      return changed();
+    }
+    if (body.expectedDecisionId !== getMswFeatureConsent(type).decisionId) return changed();
+    if (body.action === 'AGREE') {
+      if (body.documentVersion !== '1.0') return fail(409, 'CONSENT_VERSION_CONFLICT', '현재 동의서를 다시 확인해 주세요.');
+      setMswFeatureConsent(type, 'AGREED');
+    } else if (body.action === 'WITHDRAW') {
+      // 철회의 결과도 흉내 낸다: 인증 동의는 인증이 끝나고, 설문 동의는 설문이 지워진다.
+      setMswFeatureConsent(type, 'WITHDRAWN');
+      if (type === 'CERTIFICATION_COLLECTION') setSessionScenario({ session: 'uncertified' });
+      if (type === 'SURVEY_COLLECTION') setMswHasSurvey(false);
+    } else {
+      return fail(400, 'INVALID_INPUT', '입력값이 유효하지 않습니다.');
+    }
+    return new HttpResponse(null, { status: 204 });
+  });
 }
 
 // 약관 단계만 아직 고르지 않은 상태이고, 그 뒤 단계는 필수 동의·AI 거부로 낸 상태다.
@@ -146,7 +207,9 @@ export const termsHandlers: HttpHandler[] = [
         consentView('AI_CERT_TRAINING', ai),
         consentView('USAGE_ANALYTICS', usageAnalyticsStatus),
         faqConsentView(getMswFaqConsent()),
+        ...SEMESTER_CONSENTS.map(featureConsentView),
       ],
+      contactContexts: new URL(request.url).searchParams.get('include') === 'contact' ? mswContactContexts() : [],
     });
   }),
 
@@ -206,4 +269,5 @@ export const termsHandlers: HttpHandler[] = [
 
   requiredConsentHandler('TERMS_OF_SERVICE'),
   requiredConsentHandler('PROFILE_COLLECTION'),
+  ...[...SEMESTER_CONSENTS, 'CONTACT_PROVISION' as const].map(featureConsentHandler),
 ];

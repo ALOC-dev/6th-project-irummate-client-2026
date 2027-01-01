@@ -78,7 +78,7 @@ describe('isStepComplete', () => {
     ['흡연 고름(비흡연 0)', stepOf('smoking'), { smokingStatus: 0 }, true],
     ['흡연 안 고름', stepOf('smoking'), {}, false],
     ['자기소개 있음', stepOf('introduce'), { introduce: '안녕' }, true],
-    ['자기소개 공백만', stepOf('introduce'), { introduce: '   ' }, false],
+    ['자기소개 비움(선택)', stepOf('introduce'), { introduce: '   ' }, true],
     ['자기소개 500자', stepOf('introduce'), { introduce: 'a'.repeat(500) }, true],
     ['자기소개 501자', stepOf('introduce'), { introduce: 'a'.repeat(501) }, false],
     ['중요 항목 1개', stepOf('important'), { visibleProfileFields: ['BEDTIME'] }, true],

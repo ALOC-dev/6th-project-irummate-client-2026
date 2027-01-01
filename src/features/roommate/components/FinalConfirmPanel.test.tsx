@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerAuthHandlers } from '@shared/api';
 import { mswAccessToken } from '@test/msw/fixtures/session';
 import { fail } from '@test/msw/handlers/envelope';
+import { setMswFeatureConsent } from '@test/msw/handlers/featureConsents';
 import { getMswCardStatus } from '@test/msw/handlers/roommate';
 import { setSessionScenario } from '@test/msw/scenarios/session';
 import { server } from '@test/msw/server';
@@ -25,6 +26,7 @@ function renderPanel(props: Partial<FinalConfirmPanelProps> = {}) {
         confirmedByMe={false}
         canConfirm
         onConfirmed={onConfirmed}
+        contactConsent={{ available: true, grant: 'pair/0/1', content: <p>동의 안내</p>, refresh: () => {} }}
         {...props}
       />
     </QueryClientProvider>,
@@ -42,6 +44,7 @@ beforeEach(() => {
     onTokenRefreshed: () => {},
   });
   setSessionScenario({ session: 'certified' });
+  setMswFeatureConsent('CONTACT_PROVISION', 'AGREED');
 });
 
 describe('FinalConfirmPanel', () => {
@@ -93,7 +96,7 @@ describe('FinalConfirmPanel', () => {
   it('내가 확정했으면 기다림 안내만 보인다', () => {
     renderPanel({ partnerId: 'mate-prev-2', partnerName: '태린', matchStatus: 'CONFIRM_PENDING', confirmedByMe: true, canConfirm: false });
     expect(screen.getByText('상대의 확정을 기다리고 있어요')).toBeInTheDocument();
-    expect(screen.getByText('태린님도 확정하면 연락처를 볼 수 있어요')).toBeInTheDocument();
+    expect(screen.getByText('태린님도 확정하면 룸메이트로 확정돼요')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
@@ -119,6 +122,23 @@ describe('FinalConfirmPanel', () => {
     await user.click(screen.getByRole('button', { name: '다시 시도' }));
 
     expect(await screen.findByRole('link', { name: '010-0000-0000' })).toBeInTheDocument();
+  });
+
+  it('둘 다 동의하기 전에는 연락처를 부르지 않고 동의 안내를 보인다', async () => {
+    const requested = vi.fn();
+    server.use(http.get('*/api/matching/requests/:receiverId/contact', () => { requested(); return fail(403, 'CONTACT_UNAVAILABLE', ''); }));
+    const refresh = vi.fn();
+    const { user } = renderPanel({
+      partnerId: 'mate-prev-3',
+      matchStatus: 'FINAL_CONFIRMED',
+      contactConsent: { available: false, grant: '', content: <p>동의 안내</p>, refresh },
+    });
+
+    await user.click(screen.getByRole('button', { name: '연락처 보기' }));
+
+    expect(await screen.findByText('동의 안내')).toBeInTheDocument();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(requested).not.toHaveBeenCalled();
   });
 
   it('확정과 상관없는 상태면 아무것도 그리지 않는다', () => {

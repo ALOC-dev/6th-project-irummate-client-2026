@@ -13,6 +13,8 @@ export const MATCHING_ERROR_CODES = {
   matchNotOpen: 'MATCH_NOT_OPEN',
   surveyRequired: 'SURVEY_REQUIRED',
   certificationRequired: 'CERTIFICATION_REQUIRED',
+  // 인증·설문·추천 제공 동의 중 빠진 것이 있음
+  consentRequired: 'CONSENT_REQUIRED',
   // 404
   candidateNotFound: 'MATCH_CANDIDATE_NOT_FOUND',
   matchDateNotFound: 'MATCH_DATE_NOT_FOUND',

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { CONTACT_CONSENT, FEATURE_CONSENTS } from '../config/featureConsents';
 import { CONSENT_ITEMS, LOGIN_NOTICE_DOC, PUBLIC_POLICIES } from '../config/terms';
 import { inlineText, parsePolicyMarkdown, type Block, type ListBlock } from '../model/policyMarkdown';
 import { PolicyMarkdown } from './PolicyMarkdown';
@@ -25,7 +26,7 @@ function blockTexts(block: Block): string[] {
 }
 
 describe('PolicyMarkdown', () => {
-  it.each([...Object.values(PUBLIC_POLICIES), ...CONSENT_ITEMS.map((item) => item.doc), LOGIN_NOTICE_DOC])(
+  it.each([...Object.values(PUBLIC_POLICIES), ...CONSENT_ITEMS.map((item) => item.doc), LOGIN_NOTICE_DOC, ...Object.values(FEATURE_CONSENTS).map((item) => item.doc), CONTACT_CONSENT.doc])(
     '원문 글자를 빠뜨리지 않는다: $title',
     ({ body }) => {
       const { container } = render(<PolicyMarkdown source={body} />);

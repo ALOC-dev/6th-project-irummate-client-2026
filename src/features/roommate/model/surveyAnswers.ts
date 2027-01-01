@@ -87,17 +87,15 @@ export function toPartialSurvey(draft: SurveyDraft): Record<string, unknown> {
   };
 }
 
-// 쪽마다 "다음"을 누를 수 있는지. 자기소개는 1학기처럼 비워 둘 수 없다(서버는 선택 항목).
+// 쪽마다 "다음"을 누를 수 있는지. 자기소개는 선택이라 비워 두어도 된다(동의안 v2.0의 5번).
 export function isStepComplete(step: SurveyStep, draft: SurveyDraft): boolean {
   switch (step.kind) {
     case 'answer':
       return isValidAnswer(step.field, draft.answers[step.field]);
     case 'smoking':
       return draft.smokingStatus !== null;
-    case 'introduce': {
-      const text = draft.introduce.trim();
-      return text.length > 0 && text.length <= step.maxLength;
-    }
+    case 'introduce':
+      return draft.introduce.trim().length <= step.maxLength;
     case 'important': {
       const count = new Set(draft.visibleProfileFields).size;
       return count >= step.min && count <= step.max && count === draft.visibleProfileFields.length;

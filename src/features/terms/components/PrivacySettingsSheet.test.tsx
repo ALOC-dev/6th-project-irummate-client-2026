@@ -8,6 +8,7 @@ import { registerAuthHandlers } from '@shared/api';
 import { mswAccessToken } from '@test/msw/fixtures/session';
 import { getMswFaqConsent, setMswFaqConsent } from '@test/msw/handlers/chat';
 import { fail } from '@test/msw/handlers/envelope';
+import { getMswFeatureConsent, setMswFeatureConsent } from '@test/msw/handlers/featureConsents';
 import { getMswUsageAnalyticsConsent, resetMswAiConsent, setMswAiConsent, setMswUsageAnalyticsConsent } from '@test/msw/handlers/terms';
 import { setSessionScenario } from '@test/msw/scenarios/session';
 import { server } from '@test/msw/server';
@@ -37,7 +38,8 @@ beforeEach(() => {
     onAuthExpired: () => {},
     onTokenRefreshed: () => {},
   });
-  setSessionScenario({ session: 'certified' });
+  // 기능별 동의가 없는 상태에서 시작한다.
+  setSessionScenario({ session: 'uncertified' });
 });
 
 afterEach(() => {
@@ -80,6 +82,27 @@ describe('PrivacySettingsSheet', () => {
 
     expect(await screen.findByText('지금은 따로 설정할 선택 동의가 없어요.')).toBeInTheDocument();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  });
+
+  it('기능별 동의는 결과를 확인한 뒤 철회하고, 조회한 학기와 결정 번호를 함께 보낸다', async () => {
+    setMswFeatureConsent('MATCH_PROFILE_PROVISION', 'AGREED');
+    const { decisionId } = getMswFeatureConsent('MATCH_PROFILE_PROVISION');
+    const bodies: unknown[] = [];
+    server.events.on('request:start', async ({ request }) => {
+      if (request.method === 'PUT') bodies.push(await request.clone().json());
+    });
+    const { user } = renderSheet();
+    const row = await screen.findByRole('group', { name: '추천 프로필 및 설문 답변 제공' });
+
+    await user.click(within(row).getByRole('button', { name: '철회' }));
+    expect(within(row).getByRole('alert')).toHaveTextContent('확정 전 매칭이 종료돼요');
+    expect(bodies).toEqual([]);
+    await user.click(within(row).getByRole('button', { name: '철회하기' }));
+
+    await waitFor(() => expect(getMswFeatureConsent('MATCH_PROFILE_PROVISION').status).toBe('WITHDRAWN'));
+    expect(bodies).toEqual([{ action: 'WITHDRAW', documentVersion: '1.0', scopeRef: '2026-2', expectedDecisionId: decisionId }]);
+    await waitFor(() => expect(row).not.toBeInTheDocument());
+    server.events.removeAllListeners('request:start');
   });
 
   it('예전에 동의한 항목만 켜진 채로 보이고, 끄면 철회가 서버에 남는다', async () => {

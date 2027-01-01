@@ -138,6 +138,25 @@ describe('ChatRoomView', () => {
     expect(screen.getByRole('dialog', { name: '질문을 전송할까요?' })).toBeInTheDocument();
   });
 
+  it.each([
+    ['CONSENT_STATE_CHANGED', '동의 상태가 바뀌었어요. 내용을 확인한 뒤 다시 눌러 주세요'],
+    ['CONSENT_VERSION_CONFLICT', '안내 문구가 바뀌었어요. 앱을 업데이트한 뒤 다시 시도해 주세요'],
+  ])('이룸봇: 동의가 409 %s로 거절되면 까닭에 맞게 알리고 질문은 보내지 않는다', async (code, message) => {
+    const user = userEvent.setup();
+    let asked = 0;
+    server.use(
+      http.put('*/api/privacy/consents/FAQ_OPENAI_TRANSFER', () => fail(409, code, '충돌')),
+      http.post('*/api/chatbot/ask', () => { asked += 1; return fail(500, 'INTERNAL_SERVER_ERROR', '부르면 안 됨'); }),
+    );
+    renderRoom('bot');
+    await user.type(await screen.findByLabelText('메시지'), '통금이 언제야?');
+    await user.click(screen.getByRole('button', { name: '메시지 보내기' }));
+    await user.click(await screen.findByRole('button', { name: '동의하고 보내기' }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(asked).toBe(0);
+  });
+
   it('이룸봇: 다른 곳에서 동의를 철회했으면(질문 API 403) 다시 안내를 띄운다', async () => {
     mockFaqConsentRecord(true);
     setMswFaqConsent(false);

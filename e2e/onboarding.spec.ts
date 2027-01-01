@@ -39,6 +39,9 @@ test('약관 → 소개 → 기본 정보 → 기숙사 인증 → 닉네임 →
   await (await chooser).setFiles('public/brand/avatars/blue.webp');
   await expect(page.getByRole('img', { name: '업로드한 합격 화면' })).toBeVisible();
   await page.getByRole('button', { name: '인증 요청 보내기' }).click();
+  const consent = page.getByRole('dialog', { name: '기숙사 인증 동의' });
+  await consent.getByRole('checkbox', { name: /기숙사 인증 자료의 수집·이용/ }).click();
+  await consent.getByRole('button', { name: '동의하고 계속하기' }).click();
 
   await expect(page.getByText('인증 요청을 보냈어요. 끝나면 알려드릴게요')).toBeVisible();
 

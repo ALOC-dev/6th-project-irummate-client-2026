@@ -68,12 +68,13 @@ export function useConfirmMatch() {
   });
 }
 
-// 서로 확정한 상대의 연락처. 확정 전에는 부르지 않는다(403).
-export function useConfirmedContact(mateId: string, enabled: boolean) {
+// 서로 확정하고 둘 다 제공에 동의한 상대의 연락처. 그 전에는 부르지 않는다(403). 시트를 닫으면 남겨 두지 않는다.
+export function useConfirmedContact(mateId: string, enabled: boolean, grant = '') {
   return useQuery({
-    queryKey: roommateQueryKeys.confirmedContact(mateId),
+    queryKey: roommateQueryKeys.confirmedContact(mateId, grant),
     queryFn: () => getConfirmedContact(mateId),
     enabled,
+    gcTime: 0,
     retry: false,
   });
 }
