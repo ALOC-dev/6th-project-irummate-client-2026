@@ -3,14 +3,16 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { paths } from '@app/router/paths';
+import { USER_INPUT_STORAGE_PREFIXES } from '@shared/config/deviceStorage';
 import { smsComposer } from '@shared/platform';
+import { mswUserId } from '@test/msw/fixtures/session';
 import { setSessionScenario } from '@test/msw/scenarios/session';
 import { renderWithProviders } from '@test/renderWithProviders';
 import { screenHeading } from '@test/screenHeading';
 
 // 문자 앱에 다녀오는 사이 기기 메모리가 부족해 앱이 끝나도, 다시 열면 입력값과 인증 진행이 이어진다(ADR 0029 결정 11).
 const slow = { timeout: 5000 };
-const DRAFT_KEY = 'irummate.basicInfoDraft';
+const DRAFT_KEY = `${USER_INPUT_STORAGE_PREFIXES.basicInfoDraft}${mswUserId}`;
 
 async function expectScreen(screenId: string) {
   return screen.findByRole('heading', { name: screenHeading(screenId) }, slow);
@@ -60,5 +62,24 @@ describe('기본 정보 임시 저장', () => {
     await expectScreen('ON-05');
     expect(reopened.router.state.location.pathname).toBe(paths.onboarding.certification);
     expect(window.localStorage.getItem(DRAFT_KEY)).toBeNull(); // 저장에 성공하면 지운다.
+  });
+
+  it('인증을 시작한 뒤 전화번호를 고치면 지우고, 원래 번호로 되돌리면 다시 남긴다', async () => {
+    setSessionScenario({ session: 'onboarding', stage: 'profile' });
+    const user = userEvent.setup();
+    renderWithProviders({ route: paths.entry });
+    await expectScreen('ON-04');
+
+    const phone = screen.getByLabelText('전화번호');
+    await user.type(phone, '01012345678');
+    vi.spyOn(smsComposer, 'open').mockImplementation(() => {});
+    await user.click(screen.getByRole('button', { name: '문자로 인증' }));
+    await waitFor(() => expect(window.localStorage.getItem(DRAFT_KEY)).not.toBeNull());
+
+    await user.type(phone, '{Backspace}');
+    await waitFor(() => expect(window.localStorage.getItem(DRAFT_KEY)).toBeNull());
+
+    await user.type(phone, '8');
+    await waitFor(() => expect(window.localStorage.getItem(DRAFT_KEY)).not.toBeNull());
   });
 });

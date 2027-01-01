@@ -30,20 +30,20 @@ export const PHONE_VERIFICATION_ERROR_CODES = {
 } as const;
 
 export const PHONE_VERIFICATION_MESSAGES = {
-  guide: '문자를 보낸 뒤 인증 확인을 눌러주세요',
+  guide: '문자를 보낸 뒤 인증 확인을 눌러 주세요',
   keepBody: '내용을 바꾸지 말고 그대로 보내 주세요.',
   // PENDING: 사용자가 인증 확인을 누름(확인이 한 번 남았을 때도 같다). 문자 앱에서 돌아와도 자동으로 확인하지 않는다.
-  pending: '아직 문자를 확인하지 못했어요. 문자 내용을 수정없이 보내고 다시 시도해주세요.',
+  pending: '아직 문자를 확인하지 못했어요. 문자 내용을 수정 없이 보내고 다시 시도해 주세요.',
   // PENDING: 확인을 모두 씀. 다음 확인은 서버가 EXPIRED를 주므로 처음부터 다시 하게 한다.
   checksUsedUp: '확인 횟수를 모두 썼어요. 문자로 인증을 다시 해 주세요.',
   // 서버가 모르는 결과 값을 보냄
-  unknownResult: '잠시 후 다시 시도해주세요.',
+  unknownResult: '잠시 후 다시 시도해 주세요.',
   verified: '전화번호 인증 완료',
   expired: '인증 시간이 지났습니다. 문자로 인증을 다시 해 주세요.',
   confirmRateLimit: '잠시 후 다시 눌러 주세요.',
-  startRateLimit: '잠시 후 다시 시도해주세요.',
-  unavailable: '지금은 전화번호 인증을 할 수 없어요. 잠시 후 다시 시도해주세요.',
-  startFailed: '인증을 시작하지 못했어요. 잠시 후 다시 시도해주세요.',
+  startRateLimit: '잠시 후 다시 시도해 주세요.',
+  unavailable: '지금은 전화번호 인증을 할 수 없어요. 잠시 후 다시 시도해 주세요.',
+  startFailed: '인증을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.',
   confirmFailed: '인증을 확인하지 못했어요. 잠시 후 다시 눌러 주세요.',
   required: '전화번호 인증을 다시 해 주세요.',
   phoneInUse: '이미 가입에 사용된 전화번호입니다.',
@@ -162,14 +162,13 @@ export function phoneVerificationReducer(
       if (event.status === 'EXPIRED') return idleWith(event.phoneNumber, error(PHONE_VERIFICATION_MESSAGES.expired));
       {
         const checkCount = state.checkCount + 1;
-        if (event.status === 'UNKNOWN') {
-          const guideMessage = { ...error(PHONE_VERIFICATION_MESSAGES.unknownResult), remainingChecks: remainingChecksLabel(checkCount) };
-          return { ...state, step: 'awaiting', checkCount, guideMessage };
-        }
-        if (checkCount >= PHONE_VERIFICATION_MAX_CHECKS) {
+        // UNKNOWN은 문자가 안 왔다는 뜻이 아니므로 확인을 모두 써도 처음으로 돌리지 않는다.
+        const unknown = event.status === 'UNKNOWN';
+        if (!unknown && checkCount >= PHONE_VERIFICATION_MAX_CHECKS) {
           return idleWith(event.phoneNumber, error(PHONE_VERIFICATION_MESSAGES.checksUsedUp));
         }
-        const guideMessage = { ...info(PHONE_VERIFICATION_MESSAGES.pending), remainingChecks: remainingChecksLabel(checkCount) };
+        const message = unknown ? error(PHONE_VERIFICATION_MESSAGES.unknownResult) : info(PHONE_VERIFICATION_MESSAGES.pending);
+        const guideMessage = { ...message, remainingChecks: remainingChecksLabel(checkCount) };
         return { ...state, step: 'awaiting', checkCount, guideMessage };
       }
     case 'confirmFailure':

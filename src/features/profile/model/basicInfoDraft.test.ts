@@ -30,7 +30,7 @@ const AWAITING: StoredPhoneVerification = {
 const VERIFIED: StoredPhoneVerification = { ...AWAITING, step: 'verified', lastCheckedAt: NOW - 1000 };
 
 function raw(overrides: Record<string, unknown> = {}) {
-  return { version: 1, userId: 'u-1', form: FORM, verification: AWAITING, ...overrides };
+  return { expiresAt: CHALLENGE.expiresAt, form: FORM, verification: AWAITING, ...overrides };
 }
 
 describe('toStoredPhoneVerification', () => {
@@ -49,7 +49,14 @@ describe('toStoredPhoneVerification', () => {
     ['확인 요청 중 → 대기로 남김', { ...base, step: 'confirming' }, 'awaiting'],
     ['완료', { ...base, step: 'verified' }, 'verified'],
   ] as const)('%s', (_, state, expected) => {
-    expect(toStoredPhoneVerification(state as PhoneVerificationState)?.step ?? null).toBe(expected);
+    expect(toStoredPhoneVerification(state as PhoneVerificationState, FORM.phoneNumber)?.step ?? null).toBe(expected);
+  });
+
+  it.each([
+    ['대기', 'awaiting'],
+    ['완료', 'verified'],
+  ] as const)('%s 중 전화번호 칸을 인증한 번호와 다르게 고치면 남기지 않는다', (_, step) => {
+    expect(toStoredPhoneVerification({ ...base, step }, '010-9999-9999')).toBeNull();
   });
 });
 
@@ -67,39 +74,47 @@ describe('toBasicInfoDraft', () => {
     ['완료, 저장 기한(10분) 전', raw({ verification: VERIFIED }), NOW, true],
     ['완료, 저장 기한이 지남', raw({ verification: VERIFIED }), VERIFIED.lastCheckedAt! + PHONE_VERIFICATION_SAVE_WINDOW_MS, false],
     ['완료인데 인증 시각 없음', raw({ verification: { ...VERIFIED, lastCheckedAt: null } }), NOW, false],
-    ['다른 사용자', raw({ userId: 'u-2' }), NOW, false],
-    ['다른 저장 형식', raw({ version: 2 }), NOW, false],
     ['성별 값이 다름', raw({ form: { ...FORM, gender: 'X' } }), NOW, false],
     ['확인 횟수를 모두 씀', raw({ verification: { ...AWAITING, checkCount: 5 } }), NOW, false],
     ['인증 ID 없음', raw({ verification: { ...AWAITING, challenge: { ...CHALLENGE, verificationId: '' } } }), NOW, false],
     ['값이 아님', 'text', NOW, false],
   ])('%s', (_, value, now, valid) => {
-    expect(toBasicInfoDraft(value, 'u-1', now) !== null).toBe(valid);
+    expect(toBasicInfoDraft(value, now) !== null).toBe(valid);
   });
 
   it('목록에 없는 학과는 그 칸만 비운다', () => {
-    expect(toBasicInfoDraft(raw({ form: { ...FORM, department: '없는학과' } }), 'u-1', NOW)?.form.department).toBe('');
+    expect(toBasicInfoDraft(raw({ form: { ...FORM, department: '없는학과' } }), NOW)?.form.department).toBe('');
+  });
+
+  it('지울 시각은 남긴 값 대신 인증 진행으로 다시 계산한다', () => {
+    expect(toBasicInfoDraft(raw({ expiresAt: NOW + 999_999 }), NOW)?.expiresAt).toBe(CHALLENGE.expiresAt);
   });
 });
 
 describe('basicInfoDraftStorage', () => {
-  const KEY = 'irummate.basicInfoDraft';
+  const KEY = 'irummate.basicInfoDraft.u-1';
 
   beforeEach(() => window.localStorage.clear());
 
   it('남긴 값을 같은 사용자가 읽는다', () => {
-    const draft = toBasicInfoDraft(raw(), 'u-1', NOW)!;
-    basicInfoDraftStorage.write(draft);
+    const draft = toBasicInfoDraft(raw(), NOW)!;
+    basicInfoDraftStorage.write('u-1', draft);
+    expect(window.localStorage.getItem(KEY)).not.toBeNull();
     expect(basicInfoDraftStorage.read('u-1', NOW)).toEqual(draft);
   });
 
+  it('다른 사용자는 읽지 못하고, 그 사용자의 값도 지우지 않는다', () => {
+    basicInfoDraftStorage.write('u-1', toBasicInfoDraft(raw(), NOW)!);
+    expect(basicInfoDraftStorage.read('u-2', NOW)).toBeNull();
+    expect(window.localStorage.getItem(KEY)).not.toBeNull();
+  });
+
   it.each([
-    ['다른 사용자가 읽음', JSON.stringify(raw()), 'u-2'],
-    ['기한이 지남', JSON.stringify(raw({ verification: { ...AWAITING, challenge: { ...CHALLENGE, expiresAt: NOW } } })), 'u-1'],
-    ['JSON이 깨짐', '{', 'u-1'],
-  ])('쓸 수 없는 값은 읽으면서 지운다: %s', (_, text, userId) => {
+    ['기한이 지남', JSON.stringify(raw({ verification: { ...AWAITING, challenge: { ...CHALLENGE, expiresAt: NOW } } }))],
+    ['JSON이 깨짐', '{'],
+  ])('쓸 수 없는 값은 읽으면서 지운다: %s', (_, text) => {
     window.localStorage.setItem(KEY, text);
-    expect(basicInfoDraftStorage.read(userId, NOW)).toBeNull();
+    expect(basicInfoDraftStorage.read('u-1', NOW)).toBeNull();
     expect(window.localStorage.getItem(KEY)).toBeNull();
   });
 });

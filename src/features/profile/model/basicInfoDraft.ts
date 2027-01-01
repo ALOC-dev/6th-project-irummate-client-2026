@@ -3,9 +3,11 @@
 // 그러면 메모리에만 있던 입력값과 인증 진행이 사라지므로, 인증을 시작한 뒤에만 이 기기에 잠깐 남긴다.
 // - 인증 대기 중: 인증 요청이 끝나는 시각(서버 기준 5분)까지
 // - 인증 완료: 인증한 때부터 서버가 저장을 받아 주는 10분까지
-// 저장에 성공하거나 탈퇴하면 지운다. 기한이 지났거나 다른 사용자의 값이면 읽을 때 지운다.
-// 기본 정보를 저장하기 전까지는 가입 단계 가드가 늘 이 화면으로 보내므로, 남은 값은 다음에 화면을 열 때 지워진다.
+// 지우는 때: 저장 성공, 전화번호를 인증한 번호와 다르게 고침, 기한이 됨(화면이 열려 있으면 그 시각에, 앱이 닫혀 있었으면 다음 실행 때),
+// 로그아웃·탈퇴(shared/config의 clearUserInputStorage).
 // 전화번호·학번이 들어가므로 로그에 남기지 않는다. 토큰은 두지 않는다.
+import { USER_INPUT_STORAGE_PREFIXES } from '@shared/config/deviceStorage';
+
 import { isDepartment } from '../config/departments';
 import type { BasicInfoForm } from './basicInfoSchema';
 import {
@@ -13,14 +15,12 @@ import {
   PHONE_VERIFICATION_MAX_CHECKS,
   PHONE_VERIFICATION_MESSAGES,
   type PhoneVerificationChallenge,
+  type PhoneVerificationMessage,
   type PhoneVerificationState,
 } from './phoneVerification';
 
 // 인증한 뒤 서버가 기본 정보 저장을 받아 주는 시간(서버 save window 10분)
 export const PHONE_VERIFICATION_SAVE_WINDOW_MS = 10 * 60 * 1000;
-
-const STORAGE_KEY = 'irummate.basicInfoDraft';
-const VERSION = 1;
 
 // 기기에 남기는 인증 진행. 화면 문구는 남기지 않고 복원할 때 다시 만든다.
 export interface StoredPhoneVerification {
@@ -31,16 +31,26 @@ export interface StoredPhoneVerification {
   checkCount: number;
 }
 
+// 키는 접두어 + 사용자 id라서 값 안에 사용자 id를 두지 않는다.
 export interface BasicInfoDraft {
-  userId: string;
+  // 이 값을 지울 시각(ms). 앱을 시작할 때 정리하는 함수(shared/config)가 이 칸만 읽는다.
+  expiresAt: number;
   form: BasicInfoForm;
   verification: StoredPhoneVerification;
 }
 
-// 인증 상태 → 기기에 남길 값. 인증을 시작하기 전(받은 본문이 없음)이면 남기지 않는다.
+function storageKey(userId: string): string {
+  return `${USER_INPUT_STORAGE_PREFIXES.basicInfoDraft}${userId}`;
+}
+
+// 인증 상태 → 기기에 남길 값. 인증을 시작하기 전(받은 본문이 없음)이거나,
+// 전화번호 칸이 인증한 번호와 다르면(화면도 처음 상태로 보인다) 남기지 않는다.
 // 확인 요청 중이던 상태는 응답을 받지 못한 것이므로 대기로 남긴다.
-export function toStoredPhoneVerification(state: PhoneVerificationState): StoredPhoneVerification | null {
-  if (!state.challenge || !state.target) return null;
+export function toStoredPhoneVerification(
+  state: PhoneVerificationState,
+  phoneNumber: string,
+): StoredPhoneVerification | null {
+  if (!state.challenge || !state.target || state.target !== phoneNumber) return null;
   if (state.step !== 'awaiting' && state.step !== 'confirming' && state.step !== 'verified') return null;
   return {
     step: state.step === 'verified' ? 'verified' : 'awaiting',
@@ -53,16 +63,9 @@ export function toStoredPhoneVerification(state: PhoneVerificationState): Stored
 
 // 기기에 남긴 값 → 인증 상태. 완료였으면 완료 문구를 다시 붙인다.
 export function toRestoredPhoneVerification(stored: StoredPhoneVerification): PhoneVerificationState {
-  return {
-    ...INITIAL_PHONE_VERIFICATION,
-    target: stored.target,
-    step: stored.step,
-    challenge: stored.challenge,
-    lastCheckedAt: stored.lastCheckedAt,
-    checkCount: stored.checkCount,
-    phoneMessage:
-      stored.step === 'verified' ? { tone: 'success', text: PHONE_VERIFICATION_MESSAGES.verified } : null,
-  };
+  const phoneMessage: PhoneVerificationMessage | null =
+    stored.step === 'verified' ? { tone: 'success', text: PHONE_VERIFICATION_MESSAGES.verified } : null;
+  return { ...INITIAL_PHONE_VERIFICATION, ...stored, phoneMessage };
 }
 
 // 이 값을 지울 시각(ms)
@@ -80,6 +83,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
+}
+
+// 서버가 결과를 돌려준 확인 횟수. 모두 쓴 요청은 되살릴 까닭이 없다.
+function isCheckCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < PHONE_VERIFICATION_MAX_CHECKS;
 }
 
 function toForm(raw: unknown): BasicInfoForm | null {
@@ -107,23 +115,19 @@ function toVerification(raw: unknown): StoredPhoneVerification | null {
   if (step !== 'awaiting' && step !== 'verified') return null;
   if (typeof target !== 'string' || target === '' || !challenge) return null;
   if (lastCheckedAt !== null && !isFiniteNumber(lastCheckedAt)) return null;
-  if (!Number.isInteger(checkCount) || (checkCount as number) < 0) return null;
-  if ((checkCount as number) >= PHONE_VERIFICATION_MAX_CHECKS) return null;
-  return { step, target, challenge, lastCheckedAt, checkCount: checkCount as number };
+  if (!isCheckCount(checkCount)) return null;
+  return { step, target, challenge, lastCheckedAt, checkCount };
 }
 
-// 기기에서 읽은 값을 검사한다. 모양이 다르거나, 다른 사용자의 값이거나, 기한이 지났으면 null이다.
-export function toBasicInfoDraft(raw: unknown, userId: string, now: number): BasicInfoDraft | null {
-  if (!isRecord(raw) || raw.version !== VERSION || raw.userId !== userId) return null;
+// 기기에서 읽은 값을 검사한다. 모양이 다르거나 기한이 지났으면 null이다.
+// 기한은 남긴 expiresAt 대신 인증 진행으로 다시 계산한다.
+export function toBasicInfoDraft(raw: unknown, now: number): BasicInfoDraft | null {
+  if (!isRecord(raw)) return null;
   const form = toForm(raw.form);
   const verification = toVerification(raw.verification);
-  if (!form || !verification || now >= draftExpiresAt(verification)) return null;
-  return { userId, form, verification };
-}
-
-function readRaw(): unknown {
-  const text = window.localStorage.getItem(STORAGE_KEY);
-  return text === null ? null : (JSON.parse(text) as unknown);
+  if (!form || !verification) return null;
+  const expiresAt = draftExpiresAt(verification);
+  return now < expiresAt ? { expiresAt, form, verification } : null;
 }
 
 // 저장소를 쓸 수 없으면(사생활 보호 모드 등) 임시 저장 없이 전과 같이 동작하므로 오류는 무시한다.
@@ -131,24 +135,25 @@ export const basicInfoDraftStorage = {
   // 이 사용자의 살아 있는 값만 돌려준다. 쓸 수 없는 값은 읽으면서 지운다.
   read(userId: string, now: number): BasicInfoDraft | null {
     try {
-      const draft = toBasicInfoDraft(readRaw(), userId, now);
-      if (!draft) window.localStorage.removeItem(STORAGE_KEY);
+      const text = window.localStorage.getItem(storageKey(userId));
+      const draft = text === null ? null : toBasicInfoDraft(JSON.parse(text) as unknown, now);
+      if (!draft) basicInfoDraftStorage.clear(userId);
       return draft;
     } catch {
-      basicInfoDraftStorage.clear();
+      basicInfoDraftStorage.clear(userId);
       return null;
     }
   },
-  write(draft: BasicInfoDraft): void {
+  write(userId: string, draft: BasicInfoDraft): void {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: VERSION, ...draft }));
+      window.localStorage.setItem(storageKey(userId), JSON.stringify(draft));
     } catch {
       // 남기지 못하면 앱이 끝났을 때 처음부터 다시 입력한다.
     }
   },
-  clear(): void {
+  clear(userId: string): void {
     try {
-      window.localStorage.removeItem(STORAGE_KEY);
+      window.localStorage.removeItem(storageKey(userId));
     } catch {
       // 지울 수 없으면 지울 것도 없다.
     }

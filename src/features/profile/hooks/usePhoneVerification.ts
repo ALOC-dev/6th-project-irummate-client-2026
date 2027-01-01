@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 
-import { AppError, isAppError } from '@shared/api';
+import { toAppError } from '@shared/api';
 import { appLifecycle, smsComposer } from '@shared/platform';
 
 import { confirmPhoneVerification, startPhoneVerification } from '../api/phoneVerificationApi';
@@ -41,10 +41,6 @@ export interface PhoneVerification {
   invalidate(reason?: PhoneVerificationInvalidReason): void;
   // 저장 성공 뒤: 인증 ID는 서버에서 한 번만 쓰이므로 지운다.
   clear(): void;
-}
-
-function toAppError(caught: unknown): AppError {
-  return isAppError(caught) ? caught : new AppError({ kind: 'server' });
 }
 
 function openSmsApp(challenge: PhoneVerificationChallenge): void {

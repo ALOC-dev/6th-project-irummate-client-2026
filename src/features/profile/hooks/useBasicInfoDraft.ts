@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { BasicInfoForm } from '../model/basicInfoSchema';
 import {
   basicInfoDraftStorage,
+  draftExpiresAt,
   toRestoredPhoneVerification,
   toStoredPhoneVerification,
 } from '../model/basicInfoDraft';
@@ -29,20 +30,26 @@ export interface UseKeepBasicInfoDraftOptions {
   verification: PhoneVerificationState;
 }
 
-// 인증을 시작한 뒤로는 입력값과 인증 진행을 기기에 남기고, 인증을 시작하기 전 상태로 돌아가면 지운다.
+// 인증을 시작한 뒤로는 입력값과 인증 진행을 기기에 남긴다.
+// 인증을 시작하기 전 상태이거나, 전화번호를 인증한 번호와 다르게 고쳤거나, 기한이 지났으면 지운다.
+// 화면이 열려 있는 동안은 기한이 되는 시각에 지운다. 기한이 지난 뒤에 입력해도 다시 남기지 않는다.
 // 돌려준 함수는 저장에 성공했을 때 부른다(다음 화면으로 넘어가면 이 화면의 상태가 사라져 스스로 지우지 못한다).
 export function useKeepBasicInfoDraft({ userId, form, verification }: UseKeepBasicInfoDraftOptions): () => void {
   useEffect(() => {
-    if (!userId) return;
-    const stored = toStoredPhoneVerification(verification);
-    if (stored) basicInfoDraftStorage.write({ userId, form, verification: stored });
-    else basicInfoDraftStorage.clear();
+    if (!userId) return undefined;
+    const stored = toStoredPhoneVerification(verification, form.phoneNumber);
+    const expiresAt = stored ? draftExpiresAt(stored) : 0;
+    const remaining = expiresAt - Date.now();
+    if (!stored || remaining <= 0) {
+      basicInfoDraftStorage.clear(userId);
+      return undefined;
+    }
+    basicInfoDraftStorage.write(userId, { expiresAt, form, verification: stored });
+    const timer = window.setTimeout(() => basicInfoDraftStorage.clear(userId), remaining);
+    return () => window.clearTimeout(timer);
   }, [userId, form, verification]);
 
-  return useCallback(() => basicInfoDraftStorage.clear(), []);
-}
-
-// 탈퇴처럼 이 화면 밖에서 지워야 할 때
-export function clearBasicInfoDraft(): void {
-  basicInfoDraftStorage.clear();
+  return useCallback(() => {
+    if (userId) basicInfoDraftStorage.clear(userId);
+  }, [userId]);
 }
