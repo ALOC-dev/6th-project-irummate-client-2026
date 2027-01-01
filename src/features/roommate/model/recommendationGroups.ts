@@ -4,7 +4,7 @@
 // - 모든 추천: 공개한 오늘 카드 + 이전 추천. 아직 공개하지 않은 오늘 카드는 빠진다.
 //   순서는 나를 좋아한 사람 → 오늘 공개한 카드 → 이전 추천이고, 같은 묶음 안은 서버 순서다.
 // - 숨김 상태(내가·상대가 거절함)는 두 목록 모두에서 뺀다.
-import type { MatchCard } from './matchCard';
+import { isConfirmedOnly, type MatchCard } from './matchCard';
 import { kstDateOf, kstToday } from './kstDate';
 import { toReactionView } from './reactionState';
 
@@ -29,7 +29,8 @@ export function matchesFilter(card: MatchCard, filter: LikeFilter): boolean {
 }
 
 export function isRecommendedToday(card: MatchCard, now: Date): boolean {
-  return kstDateOf(card.matchDate) === kstToday(now);
+  // 확정 관계만 남은 카드는 추천 카드로 보일 내용이 없어 목록에만 둔다.
+  return !isConfirmedOnly(card) && kstDateOf(card.matchDate) === kstToday(now);
 }
 
 export function groupRecommendations(cards: readonly MatchCard[], { now, revealedIds, filter }: GroupOptions): RecommendationGroups {

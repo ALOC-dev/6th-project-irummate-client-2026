@@ -28,8 +28,9 @@ export interface PreferredAnswer {
 export interface MatchCard {
   // 상대 ID(서버가 암호화한 문자열). 좋아요·제외·확정·연락처 요청에 그대로 쓴다.
   userId: string;
-  // 화면에 보일 이름. 닉네임 기능 전까지 고정 문구다.
+  // 화면에 보일 이름(서버 name = 닉네임, 탈퇴했으면 "탈퇴한 사용자"). 없으면 대체 문구다.
   displayName: string;
+  withdrawn: boolean;
   gender: string | null;
   age: number | null;
   introduce: string;
@@ -79,7 +80,8 @@ export function toMatchCard(raw: unknown): MatchCard | null {
   if (!userId) return null;
   return {
     userId,
-    displayName: MATE_NAME_PLACEHOLDER,
+    displayName: text(raw.name) ?? MATE_NAME_PLACEHOLDER,
+    withdrawn: raw.withdrawn === true,
     gender: text(raw.gender),
     age: finiteNumber(raw.age),
     introduce: typeof raw.introduce === 'string' ? raw.introduce : '',
@@ -91,6 +93,12 @@ export function toMatchCard(raw: unknown): MatchCard | null {
     smokingStatus: finiteNumber(raw.smokingStatus),
     preferredAnswers: toPreferredAnswers(raw.preferredAnswers),
   };
+}
+
+// 확정 관계만 남은 카드인지. 어느 한쪽의 인증·설문·동의가 끝났거나 상대가 탈퇴하면 서버가 이름과 확정 상태만 준다.
+// 이때는 기본 아바타·0점·빈 비교표를 채우지 않고 이름과 확정 상태만 보인다(이슈 #155).
+export function isConfirmedOnly(card: MatchCard): boolean {
+  return card.matchStatus === 'FINAL_CONFIRMED' && (card.withdrawn || (card.matchPercentage === null && card.department === null));
 }
 
 export function toMatchCards(raw: readonly unknown[]): MatchCard[] {

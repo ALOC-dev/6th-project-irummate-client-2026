@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { paths } from '@app/router/paths';
 import { BlockSheet, useBlockUser } from '@features/block';
 import { ReportDialog } from '@features/report';
-import { MateProfileView, type ProfileTab, type RejectConfirm } from '@features/roommate';
+import { MateProfileView, useForgetMate, type ProfileTab, type RejectConfirm } from '@features/roommate';
 
 import { oneTimeToast } from '../oneTimeToast';
 import { CertificationGate } from '../CertificationGate';
@@ -31,6 +31,7 @@ export default function MateProfilePage() {
   const { openReport, dialogProps } = useReportOverlay();
   const { openBlock, sheetProps } = useBlockOverlay();
   const block = useBlockUser();
+  const forgetMate = useForgetMate();
 
   const search = (next: { tab: ProfileTab; confirm?: RejectConfirm }) => {
     const query: Record<string, string> = {};
@@ -93,9 +94,15 @@ export default function MateProfilePage() {
         <ReportDialog
           {...dialogProps}
           onBlock={(target) => block.mutateAsync(target.userId)}
-          onBlocked={() => leave('신고하고 차단했어요')}
+          onBlocked={() => {
+            forgetMate(mateId);
+            leave('신고하고 차단했어요');
+          }}
         />
-        <BlockSheet {...sheetProps} onBlocked={(target) => leave(`${target.name ?? '이 사용자'} 님을 차단했어요`)} />
+        <BlockSheet {...sheetProps} onBlocked={(target) => {
+          forgetMate(mateId);
+          leave(`${target.name ?? '이 사용자'} 님을 차단했어요`);
+        }} />
       </main>
     </CertificationGate>
   );

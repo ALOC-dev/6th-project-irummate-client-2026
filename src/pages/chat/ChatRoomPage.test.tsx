@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { paths } from '@app/router/paths';
-import { createServerChatFixtures, getChatMockReadCursor, resetChatMock } from '@test/msw/handlers/chat';
+import { createServerChatFixtures, resetChatMock } from '@test/msw/handlers/chat';
 import { setSessionScenario } from '@test/msw/scenarios/session';
 import { renderWithProviders } from '@test/renderWithProviders';
 
@@ -71,44 +71,33 @@ describe('ChatRoomPage', () => {
   });
 });
 
-describe('기숙사 인증 전 채팅', () => {
+describe('기숙사 인증과 채팅', () => {
   beforeEach(() => resetChatMock());
 
-  it.each([
-    ['uncertified', '기숙사 인증이 필요해요'],
-    ['pending', '기숙사 인증을 확인하고 있어요'],
-  ] as const)('%s이면 매칭방 대신 안내를 띄우고, 대화를 읽음 처리하지 않는다', async (session, title) => {
+  it.each(['uncertified', 'pending'] as const)('%s이어도 열린 매칭방은 그대로 쓰고, 새 확정만 막는다', async (session) => {
     setSessionScenario({ session });
-    const before = getChatMockReadCursor(1);
-    const { router } = renderWithProviders({ route: paths.chatRoom('1') });
+    renderWithProviders({ route: paths.chatRoom('1') });
 
-    expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /^CH-02 / })).toBeInTheDocument();
-    expect(screen.queryByLabelText('메시지')).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: '룸메이트 확정' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '기숙사 인증하기' }) !== null).toBe(session === 'uncertified');
-
-    await userEvent.click(screen.getByRole('button', { name: '뒤로' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe(paths.chats));
-    expect(getChatMockReadCursor(1)).toBe(before);
+    expect(await screen.findByLabelText('메시지')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '지아' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '확정하기' })).not.toBeInTheDocument();
+    expect(screen.queryByText('기숙사 인증이 필요해요')).not.toBeInTheDocument();
   });
 
-  it('매이트 방과 이룸봇은 인증 없이도 연다', async () => {
-    setSessionScenario({ session: 'uncertified' });
-    const { router } = renderWithProviders({ route: paths.chatRoom('2') });
-    expect(await screen.findByText('6시에 로비에서 봬요!')).toBeInTheDocument();
-
-    await act(() => router.navigate(paths.chatRoom('bot')));
-    expect(await screen.findByRole('heading', { name: '이룸봇' })).toBeInTheDocument();
-  });
-
-  it('목록에서 매칭방의 미리보기와 안 읽은 수를 가리고, 매이트 방은 그대로 보인다', async () => {
+  it('인증 전에도 목록에서 매칭방의 미리보기를 보인다', async () => {
     setSessionScenario({ session: 'uncertified' });
     renderWithProviders({ route: paths.chats });
 
-    const jia = await screen.findByRole('button', { name: '매칭 채팅 지아' });
-    expect(jia).toHaveTextContent('기숙사 인증 후 이용할 수 있어요');
-    expect(screen.queryByText('혹시 입사 전에 한 번 만나볼래요?')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '매이트 채팅 오늘 저녁 학식 같이 드실 분, 안 읽은 메시지 2개' })).toBeInTheDocument();
+    expect(await screen.findByText('혹시 입사 전에 한 번 만나볼래요?')).toBeInTheDocument();
+  });
+
+  it('이룸봇 첫 질문 전에 국외이전 동의서 원문을 보인다', async () => {
+    const user = userEvent.setup();
+    setSessionScenario({ session: 'uncertified' });
+    renderWithProviders({ route: paths.chatRoom('bot') });
+    await user.type(await screen.findByLabelText('메시지'), '통금이 언제야?');
+    await user.click(screen.getByRole('button', { name: '메시지 보내기' }));
+
+    expect(await screen.findByText(/OpenAI OpCo/)).toBeInTheDocument();
   });
 });

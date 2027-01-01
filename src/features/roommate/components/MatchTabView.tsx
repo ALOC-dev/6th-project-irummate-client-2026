@@ -161,8 +161,12 @@ export function MatchTabView({ userId, filter, onFilterChange, onOpenMate, onOpe
             {MATCH_COPY.deadlinePrefix} {dday}
           </p>
         ) : null}
-        <h2 id="today-recommendations-title" className="m-0 mb-4 text-center text-title-3 font-semibold tracking-irum-tight text-fg-strong">
-          {MATCH_COPY.todayArrived(monthDayLabel(kstToday(at)) ?? '')}
+        {/* 추천 대신 동의·인증 안내를 보일 때는 "도착했어요" 제목을 화면에서 숨긴다. */}
+        <h2
+          id="today-recommendations-title"
+          className={today.length === 0 && consentPanel ? 'sr-only' : 'm-0 mb-4 text-center text-title-3 font-semibold tracking-irum-tight text-fg-strong'}
+        >
+          {today.length === 0 && consentPanel ? MATCH_COPY.todayTitle : MATCH_COPY.todayArrived(monthDayLabel(kstToday(at)) ?? '')}
         </h2>
         {today.length === 0 ? (
           // 확정한 상대가 있으면 동의가 없어도 목록은 온다. 그때는 추천 받기 대신 동의를 먼저 받는다.

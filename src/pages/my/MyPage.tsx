@@ -2,10 +2,11 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
-import { useLogout, useRevalidateSession, useWithdraw } from '@features/auth';
+import { useLogout, useRevalidateSession, useSession, useWithdraw } from '@features/auth';
 import { forgetRegisteredDevice, unregisterCurrentDevice } from '@features/notification';
 import { ProfileAvatarSheet, StudentIdCard, useMyProfile } from '@features/profile';
 import { ReportGuideCard, ReportGuideSheet } from '@features/report';
+import { SurveyDeletePanel } from '@features/roommate';
 import { PrivacySettingsSheet, PUBLIC_POLICIES, PUBLIC_POLICY_KEYS } from '@features/terms';
 import { env } from '@shared/config/env';
 import { externalBrowser } from '@shared/platform';
@@ -36,6 +37,7 @@ function MenuCard({ children }: { children: ReactNode }) {
 // 로그아웃·탈퇴 뒤 화면 이동은 가드가 한다(비로그인 → 로그인 화면).
 export default function MyPage() {
   const revalidateSession = useRevalidateSession();
+  const { user } = useSession();
   const navigate = useNavigate();
   const profile = useMyProfile();
   const { logout, isPending: isLoggingOut } = useLogout();
@@ -140,7 +142,9 @@ export default function MyPage() {
         onClose={edit.close}
         onSaved={() => setToast(MESSAGES.avatarSaved)}
       />
-      <PrivacySettingsSheet open={settings.value === 'privacy'} onClose={settings.close} onFeatureWithdrawn={revalidateSession} />
+      <PrivacySettingsSheet open={settings.value === 'privacy'} onClose={settings.close} onFeatureWithdrawn={revalidateSession}>
+        <SurveyDeletePanel userId={user?.id ?? ''} />
+      </PrivacySettingsSheet>
       <WithdrawConfirmSheet
         open={confirm.value === 'withdraw'}
         isPending={isWithdrawing}

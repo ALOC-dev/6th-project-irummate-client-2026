@@ -11,6 +11,7 @@ const YESTERDAY = '2026-12-01T09:00:00';
 function card(userId: string, matchStatus: string, matchDate: string): MatchCard {
   return {
     userId,
+    withdrawn: false,
     displayName: '닉네임',
     gender: null,
     age: null,

@@ -37,8 +37,8 @@ interface ChatRoomViewProps {
    * refreshRoom은 채팅방 정보를 서버에서 다시 받는다.
    */
   renderBanner?: (room: ChatRoomSummary, refreshRoom: () => void) => ReactNode;
-  /** 지금 이용할 수 없는 방이면 방 대신 그릴 화면. 이때는 대화를 불러오거나 읽음 처리하지 않는다. 이용할 수 있으면 null. */
-  renderLocked?: (room: ChatRoomSummary) => ReactNode;
+  /** 이룸봇 첫 질문 전에 보일 국외이전 동의서. 다른 feature 컴포넌트라 페이지가 넘긴다. */
+  botConsentDocument?: ReactNode;
   /** 상대 메시지를 꾹 눌러 신고하기를 골랐을 때. 넘기지 않으면 메뉴가 뜨지 않는다. */
   onReportMessage?: (message: ChatMessage, room: ChatRoomSummary) => void;
   /** 상대 메시지를 꾹 눌러 차단하기를 골랐을 때 */
@@ -59,7 +59,7 @@ export function ChatRoomView({
   today = new Date(),
   myUserId = null,
   renderBanner,
-  renderLocked,
+  botConsentDocument,
   onReportMessage,
   reportHint,
   reportDemo = false,
@@ -75,8 +75,7 @@ export function ChatRoomView({
   const [now] = useState(today);
   const rooms = useChatRooms(now);
   const room = isBot ? BOT_ROOM : rooms.rooms.find((item) => item.id === roomId);
-  const locked = room ? renderLocked?.(room) ?? null : null;
-  const readable = Boolean(room) && !isBot && locked === null;
+  const readable = Boolean(room) && !isBot;
   const history = useChatMessages(roomId, myUserId, readable);
   const partnerBlocked = Boolean(room?.partnerId && blockedUserIds?.has(room.partnerId));
   // 차단한 방의 읽음 처리는 서버가 거절한다(403). 차단 목록을 알기 전에는 보내지 않는다.
@@ -160,7 +159,6 @@ export function ChatRoomView({
     );
   }
 
-  if (locked !== null) return locked;
 
   const banner = renderBanner?.(room, () => void rooms.refetch());
   const showNames = Boolean(room.group) || room.category === 'admin' || room.category === 'bot';
@@ -329,6 +327,7 @@ export function ChatRoomView({
             </div>
           )}
         >
+          {botConsentDocument}
           <p className="m-0 text-caption text-fg-muted">동의는 이룸봇 질문에만 쓰여요. 한 번 동의하면 다음 질문부터는 묻지 않아요.</p>
         </BottomSheet>
       ) : null}

@@ -31,6 +31,10 @@ export const PROFILE_COPY = {
   notFoundTitle: '찾을 수 없는 상대예요',
   notFoundDescription: '추천 목록에서 다시 확인해 주세요.',
   goMatch: '매칭으로 가기',
+  // 임시: 상세 정보 없이 확정 관계만 남은 상대
+  confirmed: '룸메이트 확정',
+  confirmedOnly: '룸메이트로 확정한 상대예요. 지금은 프로필과 설문 답변을 볼 수 없어요.',
+  confirmedWithdrawn: '룸메이트로 확정했던 상대가 탈퇴했어요.',
   staleReaction: '상대의 상태가 바뀌었어요. 다시 확인해 주세요.',
   reactionFailed: '요청을 보내지 못했어요. 잠시 후 다시 시도해 주세요.',
 } as const;

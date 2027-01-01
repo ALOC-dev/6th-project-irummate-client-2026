@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 import { BottomSheet, Button, Switch } from '@shared/ui';
 
@@ -16,15 +16,18 @@ export interface PrivacySettingsSheetProps {
   onClose(): void;
   // 기능별 동의를 철회한 뒤 부른다. 인증 동의를 철회하면 인증이 끝나므로 페이지가 세션을 다시 확인한다.
   onFeatureWithdrawn?(type: FeatureConsentType): unknown;
+  // 동의 목록 아래에 둘 것(설문 답변 삭제). 다른 feature 컴포넌트라 페이지가 넘긴다.
+  children?: ReactNode;
 }
 
 // MY 개인정보 동의 관리 시트. 이름은 처리방침 원문의 철회 경로("마이페이지 → 개인정보 동의 관리")와 같다.
 // 여기서는 선택 동의를 철회만 한다. 인증 사진 AI 학습 활용·서비스 이용 기록 분석은 동의안 v2.0부터 비활성이라 새로 받지 않고,
 // AI FAQ 국외이전은 이룸봇 첫 질문 때 받는다. 동의한 항목만 보이고, 스위치를 끄면 바로 철회된다(철회는 동의만큼 쉬워야 함, ADR 0010 결정 6).
-export function PrivacySettingsSheet({ open, onClose, onFeatureWithdrawn }: PrivacySettingsSheetProps) {
+export function PrivacySettingsSheet({ open, onClose, onFeatureWithdrawn, children }: PrivacySettingsSheetProps) {
   return (
     <BottomSheet open={open} title="개인정보 동의 관리" onClose={onClose}>
       <PrivacySettingsContent onFeatureWithdrawn={onFeatureWithdrawn} />
+      {open ? children : null}
     </BottomSheet>
   );
 }

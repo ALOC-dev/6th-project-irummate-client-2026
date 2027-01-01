@@ -2,6 +2,7 @@ import { http, HttpResponse, type HttpHandler } from 'msw';
 
 import { mswAccessToken } from '../fixtures/session';
 import { getSessionScenario } from '../scenarios/session';
+import { isMswBlocked } from './block';
 import { fail, ok } from './envelope';
 import { getMswFeatureConsent, hasMswFeatureConsent, isMswContactAvailable, mswSemester } from './featureConsents';
 import { getMswMatchingPhase, hasMswSurvey, kstDate, resetMswRoommateSurvey, roommateSurveyHandlers } from './roommateSurvey';
@@ -52,17 +53,24 @@ export type MswMatchingBlock = 'notOpen' | 'surveyRequired' | null;
 let cards = new Map<string, CardStatus>();
 let block: MswMatchingBlock = null;
 let recommendedToday = false;
+// 추천 자격이 없어 확정 관계만 보이는 경우(인증 만료·동의 철회). 켜면 목록이 확정 카드의 이름·상태만 준다.
+let confirmedOnly: { withdrawn: boolean } | null = null;
 
 export function resetMswRoommate(): void {
   cards = new Map(FIXTURE.map((card) => [card.userId, card.matchStatus]));
   block = null;
   recommendedToday = false;
+  confirmedOnly = null;
   resetMswRoommateSurvey();
 }
 resetMswRoommate();
 
 export function setMswMatchingBlock(next: MswMatchingBlock): void {
   block = next;
+}
+
+export function setMswConfirmedOnly(next: { withdrawn: boolean } | null): void {
+  confirmedOnly = next;
 }
 
 export function getMswCardStatus(userId: string): CardStatus | undefined {
@@ -77,7 +85,8 @@ function kstLocalDateTime(daysAgo: number): string {
 function toResponse(card: FixtureCard) {
   return {
     userId: card.userId,
-    name: '서버닉네임',
+    name: '닉네임',
+    withdrawn: false,
     gender: 'FEMALE',
     age: 21,
     introduce: '조용한 편이에요.',
@@ -149,6 +158,19 @@ export function mswContactContexts() {
 
 export const roommateHandlers: HttpHandler[] = [
   http.get('*/api/matching/status', ({ request }) => {
+    if (confirmedOnly) {
+      const { withdrawn } = confirmedOnly;
+      const list = FIXTURE.filter((card) => cards.get(card.userId) === 'FINAL_CONFIRMED' && !isMswBlocked(card.userId)).map((card) => ({
+        userId: card.userId,
+        name: withdrawn ? '탈퇴한 사용자' : '확정상대',
+        withdrawn,
+        matchStatus: 'FINAL_CONFIRMED',
+        matchDate: withdrawn ? kstLocalDateTime(0) : null,
+        preferredAnswers: [],
+      }));
+      if (list.length === 0) return fail(403, 'CERTIFICATION_REQUIRED', '기숙사 인증이 필요합니다.');
+      return HttpResponse.json({ status: 200, code: 'OK', message: '매칭 카드 조회 성공', data: list, errors: null, size: list.length });
+    }
     const blocked = guard(request);
     if (blocked) return blocked;
     const list = FIXTURE.map(toResponse);

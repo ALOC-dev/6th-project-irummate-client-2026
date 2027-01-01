@@ -19,4 +19,16 @@ export const SURVEY_COPY = {
   retry: '다시 시도',
   close: '닫기',
   back: '이전',
+
+  // 임시: MY 개인정보 동의 관리의 설문 답변 삭제
+  deleteTitle: '설문 답변 삭제',
+  deleteDescription: '동의는 그대로 두고 저장된 답변만 지워요.',
+  deleteButton: { INTRODUCTION: '자기소개만 삭제', ALL: '설문 전체 삭제' },
+  deleteNotice: {
+    INTRODUCTION: '작성한 자기소개만 삭제돼요. 다른 설문 답변과 매칭 상태는 그대로예요.',
+    ALL: '자기소개를 포함한 내 설문과 일치율이 삭제되고, 추천과 확정 전 매칭이 종료돼요. 되돌릴 수 없어요.',
+  },
+  deleteCancel: '취소',
+  deleteConfirm: '삭제하기',
+  deleteFailed: '삭제하지 못했어요. 잠시 후 다시 시도해 주세요',
 } as const;

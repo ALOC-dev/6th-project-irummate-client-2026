@@ -7,7 +7,7 @@ import { AlertDialog, Button, EmptyState, FilterChip, GlassCard, IconButton, Inl
 
 import { useChatRooms } from '../hooks/useChat';
 import { BOT_ROOM, previewOf } from '../model/fixtures';
-import type { ChatCategory, ChatRoomSummary } from '../model/types';
+import type { ChatCategory } from '../model/types';
 import { ChatAvatar } from './ChatAvatar';
 import { chatCategoryLabel } from './chatCategoryStyle';
 import { ChatIcon } from './ChatIcon';
@@ -16,8 +16,6 @@ const FILTERS: Array<[ChatCategory, string]> = [['all', '전체'], ['match', '�
 
 interface ChatListViewProps {
   now?: Date;
-  /** 지금 이용할 수 없는 방이면 미리보기 대신 보일 문구. 안 읽은 수도 숨긴다. 이용할 수 있으면 null. */
-  lockedPreview?: (room: ChatRoomSummary) => string | null;
   /** 내가 차단한 사람들. 아직 모르면 null. */
   blockedUserIds?: ReadonlySet<string> | null;
   /** 목록에서 지운 1:1 방의 상대. 차단한 동안만 숨긴다. */
@@ -27,7 +25,7 @@ interface ChatListViewProps {
   onAnswerHide?: (partnerId: string, hide: boolean) => void;
 }
 
-export function ChatListView({ now: nowProp, lockedPreview, blockedUserIds, hiddenPartnerIds, askHidePartnerId = null, onAnswerHide }: ChatListViewProps = {}) {
+export function ChatListView({ now: nowProp, blockedUserIds, hiddenPartnerIds, askHidePartnerId = null, onAnswerHide }: ChatListViewProps = {}) {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<ChatCategory>('all');
   const [toast, setToast] = useState('');
@@ -76,7 +74,7 @@ export function ChatListView({ now: nowProp, lockedPreview, blockedUserIds, hidd
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {rooms.map((room) => {
               const blocked = Boolean(room.partnerId && blockedUserIds?.has(room.partnerId));
-              const locked = lockedPreview?.(room) ?? (blocked ? '차단한 사용자예요' : null);
+              const locked = blocked ? '차단한 사용자예요' : null;
               const unread = locked === null ? room.unread : 0;
               return (
                 <li key={room.id}>
