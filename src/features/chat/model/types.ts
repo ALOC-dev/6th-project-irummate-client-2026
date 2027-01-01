@@ -39,6 +39,8 @@ export interface ChatMessage {
   sender: ChatMessageSender;
   text: string;
   sentAt: string;
+  /** ISO 시각. 이룸봇 대화에만 있고 날짜 구분에 쓴다. */
+  createdAt?: string;
   from?: string;
   /** 보낸 사람의 사용자 번호(서버가 준 암호화 글자). 남의 메시지에만 있고 신고에 쓴다. */
   senderId?: string;

@@ -157,12 +157,14 @@ describe('이룸봇 국외이전 동의', () => {
     const withdrawnId = getMswFaqDecisionId();
 
     await act(() => router.navigate(paths.chatRoom('bot')));
+    // 철회해도 지난 대화는 남는다(ADR 0028).
+    expect(await screen.findByText('신청 마감 언제예요?', {}, slow)).toBeInTheDocument();
     await ask('신청 마감 다시 알려줘');
     await screen.findByRole('button', { name: '동의하고 보내기' }, slow);
     expect(asked).toBe(1);
 
     await agreeInSheet();
-    expect(await screen.findByText(/10월 6일 23:59까지예요. 매칭이/, {}, slow)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByText(/10월 6일 23:59까지예요. 매칭이/)).toHaveLength(2), slow);
     expect(screen.getByText('신청 마감 다시 알려줘')).toBeInTheDocument();
     expect(asked).toBe(2);
     expect(getMswFaqConsent()).toBe(true);
