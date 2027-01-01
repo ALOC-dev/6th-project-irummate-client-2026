@@ -16,11 +16,11 @@ export function BotTyping({ room }: { room: ChatRoomSummary }) {
   }, []);
 
   return (
-    <div ref={ref} className="mt-2.5 flex scroll-mb-24 items-start gap-2 animate-irum-rise-in motion-reduce:animate-none">
+    <div ref={ref} className="mt-2.5 flex scroll-mb-24 items-start gap-2 animate-irum-fade-in motion-reduce:animate-none">
       <Avatar name={room.name} seed={room.peerId} size={32} decorative />
       <div className="flex max-w-[72%] flex-col gap-1">
         <span aria-hidden="true" className="text-caption font-semibold text-fg-muted">{room.name}</span>
-        <div className="flex h-[42px] w-fit items-center rounded-[20px] rounded-tl-[6px] bg-[var(--color-white)] px-[15px] shadow-sm">
+        <div className="flex h-[42px] w-fit origin-top-left animate-irum-bubble-grow items-center rounded-[20px] motion-reduce:animate-none rounded-tl-[6px] bg-[var(--color-white)] px-[15px] shadow-sm">
           <span className="sr-only">{room.name}이 답을 찾고 있어요</span>
           <span aria-hidden="true" className="flex items-center gap-[5px]">
             {DOT_DELAYS.map((animationDelay) => (

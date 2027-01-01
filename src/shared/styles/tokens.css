@@ -232,6 +232,8 @@
   --animate-irum-beat: irum-beat 2.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   --animate-irum-typing: irum-typing 1.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   --animate-irum-wave: irum-wave 1.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  --animate-irum-bubble-grow: irum-bubble-grow 640ms cubic-bezier(0.24, 1.22, 0.36, 1) both;
+  --animate-irum-ink: irum-ink 300ms 40ms ease-out backwards;
   --animate-irum-unfold: irum-unfold 520ms 2500ms var(--ease-irum-out) both;
   --animate-irum-shake: irum-shake 900ms cubic-bezier(0.37, 0, 0.63, 1) both;
   --animate-irum-shimmer: irum-shimmer 1.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
@@ -386,6 +388,15 @@
   @keyframes irum-unfold {
     from { grid-template-columns: 0fr; opacity: 0; }
     to { grid-template-columns: 1fr; opacity: 1; }
+  }
+  /* 작은 말풍선이 제 크기로 커짐. 시작 크기는 쓰는 쪽이 --bubble-from으로 정한다. */
+  @keyframes irum-bubble-grow {
+    from { transform: scale(var(--bubble-from, 0.4)); }
+    to { transform: scale(1); }
+  }
+  /* 말풍선이 커지는 동안 글자가 뒤따라 나타남 */
+  @keyframes irum-ink {
+    from { color: transparent; }
   }
   @keyframes irum-typing {
     0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }

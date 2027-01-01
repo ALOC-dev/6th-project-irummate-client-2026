@@ -14,6 +14,7 @@ import { useChatSocket } from '../socket/ChatSocketHost';
 import { ChatAvatar } from './ChatAvatar';
 import { ChatIcon } from './ChatIcon';
 import { BlockedMessage } from './BlockedMessage';
+import { BotAnswerReveal } from './BotAnswerReveal';
 import { BotTyping } from './BotTyping';
 import { MessageMenu, type PressedMessage } from './MessageMenu';
 import { MyMessageBubble } from './MyMessageBubble';
@@ -265,17 +266,17 @@ export function ChatRoomView({
                 {firstOfRun ? <Avatar name={message.from ?? (room.group ? '참여자' : room.name)} seed={message.fromId ?? room.peerId} size={32} decorative={showNames} /> : <span className="w-8 shrink-0" />}
                 <div className="flex max-w-[72%] flex-col gap-1">
                   {showNames && firstOfRun && (message.from || !room.group) ? <span className="text-caption font-semibold text-fg-muted">{message.from ?? room.name}</span> : null}
-                  {/* 이룸봇의 답은 기다리던 점 자리에 부드럽게 나타난다. 첫인사는 처음부터 있다. */}
-                  <div className={['flex items-end gap-1.5', isBot && index ? 'animate-irum-fade-in' : ''].join(' ')}>
-                    <OtherMessageBubble
+                  <div className="flex scroll-mb-24 items-end gap-1.5">
+                    {/* 이룸봇의 답은 기다리던 점 말풍선에서 커지며 열린다. 첫인사는 처음부터 있다. */}
+                    {isBot && index ? <BotAnswerReveal><OtherMessageBubble message={message} /></BotAnswerReveal> : <OtherMessageBubble
                       message={message}
                       demo={reportDemo && message.id === hintMessageId}
                       onLongPress={!isBot && onReportMessage && message.senderId ? (target, rect) => {
                         setPressed({ message: target, text: target.text, rect });
                         setMenuOpen(true);
                       } : undefined}
-                    />
-                    <span className="shrink-0 text-[10px] text-fg-subtle">{message.sentAt}</span>
+                    />}
+                    <span className={['shrink-0 text-[10px] text-fg-subtle', isBot && index ? 'animate-irum-fade-in [animation-delay:320ms]' : ''].join(' ')}>{message.sentAt}</span>
                   </div>
                 </div>
               </div>
