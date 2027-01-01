@@ -5,7 +5,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { paths } from '@app/router/paths';
 import { SURVEY_COPY, SURVEY_STEPS } from '@features/roommate';
+import { FAQ_TRANSFER_CONSENT } from '@features/terms';
 import { USER_INPUT_STORAGE_PREFIXES } from '@shared/config/deviceStorage';
+import { getMswFaqConsent, getMswFaqDecisionId } from '@test/msw/handlers/chat';
 import { fail } from '@test/msw/handlers/envelope';
 import { getMswFeatureConsent, setMswFeatureConsent } from '@test/msw/handlers/featureConsents';
 import { getMswSurvey, setMswHasSurvey, setMswMatchingPhase } from '@test/msw/handlers/roommateSurvey';
@@ -118,6 +120,58 @@ describe('추천 동의', () => {
 
     expect(await screen.findByRole('checkbox', { name: /프로필과 설문 답변/ }, slow)).toBeInTheDocument();
   });
+});
+
+describe('이룸봇 국외이전 동의', () => {
+  afterEach(() => server.events.removeAllListeners('request:start'));
+
+  it('동의 → MY에서 철회 → 다음 질문은 보내지 않고 다시 묻기 → 재동의하면 그 질문을 보낸다', async () => {
+    let asked = 0;
+    const agreed: unknown[] = [];
+    server.events.on('request:start', async ({ request }) => {
+      if (request.url.endsWith('/api/chatbot/ask')) asked += 1;
+      if (request.method !== 'PUT' || !request.url.endsWith('/consents/FAQ_OPENAI_TRANSFER')) return;
+      const body = (await request.clone().json()) as { action: string };
+      if (body.action === 'AGREE') agreed.push(body);
+    });
+    const { user, router } = open(paths.chatRoom('bot'));
+    const ask = async (text: string) => user.type(await screen.findByLabelText('메시지', {}, slow), `${text}{Enter}`);
+    const agreeInSheet = async () => {
+      const sheet = await screen.findByRole('dialog', { name: FAQ_TRANSFER_CONSENT.doc.title }, slow);
+      const submit = within(sheet).getByRole('button', { name: '동의하고 보내기' });
+      expect(submit).toBeDisabled();
+      await user.click(within(sheet).getByRole('checkbox'));
+      await user.click(submit);
+    };
+
+    await ask('신청 마감 언제예요?');
+    await agreeInSheet();
+    await screen.findByText(/10월 6일 23:59까지예요. 매칭이/, {}, slow);
+    expect(asked).toBe(1);
+
+    await act(() => router.navigate(`${paths.my}?settings=privacy`));
+    const toggle = await screen.findByRole('switch', { name: FAQ_TRANSFER_CONSENT.label }, slow);
+    await user.click(toggle);
+    await waitFor(() => expect(toggle).not.toBeInTheDocument(), slow);
+    expect(getMswFaqConsent()).toBe(false);
+    const withdrawnId = getMswFaqDecisionId();
+
+    await act(() => router.navigate(paths.chatRoom('bot')));
+    await ask('신청 마감 다시 알려줘');
+    await screen.findByRole('button', { name: '동의하고 보내기' }, slow);
+    expect(asked).toBe(1);
+
+    await agreeInSheet();
+    expect(await screen.findByText(/10월 6일 23:59까지예요. 매칭이/, {}, slow)).toBeInTheDocument();
+    expect(screen.getByText('신청 마감 다시 알려줘')).toBeInTheDocument();
+    expect(asked).toBe(2);
+    expect(getMswFaqConsent()).toBe(true);
+    // 첫 동의는 번호 없이, 재동의는 철회 기록의 번호로 보낸다. 버전은 서버 현재 버전이다.
+    expect(agreed).toEqual([
+      { action: 'AGREE', documentVersion: '1.0', expectedDecisionId: null },
+      { action: 'AGREE', documentVersion: '1.0', expectedDecisionId: withdrawnId },
+    ]);
+  }, 20_000);
 });
 
 describe('동의 철회와 기기에 남은 설문', () => {

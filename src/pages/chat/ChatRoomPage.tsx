@@ -7,7 +7,7 @@ import { BlockSheet, useBlockedUserIds, useBlockUser } from '@features/block';
 import { ChatRoomView, hiddenChats, type ChatRoomSummary } from '@features/chat';
 import { ReportDialog, ReportHint, useReportHint } from '@features/report';
 import { FinalConfirmPanel, useForgetMate } from '@features/roommate';
-import { ContactConsentPanel, FAQ_TRANSFER_CONSENT, PolicyDocument, useContactConsent } from '@features/terms';
+import { ContactConsentPanel, FAQ_TRANSFER_CONSENT, FaqTransferConsent, useContactConsent } from '@features/terms';
 
 import { Toast } from '@shared/ui';
 
@@ -98,7 +98,10 @@ export default function ChatRoomPage() {
         key={roomId}
         myUserId={user?.id ?? null}
         renderBanner={renderConfirmBanner}
-        botConsentDocument={<PolicyDocument doc={FAQ_TRANSFER_CONSENT.doc} />}
+        botConsent={{
+          title: FAQ_TRANSFER_CONSENT.doc.title,
+          render: (checked, onToggle) => <FaqTransferConsent checked={checked} onToggle={onToggle} />,
+        }}
         reportHint={hint.visible ? <ReportHint place="chat" {...hint.hintProps} /> : null}
         reportDemo={hint.demo}
         onReportMenuClosed={hint.close}

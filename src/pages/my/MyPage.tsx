@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
 import { useLogout, useRevalidateSession, useSession, useWithdraw } from '@features/auth';
+import { useForgetFaqConsent } from '@features/chat';
 import { forgetRegisteredDevice, unregisterCurrentDevice } from '@features/notification';
 import { ProfileAvatarSheet, StudentIdCard, useMyProfile } from '@features/profile';
 import { ReportGuideCard, ReportGuideSheet } from '@features/report';
@@ -39,6 +40,7 @@ function MenuCard({ children }: { children: ReactNode }) {
 export default function MyPage() {
   const revalidateSession = useRevalidateSession();
   const queryClient = useQueryClient();
+  const forgetFaqConsent = useForgetFaqConsent();
   const { user } = useSession();
   // 동의를 철회하면 서버만이 아니라 이 기기에 남은 것도 지운다: 쓰다 만 설문, 다른 화면이 받아 둔 추천 카드·설문.
   const forgetWithdrawn = (type: FeatureConsentType) => {
@@ -151,7 +153,12 @@ export default function MyPage() {
         onClose={edit.close}
         onSaved={() => setToast(MESSAGES.avatarSaved)}
       />
-      <PrivacySettingsSheet open={settings.value === 'privacy'} onClose={settings.close} onFeatureWithdrawn={forgetWithdrawn}>
+      <PrivacySettingsSheet
+        open={settings.value === 'privacy'}
+        onClose={settings.close}
+        onFeatureWithdrawn={forgetWithdrawn}
+        onFaqTransferChanged={forgetFaqConsent}
+      >
         <SurveyDeletePanel userId={user?.id ?? ''} />
       </PrivacySettingsSheet>
       <WithdrawConfirmSheet

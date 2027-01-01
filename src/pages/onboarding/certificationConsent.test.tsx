@@ -11,7 +11,7 @@ import { server } from '@test/msw/server';
 import { renderWithProviders } from '@test/renderWithProviders';
 
 const slow = { timeout: 5000 };
-const SHEET = { name: '기숙사 인증 동의' };
+const SHEET = { name: '기숙사 인증 이미지 수집·이용 동의' };
 const CONSENTS = '*/api/privacy/consents/me';
 const CHANGE = '*/api/privacy/consents/CERTIFICATION_COLLECTION';
 
@@ -50,6 +50,15 @@ async function pickPhoto(user: ReturnType<typeof userEvent.setup>) {
 const send = () => screen.getByRole('button', { name: '인증 요청 보내기' });
 
 describe('기숙사 인증 동의 시트', () => {
+  it('동의서 제목과 동의 문장은 한 번씩만 보인다', async () => {
+    renderWithProviders({ route: `${paths.onboarding.certification}?consent=1` });
+    const sheet = await screen.findByRole('dialog', SHEET, slow);
+    await within(sheet).findByRole('checkbox');
+
+    expect(within(sheet).getAllByText(SHEET.name)).toHaveLength(1);
+    expect(within(sheet).getAllByText(/기숙사 인증 자료의 수집·이용에 동의합니다/)).toHaveLength(1);
+  });
+
   it('동의를 저장하는 중에 시트를 닫으면 화면에 그대로 머물고 사진을 보내지 않는다', async () => {
     let release = () => {};
     const gate = new Promise<void>((resolve) => { release = resolve; });

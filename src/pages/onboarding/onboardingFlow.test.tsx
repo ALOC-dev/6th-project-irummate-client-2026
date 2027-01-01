@@ -139,7 +139,7 @@ describe('가입 흐름', () => {
     await user.click(screen.getByRole('button', { name: /앨범에서 선택/ }));
     await screen.findByRole('img', { name: '업로드한 합격 화면' });
     await user.click(screen.getByRole('button', { name: '인증 요청 보내기' }));
-    const consent = await screen.findByRole('dialog', { name: '기숙사 인증 동의' });
+    const consent = await screen.findByRole('dialog', { name: '기숙사 인증 이미지 수집·이용 동의' });
     await user.click(await within(consent).findByRole('checkbox'));
     await user.click(within(consent).getByRole('button', { name: '동의하고 계속하기' }));
     await waitFor(() => expect(getMswFeatureConsent('CERTIFICATION_COLLECTION').status).toBe('AGREED'));

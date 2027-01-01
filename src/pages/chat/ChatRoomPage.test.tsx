@@ -91,13 +91,19 @@ describe('기숙사 인증과 채팅', () => {
     expect(await screen.findByText('혹시 입사 전에 한 번 만나볼래요?')).toBeInTheDocument();
   });
 
-  it('이룸봇 첫 질문 전에 국외이전 동의서 원문을 보인다', async () => {
+  it('이룸봇 첫 질문 전에 국외이전 동의서 원문을 보이고, 직접 체크해야 보낸다', async () => {
     const user = userEvent.setup();
     setSessionScenario({ session: 'uncertified' });
     renderWithProviders({ route: paths.chatRoom('bot') });
     await user.type(await screen.findByLabelText('메시지'), '통금이 언제야?');
     await user.click(screen.getByRole('button', { name: '메시지 보내기' }));
 
-    expect(await screen.findByText(/OpenAI OpCo/)).toBeInTheDocument();
+    const sheet = await screen.findByRole('dialog', { name: 'AI FAQ 질문 개인정보 국외이전 동의' });
+    expect(within(sheet).getByText(/OpenAI OpCo/)).toBeInTheDocument();
+    const send = within(sheet).getByRole('button', { name: '동의하고 보내기' });
+    expect(send).toBeDisabled();
+    await user.click(within(sheet).getByRole('checkbox', { name: /질문에 포함된 개인정보를 OpenAI에 국외이전하는 데 동의합니다/ }));
+    await user.click(send);
+    expect(await screen.findByText('아직 그 질문은 잘 모르겠어요. 생활관 행정실로 문의해 주세요.')).toBeInTheDocument();
   });
 });

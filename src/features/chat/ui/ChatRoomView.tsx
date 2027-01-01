@@ -6,7 +6,6 @@ import { Avatar, BottomSheet, Button, EmptyState, IconButton, MetaLine, PageHead
 
 import { useChatbot, useChatMessages, useChatRooms, useMarkRoomRead } from '../hooks/useChat';
 import { CHAT_MESSAGE_MAX_LENGTH } from '../model/chatEvents';
-import { FAQ_CONSENT_NOTICE } from '../model/faqConsent';
 import { BOT_GREETING, BOT_ROOM } from '../model/fixtures';
 import { formatMessageTime } from '../model/serverChat';
 import type { ChatMessage, ChatRoomSummary } from '../model/types';
@@ -37,8 +36,8 @@ interface ChatRoomViewProps {
    * refreshRoom은 채팅방 정보를 서버에서 다시 받는다.
    */
   renderBanner?: (room: ChatRoomSummary, refreshRoom: () => void) => ReactNode;
-  /** 이룸봇 첫 질문 전에 보일 국외이전 동의서. 다른 feature 컴포넌트라 페이지가 넘긴다. */
-  botConsentDocument?: ReactNode;
+  /** 이룸봇 첫 질문 전에 보일 국외이전 동의서와 동의 체크. 다른 feature 컴포넌트라 페이지가 넘긴다. 없으면 동의를 받지 않는다. */
+  botConsent?: { title: string; render(checked: boolean, onToggle: () => void): ReactNode };
   /** 상대 메시지를 꾹 눌러 신고하기를 골랐을 때. 넘기지 않으면 메뉴가 뜨지 않는다. */
   onReportMessage?: (message: ChatMessage, room: ChatRoomSummary) => void;
   /** 상대 메시지를 꾹 눌러 차단하기를 골랐을 때 */
@@ -59,7 +58,7 @@ export function ChatRoomView({
   today = new Date(),
   myUserId = null,
   renderBanner,
-  botConsentDocument,
+  botConsent,
   onReportMessage,
   reportHint,
   reportDemo = false,
@@ -81,6 +80,7 @@ export function ChatRoomView({
   // 차단한 방의 읽음 처리는 서버가 거절한다(403). 차단 목록을 알기 전에는 보내지 않는다.
   useMarkRoomRead(roomId, !readable || partnerBlocked || (room?.partnerId && blockedUserIds === null) ? null : history.newestId);
   const bot = useChatbot(BOT_ROOM.id, [BOT_GREETING]);
+  const [consentChecked, setConsentChecked] = useState(false);
   const socket = useChatSocket();
   // 확인을 기다리는 내 메시지는 서버 메시지 뒤에 붙인다. 확인을 받으면 서버 메시지로 바뀐다.
   const pending = useMemo<ChatMessage[]>(() => (socket?.pending ?? [])
@@ -197,8 +197,14 @@ export function ChatRoomView({
     void bot.send(text, clockNow(), () => setDraft(''));
   };
 
+  // 동의를 저장하지 못하면(409 등) 내용을 다시 확인하고 직접 체크하게 한다.
+  const agreeConsent = () => {
+    setConsentChecked(false);
+    void bot.agree(() => setDraft(''));
+  };
   // 취소하면 동의도 질문도 보내지 않고, 쓴 질문은 입력창에 남긴다.
   const cancelConsent = () => {
+    setConsentChecked(false);
     const text = bot.cancel();
     if (text) setDraft(text);
   };
@@ -313,22 +319,20 @@ export function ChatRoomView({
           </button>
         </div>
       </form>}
-      {isBot ? (
+      {isBot && botConsent ? (
         <BottomSheet
           open={bot.consentOpen}
-          title="질문을 전송할까요?"
-          description={FAQ_CONSENT_NOTICE}
+          title={botConsent.title}
           onClose={cancelConsent}
           footer={(
             <div className="flex flex-col gap-2">
               {bot.consentError ? <p role="alert" className="m-0 text-caption font-medium text-danger">{bot.consentError}</p> : null}
-              <Button size="lg" fullWidth loading={bot.agreeing} onClick={() => void bot.agree(() => setDraft(''))}>동의하고 보내기</Button>
+              <Button size="lg" fullWidth disabled={!consentChecked} loading={bot.agreeing} onClick={agreeConsent}>동의하고 보내기</Button>
               <Button variant="ghost" size="lg" fullWidth disabled={bot.agreeing} onClick={cancelConsent}>취소</Button>
             </div>
           )}
         >
-          {botConsentDocument}
-          <p className="m-0 text-caption text-fg-muted">동의는 이룸봇 질문에만 쓰여요. 한 번 동의하면 다음 질문부터는 묻지 않아요.</p>
+          {botConsent.render(consentChecked, () => setConsentChecked((value) => !value))}
         </BottomSheet>
       ) : null}
       <MessageMenu
