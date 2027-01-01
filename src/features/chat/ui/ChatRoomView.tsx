@@ -36,7 +36,7 @@ interface ChatRoomViewProps {
    * refreshRoom은 채팅방 정보를 서버에서 다시 받는다.
    */
   renderBanner?: (room: ChatRoomSummary, refreshRoom: () => void) => ReactNode;
-  /** 이룸봇 첫 질문 전에 보일 국외이전 동의서와 동의 체크. 다른 feature 컴포넌트라 페이지가 넘긴다. 없으면 동의를 받지 않는다. */
+  /** 이룸봇 첫 질문 전에 보일 국외이전 동의서와 동의 체크. 다른 feature 컴포넌트라 페이지가 넘긴다. 이룸봇 방에서는 꼭 넘긴다(없으면 동의 시트가 뜨지 않아 질문이 나가지 않는다). */
   botConsent?: { title: string; render(checked: boolean, onToggle: () => void): ReactNode };
   /** 상대 메시지를 꾹 눌러 신고하기를 골랐을 때. 넘기지 않으면 메뉴가 뜨지 않는다. */
   onReportMessage?: (message: ChatMessage, room: ChatRoomSummary) => void;
