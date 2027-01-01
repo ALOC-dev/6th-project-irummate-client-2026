@@ -44,6 +44,66 @@ npm run dev
 - **iOS는 아직 이 빌드로 출시할 수 없다.** `ios/App/App/App.entitlements`는 Debug·Release가 함께 쓰는 파일이고, 앱 연결 도메인이 `test.irummate.com`뿐이다. 운영 도메인 `www.irummate.com`의 `applinks`·`webcredentials`와 운영 도메인의 `apple-app-site-association`이 들어가기 전까지(ADR 0017 남은 일) 출시 빌드를 `npx cap sync ios`로 반영해도 카카오 로그인 복귀가 운영 주소로 동작하지 않는다.
 - `.env.release.local`은 `.gitignore`의 `.env.*` 규칙으로 커밋되지 않는다.
 
+### Android 출시 서명 (Google Play)
+
+Play 앱 서명을 쓴다. 키가 두 개이고 역할이 다르다.
+
+| 키 | 보관 | 역할 |
+| --- | --- | --- |
+| Play 앱 서명 키 | Google | 스토어에서 사용자에게 나가는 앱에 최종 서명한다. 우리가 직접 다루지 않는다 |
+| 업로드 키 | 팀(저장소 밖) | 우리가 만든 AAB에 서명해 "팀이 올린 파일"임을 Play에 증명한다. Play는 이 서명을 확인한 뒤 앱 서명 키로 다시 서명한다 |
+
+- 업로드 키를 잃어버리면 Play Console에서 업로드 키 재설정을 요청해야 한다. 처리될 때까지 새 버전을 올릴 수 없다.
+- 인증서 지문(SHA-256)은 공개해도 되는 정보다. 개인 키 파일(`*.jks`·`*.keystore`), `keystore.properties`, 비밀번호는 절대 커밋하지 않는다(`android/.gitignore`가 막는다).
+
+#### 최초 설정 (한 번만, 2027-01-02 완료)
+
+Play Console 내부 테스트 트랙에 첫 AAB를 올려 Play 앱 서명과 업로드 키가 등록돼 있다. 아래는 기록용이며 다시 하지 않는다.
+
+1. 업로드 키를 만든다. 비밀번호는 명령이 물어볼 때 입력한다(명령줄에 적지 않음). 키 파일은 저장소 밖에 둔다.
+   ```powershell
+   & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -keystore C:\Users\<사용자>\keys\irummate-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. 첫 AAB를 Play Console에 올리고 Play 앱 서명(Google에서 생성한 키)을 등록한다.
+3. Play Console의 Play 앱 서명 화면에서 **앱 서명 키**(기존 방식 인증서)와 **업로드 키**의 SHA-256 지문을 `assetLinks.ts`에 등록한다(아래 "도메인별 인증서 지문").
+4. 키 파일과 비밀번호를 서로 다른 안전한 곳에 백업한다(예: 비밀번호는 비밀번호 관리자, 키 파일은 개인 클라우드 드라이브).
+
+#### 이후 출시 빌드 (매번)
+
+새 업로드 키를 만들지 않는다. 등록된 업로드 키로만 서명해야 Play가 받는다.
+
+1. `android/keystore.properties`를 확인한다. 없으면 `android/keystore.properties.example`을 복사해 만든다. 경로는 `/`로 적고 UTF-8로 저장한다(한글 경로 가능). 설정이 맞는지는 아래로 확인한다(비밀번호는 출력되지 않음). release의 `Config: release`, `Alias: upload`가 나와야 한다.
+   ```powershell
+   cd android; .\gradlew :app:signingReport; cd ..
+   ```
+2. **AAB를 빌드하기 전에** `android/app/build.gradle`의 `versionCode`를 1 올린다. Play는 이미 올린 번호를 다시 받지 않는다. 필요하면 `versionName`도 바꾼다.
+3. 출시 웹 빌드 → Capacitor 동기화 → AAB 빌드 순서로 진행한다.
+   ```powershell
+   npm run build:release; if ($?) { npx cap sync android }; if ($?) { cd android; .\gradlew bundleRelease; cd .. }
+   ```
+   결과: `android/app/build/outputs/bundle/release/app-release.aab`
+4. AAB의 서명을 확인한다. `jar verified.`와 업로드 키의 서명자가 나와야 한다.
+   ```powershell
+   & "C:\Program Files\Android\Android Studio\jbr\bin\jarsigner.exe" -verify -verbose -certs android\app\build\outputs\bundle\release\app-release.aab
+   ```
+5. Play Console의 해당 트랙(내부 테스트·비공개 테스트·프로덕션)에 올린다.
+
+- `keystore.properties`가 없으면 release 빌드는 서명 없이 만들어진다. CI와 키가 없는 PC의 빌드는 그대로 동작한다.
+
+#### 도메인별 인증서 지문
+
+Android 앱 연결 파일(`/.well-known/assetlinks.json`)은 빌드 모드별로 만들어진다(`docs/adr/0006-dev-production-domains.md` 결정 7). 지문은 저장소 루트의 `assetLinks.ts`에서만 관리하고, `public/`에는 두지 않는다.
+
+| | 테스트 배포 (`test.irummate.com`) | 운영 배포 (`www.irummate.com`) |
+| --- | --- | --- |
+| 빌드 명령 | `npm run build` | `npm run build:admin-web` |
+| 디버그 서명 | 믿음 | 믿지 않음 |
+| Play 앱 서명 키 | 믿지 않음 | 믿음 (Play에서 설치한 앱) |
+| 업로드 키 | 믿지 않음 | 믿음 (Play를 거치지 않고 직접 설치한 release APK) |
+
+- `npm run build:release`(출시 앱)도 운영 구성을 쓴다.
+- 지문을 바꾸거나 추가하면 `assetLinks.test.ts`의 기대값도 함께 확인한다.
+
 ## 배포용 포크
 
 Vercel은 원본 저장소가 아니라 배포용 포크(`iaruok/irummate-client`)에 연결한다. 원본의 `test`·`main`에 push가 생기면 `.github/workflows/mirror-deploy-fork.yml`이 같은 커밋을 포크의 같은 이름 브랜치로 복사한다.
