@@ -6,7 +6,8 @@ import { fail, ok } from '@test/msw/handlers/envelope';
 import { server } from '@test/msw/server';
 
 import { getInstallationId } from './installationId';
-import { forgetRegisteredDevice, syncPushDevice, unregisterCurrentDevice } from './pushRegistration';
+import { pushOptIn, pushReleasePending } from './pushOptIn';
+import { disablePushDevice, enablePushDevice, forgetRegisteredDevice, syncPushDevice, unregisterCurrentDevice } from './pushRegistration';
 
 interface Sent {
   method: string;
@@ -32,6 +33,9 @@ function recordPushRequests(): Sent[] {
 beforeEach(() => {
   vi.spyOn(runtime, 'isNative').mockReturnValue(true);
   vi.spyOn(runtime, 'platform').mockReturnValue('android');
+  vi.spyOn(push, 'deleteToken').mockResolvedValue();
+  window.localStorage.clear();
+  pushOptIn.set('on');
 });
 
 afterEach(() => {
@@ -119,6 +123,85 @@ describe('pushRegistration', () => {
     await expect(running).resolves.toBeUndefined();
     expect(calls).toBe(3);
     vi.useRealTimers();
+  });
+});
+
+describe('이 기기의 알림 이용 신청·해제', () => {
+  it.each([null, 'off'] as const)('신청하지 않았으면(%s) 권한이 있어도 토큰을 만들거나 등록하지 않는다', async (choice) => {
+    window.localStorage.clear();
+    if (choice) pushOptIn.set(choice);
+    vi.spyOn(push, 'checkPermission').mockResolvedValue('granted');
+    const getToken = vi.spyOn(push, 'getToken').mockResolvedValue('fcm-1');
+    const sent = recordPushRequests();
+
+    await syncPushDevice();
+    await syncPushDevice('fcm-2');
+
+    expect(getToken).not.toHaveBeenCalled();
+    expect(sent).toEqual([]);
+  });
+
+  it('받기를 고르면 권한을 물은 뒤 등록하고, 거부하면 등록하지 않는다', async () => {
+    const request = vi.spyOn(push, 'requestPermission').mockResolvedValue('denied');
+    const check = vi.spyOn(push, 'checkPermission').mockResolvedValue('denied');
+    vi.spyOn(push, 'getToken').mockResolvedValue('fcm-1');
+    const sent = recordPushRequests();
+
+    expect(await enablePushDevice()).toBe(false);
+    expect(sent).toEqual([]);
+
+    request.mockResolvedValue('granted');
+    check.mockResolvedValue('granted');
+    expect(await enablePushDevice()).toBe(true);
+    expect(sent.map((item) => item.method)).toEqual(['PUT']);
+  });
+
+  it('해제하면 서버 등록과 토큰을 지우고, 다시 켜도 재등록하지 않는다', async () => {
+    vi.spyOn(push, 'checkPermission').mockResolvedValue('granted');
+    vi.spyOn(push, 'getToken').mockResolvedValue('fcm-1');
+    const sent = recordPushRequests();
+    await syncPushDevice();
+
+    expect(await disablePushDevice()).toBe(true);
+    await syncPushDevice('fcm-new');
+
+    expect(sent.map((item) => item.method)).toEqual(['PUT', 'DELETE']);
+    expect(push.deleteToken).toHaveBeenCalledTimes(1);
+  });
+
+  it('해제 요청이 실패하면 남겨 두었다가 다음에 이어서 한다', async () => {
+    server.use(http.delete('*/api/push-tokens/:installationId', () => fail(403, 'FORBIDDEN', '거절')));
+    expect(await disablePushDevice()).toBe(false);
+    expect(pushReleasePending.get()).toBe(true);
+    expect(push.deleteToken).not.toHaveBeenCalled();
+
+    const sent = recordPushRequests();
+    await syncPushDevice();
+    expect(sent.map((item) => item.method)).toEqual(['DELETE']);
+    expect(push.deleteToken).toHaveBeenCalledTimes(1);
+    expect(pushReleasePending.get()).toBe(false);
+  });
+
+  it('등록하는 중에 해제해도 해제가 마지막에 남는다', async () => {
+    vi.spyOn(push, 'checkPermission').mockResolvedValue('granted');
+    vi.spyOn(push, 'getToken').mockResolvedValue('fcm-1');
+    const sent = recordPushRequests();
+
+    await Promise.all([syncPushDevice(), disablePushDevice()]);
+
+    expect(sent.at(-1)?.method).toBe('DELETE');
+  });
+
+  it('권한을 거둔 뒤 앱을 다시 켜도 남은 등록을 푼다', async () => {
+    window.localStorage.setItem('irummate.pushRegistered', '1');
+    vi.spyOn(push, 'checkPermission').mockResolvedValue('denied');
+    const sent = recordPushRequests();
+
+    await syncPushDevice();
+    await syncPushDevice();
+
+    expect(sent.map((item) => item.method)).toEqual(['DELETE']);
+    expect(pushOptIn.get()).toBe('on');
   });
 });
 

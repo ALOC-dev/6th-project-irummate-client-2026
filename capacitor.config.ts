@@ -17,6 +17,10 @@ const config: CapacitorConfig = {
     Keyboard: {
       resize: KeyboardResize.Native,
     },
+    // 앱을 보고 있을 때 온 푸시는 시스템 배너를 띄우지 않는다(Android 기본 동작과 같게). 알림 목록·안 읽은 개수만 갱신한다(ADR 0025).
+    FirebaseMessaging: {
+      presentationOptions: [],
+    },
   },
 };
 

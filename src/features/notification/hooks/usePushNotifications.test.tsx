@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -70,20 +70,17 @@ describe('usePushNotifications', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['notification'] });
   });
 
-  it('앱에서 가입을 마치면 권한을 한 번만 묻는다', async () => {
+  it('앱에서 가입을 마쳐도 받기를 고르기 전에는 권한을 묻거나 토큰을 만들지 않는다', async () => {
     vi.spyOn(runtime, 'isNative').mockReturnValue(true);
     vi.spyOn(runtime, 'platform').mockReturnValue('ios');
-    vi.spyOn(push, 'checkPermission').mockResolvedValue('prompt');
-    const request = vi.spyOn(push, 'requestPermission').mockResolvedValue('denied');
+    const request = vi.spyOn(push, 'requestPermission').mockResolvedValue('granted');
+    const getToken = vi.spyOn(push, 'getToken').mockResolvedValue('fcm-1');
 
-    const first = setup({ active: true });
-    await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
-    first.unmount();
-
-    const second = setup({ active: true });
+    setup({ active: true });
     await new Promise((resolve) => setTimeout(resolve, 0));
-    second.unmount();
-    expect(request).toHaveBeenCalledTimes(1);
+
+    expect(request).not.toHaveBeenCalled();
+    expect(getToken).not.toHaveBeenCalled();
   });
 
   it('웹에서는 권한을 묻지 않는다', async () => {

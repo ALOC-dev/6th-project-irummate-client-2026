@@ -49,8 +49,31 @@
 
 - `shared/platform/index.ts`: 타입 `PushPermission` 추가. `push`에 메서드 3개, `PushPayload`에 `targetType?` 추가
 
+## 네이티브 연결 (2027-01-01 추가)
+
+- `@capacitor-firebase/messaging@^8.7.0`(Capacitor 8용)을 넣었다. iOS에서도 FCM 토큰을 준다.
+- `push.ts`는 패키지의 JS 진입점을 불러오지 않고 `registerPlugin('FirebaseMessaging')`로 네이티브만 연결한다. 패키지의 웹 구현은 firebase 웹 SDK(선택 의존성)를 요구해 빌드가 깨지고, 웹은 푸시를 쓰지 않는다. 타입만 패키지에서 가져온다.
+- Firebase 프로젝트는 운영용 하나(`irummate`)다. test 서버에는 FCM 키가 없어 앱 안 알림 목록만 되고 푸시는 보내지 않는다(서버 박종혁, server#79). 앱 설정 파일은 이 하나로 test·운영 빌드에 같이 쓴다.
+- 설정 파일(`android/app/google-services.json`, `ios/App/App/GoogleService-Info.plist`)은 저장소에 올린다. 앱 안에 그대로 들어가는 공개 식별값이라 비밀이 아니고, 없으면 다른 사람이 앱을 빌드할 수 없다. 저장소가 공개이므로 Google Cloud 콘솔에서 API 키 사용처를 이 앱(패키지·번들 ID)으로 제한한다.
+- APNs 키는 서버 팀이 Firebase에 이미 올렸다.
+- 앱을 보고 있을 때 온 푸시는 iOS도 시스템 배너를 띄우지 않는다(`capacitor.config.ts`의 `FirebaseMessaging.presentationOptions: []`, Android 기본 동작과 같음). 권한 요청에는 영향이 없다(플러그인이 알림·배지·소리를 늘 요청).
+- iOS: `aps-environment` 권한(development, 배포 서명 때 Xcode가 production으로 바꿈), Background Modes의 remote-notification, `AppDelegate`에서 APNs 등록 결과를 플러그인에 넘김.
+- FCM 자동 초기화를 껐다(Android `firebase_messaging_auto_init_enabled`, iOS `FirebaseMessagingAutoInitEnabled`). 알림을 허용하기 전에는 메시징 토큰을 만들지 않고, 허용한 뒤 `push.getToken()`이 받는다(이슈 #163).
+- 기기 알림 설정 화면 열기(`push.openSettings`)는 여는 플러그인이 없어 그대로 `false`다.
+
+## 선택형 신청과 해제 (이슈 #163, 2027-01-01 추가)
+
+- 가입을 마친 뒤 홈에서 기기 알림 안내(`PushOptInSheet`)를 한 번 보인다. "알림 받기"를 골라야 OS 권한을 묻고 FCM 토큰을 받는다. "나중에"와 닫기는 같은 뜻이고, 알림 설정에서 언제든 켤 수 있다. 앞에서 정한 "가입 뒤 권한을 바로 묻기"를 대신한다.
+- 선택은 기기 저장소(`irummate.pushOptIn`)에 둔다. "이 기기에서 받기"라 계정이 아니라 기기를 따르고, 로그아웃해도 남는다.
+- 해제하면 서버 등록을 지우고 FCM 토큰을 지운다. 실패하면 표시를 남겨 앱에 돌아오거나 다시 켤 때 이어서 한다. 서버의 일시 중단·분류별 설정은 건드리지 않는다.
+- 등록과 해제는 한 줄로 세운다. 해제 뒤에 늦게 끝난 등록이 기기를 다시 묶지 않게 한다.
+- `PUSH_TRANSFER` 동의 API는 부르지 않는다.
+
 ## 남은 일 (uukdo, 네이티브)
 
-- `@capacitor-firebase/messaging` 추가(iOS에서도 FCM 토큰을 줌. `@capacitor/push-notifications`는 iOS에서 APNs 토큰을 주므로 쓰지 않음)
-- Firebase 설정 파일 두 개 넣기(저장소에 올릴지 팀과 정함), Android 알림 권한(13 이상), iOS Push Capability·APNs 키·Background Modes
-- `push.ts`를 플러그인으로 채우기, 실기기로 앱 상태별(보는 중·백그라운드·종료) 수신과 누름 이동 확인
+- Android 알림 아이콘(흰색 실루엣, 없으면 앱 아이콘이 흰 사각형으로 보임)
+- Google Cloud 콘솔에서 두 API 키 사용처 제한
+- 처리방침에 FCM·APNs 처리위탁·국외이전 문구 넣기. 법률 문안이라 팀이 정한 원문을 받아야 한다. **운영 출시 전에 필요하다**
+- iOS는 플러그인이 앱을 켤 때 `registerForRemoteNotifications()`를 불러, 신청 전에도 APNs에 등록된다. 플러그인을 고치거나 바꿔야 막을 수 있다
+- 플러그인의 `getToken()`은 FCM 자동 초기화를 다시 켠다. 그래서 한 번 신청했다가 해제하면 Firebase가 토큰을 새로 만들 수 있다. 앱은 그 토큰을 서버에 등록하지 않아 푸시는 오지 않는다
+- 실기기로 앱 상태별(보는 중·백그라운드·종료) 수신과 누름 이동 확인
