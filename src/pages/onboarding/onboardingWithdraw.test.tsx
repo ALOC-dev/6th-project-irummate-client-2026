@@ -12,7 +12,7 @@ import { screenHeading } from '@test/screenHeading';
 
 const slow = { timeout: 5000 };
 const WITHDRAW = { name: '회원탈퇴' };
-const SHEET = { name: '정말 탈퇴할까요?' };
+const SHEET = { name: '회원탈퇴를 신청할까요?' };
 
 const stages: [string, SessionScenario, string][] = [
   ['만 14세 확인', { session: 'certified', ageConfirmed: false }, paths.onboarding.age],
@@ -44,7 +44,7 @@ describe('가입 중 회원탈퇴', () => {
     expect(router.state.location.search).toBe('?confirm=withdraw');
     expect(requests).toBe(0);
 
-    await user.click(within(await screen.findByRole('dialog', SHEET)).getByRole('button', { name: '탈퇴하기' }));
+    await user.click(within(await screen.findByRole('dialog', SHEET)).getByRole('button', { name: '회원탈퇴' }));
 
     await screen.findByRole('heading', { name: screenHeading('ON-01') }, slow);
     expect(router.state.location.pathname).toBe(paths.login);
@@ -68,7 +68,7 @@ describe('가입 중 회원탈퇴', () => {
     server.use(http.delete('*/api/users/me', () => fail(500, 'INTERNAL_SERVER_ERROR', '서버 오류')));
     const { user, router } = start({ session: 'onboarding', stage: 'nickname' });
     await user.click(await screen.findByRole('button', WITHDRAW, slow));
-    await user.click(within(await screen.findByRole('dialog', SHEET)).getByRole('button', { name: '탈퇴하기' }));
+    await user.click(within(await screen.findByRole('dialog', SHEET)).getByRole('button', { name: '회원탈퇴' }));
 
     expect(await screen.findByText('탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(paths.onboarding.nickname);

@@ -27,6 +27,7 @@ describe('알림 설정의 이 기기 알림', () => {
     const toggle = await screen.findByRole('switch', { name: NAME });
     expect(toggle).toHaveAttribute('aria-checked', 'false');
     expect(screen.queryByText(/휴대폰 설정에서 알림이 꺼져 있어요/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '기기 알림 국외 이전 및 해제 방법 보기' })).toHaveAttribute('href', `${paths.policy('privacy')}#device-push`);
     await userEvent.click(toggle);
 
     await waitFor(() => expect(screen.getByRole('switch', { name: NAME })).toHaveAttribute('aria-checked', 'true'));

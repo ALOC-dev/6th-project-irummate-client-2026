@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { CONTACT_CONSENT, FEATURE_CONSENTS } from '../config/featureConsents';
-import { CONSENT_ITEMS, FAQ_TRANSFER_CONSENT, LOGIN_NOTICE_DOC, PUBLIC_POLICIES } from '../config/terms';
+import { AGE_CONFIRMATION_DOC, CONSENT_ITEMS, FAQ_TRANSFER_CONSENT, LOGIN_NOTICE_DOC, PUBLIC_POLICIES } from '../config/terms';
 import { inlineText, parsePolicyMarkdown, type Block, type ListBlock } from '../model/policyMarkdown';
 import { PolicyMarkdown } from './PolicyMarkdown';
 
@@ -35,13 +36,24 @@ describe('PolicyMarkdown', () => {
     },
   );
 
-  it.each([...Object.values(FEATURE_CONSENTS).map((item) => item.doc), CONTACT_CONSENT.doc])(
+  it.each([...Object.values(FEATURE_CONSENTS).map((item) => item.doc), CONTACT_CONSENT.doc, FAQ_TRANSFER_CONSENT.doc, AGE_CONFIRMATION_DOC])(
     '제목·동의 문장·채울 값은 화면이 따로 그려 본문에 남기지 않는다: $title',
     ({ title, body }) => {
       expect(body).not.toMatch(/☐|\{\{/);
       expect(body).not.toContain(title);
     },
   );
+
+  it.each(['device-push', 'delete-account'])('처리방침의 #%s 링크는 같은 문서의 제목으로 내려간다', async (id) => {
+    const { container } = render(<PolicyMarkdown source={PUBLIC_POLICIES.privacy.body} />);
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = function scrollIntoView(this: Element) {
+      scrolled.push(this);
+    };
+    await userEvent.click(container.querySelector(`a[href="#${id}"]`)!);
+    expect(scrolled).toEqual([container.querySelector(`#${id}`)]);
+    expect(scrolled[0]?.tagName).toMatch(/^H/);
+  });
 
   it('세 칸 이상인 표는 행마다 머리글을 이름표로 붙인다', () => {
     render(<PolicyMarkdown source={'| 항목 | 목적 | 기간 |\n|---|---|---|\n| 닉네임 | 구분 | 탈퇴 시 |\n| 학번 | 확인 | 탈퇴 시 |'} />);

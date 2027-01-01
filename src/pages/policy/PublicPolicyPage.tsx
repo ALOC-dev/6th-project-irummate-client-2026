@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
 import { useLocation } from 'react-router';
 
 import { paths } from '@app/router/paths';
 import { PolicyDocument, PUBLIC_POLICIES, type PublicPolicyKey } from '@features/terms';
 import { useGoBack } from '@shared/lib';
 import { Icon, IconButton, PageHeader } from '@shared/ui';
+
+import { anchorFromHash, useScrollToAnchor } from '../useScrollToAnchor';
 
 export interface PublicPolicyPageProps {
   policyKey: Extract<PublicPolicyKey, 'tos' | 'privacy'>;
@@ -17,11 +18,7 @@ export function PublicPolicyPage({ policyKey }: PublicPolicyPageProps) {
   const doc = PUBLIC_POLICIES[policyKey];
   const { hash } = useLocation();
   const goBack = useGoBack(paths.entry);
-
-  useEffect(() => {
-    if (!hash) return;
-    document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
-  }, [hash]);
+  useScrollToAnchor(anchorFromHash(hash));
 
   return (
     <main className="min-h-dvh break-keep pb-[calc(2rem+var(--safe-area-bottom))]">

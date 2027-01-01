@@ -51,7 +51,7 @@ const TERMS_OF_SERVICE_DOC: PolicyDoc = {
 };
 
 const PROFILE_COLLECTION_DOC: PolicyDoc = {
-  title: '개인정보 수집·이용 동의',
+  title: '기본 개인정보 수집·이용 동의',
   body: profileCollectionV2,
 };
 

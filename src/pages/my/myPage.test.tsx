@@ -107,14 +107,14 @@ describe('MY 회원탈퇴', () => {
     const view = openMy();
     await expectMy();
     await view.user.click(screen.getByRole('button', { name: '회원탈퇴' }));
-    const sheet = await screen.findByRole('dialog', { name: '정말 탈퇴할까요?' });
+    const sheet = await screen.findByRole('dialog', { name: '회원탈퇴를 신청할까요?' });
     return { ...view, sheet };
   }
 
-  it('확인 시트는 ?confirm=withdraw로 열고 지워지는 정보를 보여 준다', async () => {
+  it('확인 시트는 ?confirm=withdraw로 열고 삭제·잔존 범위를 보여 준다', async () => {
     const { router, sheet } = await openWithdraw();
     expect(router.state.location.search).toBe('?confirm=withdraw');
-    expect(within(sheet).getByText('내가 올린 매이트 모집 글')).toBeInTheDocument();
+    expect(within(sheet).getByText(/일부 정보는 탈퇴 후에도 남을 수 있어요/)).toBeInTheDocument();
   });
 
   it('취소하면 시트만 닫히고 MY에 남는다', async () => {
@@ -124,9 +124,19 @@ describe('MY 회원탈퇴', () => {
     expect(router.state.location.pathname).toBe(paths.my);
   });
 
+  it('삭제 범위를 열면 처리방침을 보여 주고, 닫으면 확인 시트로 돌아온다', async () => {
+    const { user, router, sheet } = await openWithdraw();
+    await user.click(within(sheet).getByRole('button', { name: '삭제 범위와 보유 기간 보기' }));
+    const policy = await screen.findByRole('dialog', { name: '개인정보 처리방침' });
+    expect(within(policy).getByRole('heading', { name: /^제5항/ })).toHaveAttribute('id', 'delete-account');
+    await user.click(within(policy).getByRole('button', { name: '닫기' }));
+    expect(await screen.findByRole('dialog', { name: '회원탈퇴를 신청할까요?' })).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?confirm=withdraw');
+  });
+
   it('탈퇴하기를 누르면 로그인 화면으로 간다', async () => {
     const { user, router, sheet } = await openWithdraw();
-    await user.click(within(sheet).getByRole('button', { name: '탈퇴하기' }));
+    await user.click(within(sheet).getByRole('button', { name: '회원탈퇴' }));
     await screen.findByRole('heading', { name: screenHeading('ON-01') }, slow);
     expect(router.state.location.pathname).toBe(paths.login);
   });
@@ -134,7 +144,7 @@ describe('MY 회원탈퇴', () => {
   it('탈퇴 요청이 실패하면 안내를 띄우고 로그인 상태를 유지한다', async () => {
     server.use(http.delete('*/api/users/me', () => fail(500, 'INTERNAL_SERVER_ERROR', '서버 오류')));
     const { user, router, sheet } = await openWithdraw();
-    await user.click(within(sheet).getByRole('button', { name: '탈퇴하기' }));
+    await user.click(within(sheet).getByRole('button', { name: '회원탈퇴' }));
     expect(await screen.findByRole('status')).toHaveTextContent('탈퇴하지 못했어요');
     expect(router.state.location.pathname).toBe(paths.my);
   });

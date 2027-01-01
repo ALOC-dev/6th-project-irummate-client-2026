@@ -15,7 +15,7 @@ export function PreferenceRow({ label, hint, description, checked, disabled = fa
   return (
     <div className={[
       'flex items-center gap-4 px-5 transition-opacity',
-      description ? 'min-h-17' : 'min-h-14',
+      description ? 'min-h-17 py-2' : 'min-h-14',
       disabled ? 'opacity-40' : '',
     ].join(' ')}>
       {description ? (

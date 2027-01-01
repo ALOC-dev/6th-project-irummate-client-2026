@@ -1,4 +1,4 @@
-import { Fragment, useMemo, type ReactNode } from 'react';
+import { Fragment, useMemo, type MouseEvent, type ReactNode } from 'react';
 
 import { inlineText, parsePolicyMarkdown, type Block, type Inline, type ListBlock } from '../model/policyMarkdown';
 
@@ -162,6 +162,12 @@ function infoRows(list: ListBlock): { name: Inline; value: Inline[] }[] | null {
   return rows;
 }
 
+// 같은 문서의 책갈피는 주소를 바꾸지 않고 내려간다. 뒤로가기가 이 문서를 연 화면으로 바로 돌아가게 하기 위해서다.
+function scrollToAnchor(event: MouseEvent<HTMLAnchorElement>) {
+  event.preventDefault();
+  document.getElementById(event.currentTarget.hash.slice(1))?.scrollIntoView?.();
+}
+
 function renderInline(nodes: readonly Inline[]): ReactNode {
   return nodes.map((node, index) => {
     switch (node.type) {
@@ -192,8 +198,9 @@ function renderInline(nodes: readonly Inline[]): ReactNode {
           <a
             key={index}
             href={node.href}
-            target="_blank"
-            rel="noopener noreferrer"
+            {...(node.href.startsWith('#')
+              ? { onClick: scrollToAnchor }
+              : { target: '_blank', rel: 'noopener noreferrer' })}
             className="font-medium [overflow-wrap:anywhere] text-fg-link underline underline-offset-2"
           >
             {renderInline(node.children)}

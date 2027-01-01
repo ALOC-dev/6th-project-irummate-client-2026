@@ -108,7 +108,7 @@ export function PlatformBridge() {
   return (
     <>
       <Outlet />
-      <PushOptInSheet active={inApp && location.pathname === paths.home} onOpenPrivacyPolicy={() => goTo(paths.policy('privacy'))} />
+      <PushOptInSheet active={inApp && location.pathname === paths.home} onOpenTransferNotice={() => goTo(`${paths.policy('privacy')}#device-push`)} />
       <Toast open={exitToastOpen} duration={EXIT_WINDOW_MS} onDismiss={() => setExitToastOpen(false)}>
         한 번 더 누르면 앱이 종료돼요
       </Toast>
