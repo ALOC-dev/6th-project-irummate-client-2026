@@ -35,15 +35,24 @@ describe('getOnboardingStage', () => {
     ['정지 계정 → login', { ...signedUp, status: 'BANNED', certificationStatus: 'APPROVED' }, introDone, 'login'],
     ['탈퇴 계정 → login', { status: 'WITHDRAWN' }, introDone, 'login'],
     ['계정 상태를 알 수 없음 → login', { status: null }, introDone, 'login'],
-    // 2. 관리자
+    // 2. 관리자(만 14세 확인보다 먼저)
     ['관리자 → admin', { role: 'ADMIN' }, fresh, 'admin'],
+    ['만 14세 확인 기록이 없는 관리자도 admin', { role: 'ADMIN', serverStage: 'AGE_CONFIRMATION' }, fresh, 'admin'],
     ['관리자는 인증 승인이어도 admin', { role: 'ADMIN', certificationStatus: 'APPROVED' }, fresh, 'admin'],
     ['정지된 관리자 → login', { role: 'ADMIN', status: 'BANNED' }, fresh, 'login'],
+    // 2-1. 만 14세 확인 전(서버 가입 단계) → 확인 화면
+    ['서버 단계가 만 14세 확인 → age', { serverStage: 'AGE_CONFIRMATION' }, introDone, 'age'],
+    ['가입을 마쳤어도 만 14세 확인 전이면 age', { ...signedUp, certificationStatus: 'APPROVED', serverStage: 'AGE_CONFIRMATION' }, introDone, 'age'],
     // 3. 인증 승인 + 닉네임 있음
     ['인증 승인 → certified', { ...signedUp, certificationStatus: 'APPROVED' }, introDone, 'certified'],
     ['인증 승인은 다른 기기(소개 표시 없음)여도 certified', { ...signedUp, certificationStatus: 'APPROVED' }, fresh, 'certified'],
     ['인증 승인은 설문 미완료여도 certified', { ...signedUp, certificationStatus: 'APPROVED', surveyCompleted: false }, fresh, 'certified'],
     ['닉네임을 정하기 전에 승인됨 → nickname', { ...details, certificationStatus: 'APPROVED' }, introDone, 'nickname'],
+    // 서버 가입 단계가 동의 단계면 기본 정보·인증 승인과 상관없이 약관 재동의
+    ['인증 승인 + 닉네임이어도 서버 단계가 약관 동의 → terms', { ...signedUp, certificationStatus: 'APPROVED', serverStage: 'TERMS_CONSENT' }, introDone, 'terms'],
+    ['기본 정보를 냈어도 서버 단계가 수집 동의 → terms', { ...details, serverStage: 'PROFILE_CONSENT' }, introDone, 'terms'],
+    ['서버 단계가 기본 정보면 동의를 마친 것 → intro', { termsAgreed: false, serverStage: 'DETAILS' }, fresh, 'intro'],
+    ['서버 단계가 가입 완료 + 인증 승인 → certified', { ...signedUp, certificationStatus: 'APPROVED', serverStage: 'COMPLETE' }, introDone, 'certified'],
     // 4. 약관 (termsAgreed: 서버 동의 기록. null이면 묻지 않음)
     ['서버 동의 기록이 미동의 → terms', { termsAgreed: false }, fresh, 'terms'],
     ['소개 표시가 있어도 서버 동의 기록이 미동의 → terms', { termsAgreed: false }, introDone, 'terms'],

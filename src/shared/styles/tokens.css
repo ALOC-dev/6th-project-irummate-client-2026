@@ -116,6 +116,8 @@
   --color-surface-page: transparent;
   --color-surface-card: var(--color-glass-card);
   --color-surface-sunken: var(--color-glass-input);
+  /* 약관처럼 긴 글을 읽는 카드. 뒤 배경이 글자에 비치지 않게 거의 불투명하다. */
+  --color-surface-reading: rgb(255 255 255 / 90%);
   /* 카테고리·채팅방 아이콘 타일 배경(살짝 어두운 흰색) */
   --color-surface-icon: var(--color-ink-100);
   --color-surface-overlay: rgb(20 26 51 / 20%);

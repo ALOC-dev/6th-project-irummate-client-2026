@@ -83,12 +83,12 @@ describe('MY', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
-  it('개인정보 설정은 ?settings=privacy 시트로 열고 닫기로 닫는다', async () => {
+  it('개인정보 동의 관리은 ?settings=privacy 시트로 열고 닫기로 닫는다', async () => {
     const { user, router } = openMy();
     await expectMy();
-    await user.click(screen.getByRole('button', { name: '개인정보 설정' }));
+    await user.click(screen.getByRole('button', { name: '개인정보 동의 관리' }));
     expect(router.state.location.search).toBe('?settings=privacy');
-    const sheet = await screen.findByRole('dialog', { name: '개인정보 설정' });
+    const sheet = await screen.findByRole('dialog', { name: '개인정보 동의 관리' });
     await user.click(within(sheet).getByRole('button', { name: '닫기' }));
     await waitFor(() => expect(router.state.location.search).toBe(''));
   });

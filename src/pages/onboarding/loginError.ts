@@ -1,5 +1,5 @@
 // 로그인 실패 표시(주소의 ?error=이유) → 로그인 화면 토스트 문구.
-// 이유는 카카오 콜백 실패(invalid·failed)와 로그인 시작 실패(start), 서버가 막은 계정(banned·withdrawn)이다. Apple 로그인 실패도 failed 문구를 쓴다.
+// 이유는 카카오 콜백 실패(invalid·failed)와 로그인 시작 실패(start), 서버가 막은 계정(banned·withdrawn), 가입 토큰 만료(signupExpired)다. Apple 로그인 실패도 failed 문구를 쓴다.
 // 사용자가 취소한 것은 안내하지 않는다.
 export const LOGIN_ERROR_PARAM = 'error';
 
@@ -15,5 +15,6 @@ export function loginErrorMessage(reason: string | null): string | null {
   if (reason === 'start') return '카카오 로그인을 열지 못했어요. 다시 시도해 주세요';
   if (reason === 'banned') return '이용이 정지된 계정이에요. 문의는 운영팀에 남겨 주세요';
   if (reason === 'withdrawn') return '탈퇴한 계정이라 로그인할 수 없어요';
+  if (reason === 'signupExpired') return '가입 시간이 지났어요. 다시 로그인해 주세요';
   return '로그인하지 못했어요. 다시 시도해 주세요';
 }

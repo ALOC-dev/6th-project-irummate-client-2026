@@ -12,6 +12,8 @@ export default function KakaoCallbackPage() {
   const result = useKakaoCallback();
 
   if (result.status === 'success') return <Navigate to={paths.entry} replace />;
+  // 신규 회원: 가입(만 14세 확인·필수 약관) 화면으로 간다. 아직 로그인 상태가 아니다.
+  if (result.status === 'signup') return <Navigate to={paths.signup} replace />;
   if (result.status === 'error' && result.reason === 'cancelled') return <Navigate to={paths.login} replace />;
   if (result.status === 'error') {
     return <Navigate to={{ pathname: paths.login, search: `?${LOGIN_ERROR_PARAM}=${loginErrorReason(result.reason, result.error?.code)}` }} replace />;
