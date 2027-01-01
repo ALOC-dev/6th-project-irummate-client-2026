@@ -177,7 +177,11 @@ describe('이룸봇 국외이전 동의', () => {
 });
 
 describe('동의 철회와 기기에 남은 설문', () => {
-  const draftKeys = () => Object.keys(window.localStorage).filter((key) => key.startsWith(USER_INPUT_STORAGE_PREFIXES.surveyDraft));
+  // Object.keys 대신 length·key()로 돈다. Node 25에서 바꿔 끼운 메모리 저장소(src/test/setup.ts)는 Object.keys에 키가 보이지 않는다.
+  const draftKeys = () =>
+    Array.from({ length: window.localStorage.length }, (_, index) => window.localStorage.key(index)).filter(
+      (key): key is string => key !== null && key.startsWith(USER_INPUT_STORAGE_PREFIXES.surveyDraft),
+    );
 
   // 설문을 쓰다 만 상태를 만든 뒤 MY에서 철회한다.
   async function withdrawWithDraft(name: string) {
