@@ -1,8 +1,10 @@
 // 가입 단계. 판정은 model/onboardingStage.ts가 한다.
 // pending: 인증 심사 중. uncertified: 인증을 건너뛰었거나 반려·만료됨.
 // 둘 다 앱 전체를 열고, 막을 기능은 model/serviceAccess.ts의 표가 정한다(ADR 0004).
+// age: 만 14세 확인 기록이 없는 기존 회원(서버 단계 AGE_CONFIRMATION). 한 번 확인하면 원래 단계로 간다(ADR 0024).
 export type OnboardingStage =
   | 'login'
+  | 'age'
   | 'terms'
   | 'intro'
   | 'profile'

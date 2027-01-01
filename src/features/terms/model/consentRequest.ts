@@ -1,11 +1,11 @@
 import type { components } from '@shared/api/generated/schema';
 
-import { CONSENT_ITEMS, type ConsentItem, type ConsentKey } from '../config/terms';
+import { CONSENT_ITEMS, NEW_MEMBER_SIGNUP_ITEMS, type ConsentItem, type ConsentKey, type ServerConsentKey } from '../config/terms';
 import type { AgreementState } from './agreement';
 
 // 화면의 동의 상태 → 서버 가입 동의 요청(POST /api/privacy/consents/onboarding).
-// 서버는 이용약관(termsOfService)·개인정보 수집(profileCollection)·AI 학습(aiCertTraining) 세 항목을 모두 필수 필드로 받는다
-// (ConsentRequests.OnboardingRequest). 이용약관·개인정보 수집에 동의하지 않으면 서버가 403으로 거절한다.
+// 서버는 이용약관(termsOfService)·개인정보 수집(profileCollection)을 필수 필드로 받는다(ConsentRequests.OnboardingRequest).
+// 동의하지 않으면 서버가 403으로 거절한다. AI 학습(aiCertTraining)은 동의안 v2.0에서 비활성이라 보내지 않는다.
 // 생성 타입(schema.d.ts)이 이용약관 필드를 반영하기 전이라 여기서 더한다. gen:api로 갱신하면 이 확장은 지운다.
 type Agreement = components['schemas']['Agreement'];
 
@@ -19,7 +19,7 @@ export const SERVER_CONSENT_TYPE = {
   profileCollection: 'PROFILE_COLLECTION',
   aiCertTraining: 'AI_CERT_TRAINING',
   usageAnalytics: 'USAGE_ANALYTICS',
-} as const satisfies Record<ConsentKey, string>;
+} as const satisfies Record<ServerConsentKey, string>;
 
 export type RequiredConsentType = 'TERMS_OF_SERVICE' | 'PROFILE_COLLECTION';
 
@@ -42,17 +42,30 @@ export function toOnboardingConsentRequest(
   return {
     termsOfService: { agreed: state.termsOfService, documentVersion: versionOf(items, 'termsOfService') },
     profileCollection: { agreed: state.profileCollection, documentVersion: versionOf(items, 'profileCollection') },
-    aiCertTraining: { agreed: state.aiCertTraining, documentVersion: versionOf(items, 'aiCertTraining') },
   };
 }
 
-// 이용 기록 분석 동의는 가입 동의 제출에 넣지 않고, 제출이 성공한 뒤 켜져 있을 때만 따로 보낸다.
-// 꺼져 있으면 보내지 않는다(서버가 DECLINE을 받지 않는다).
-export function toUsageAnalyticsAgreement(
+// 신규 회원 가입 화면의 동의 → 가입 요청(POST /api/auth/signup)의 동의 부분(이슈 #160). 임시 가입 토큰은 auth가 붙인다.
+// auth의 SignupConsents와 모양이 같다(feature끼리 import하지 않아 페이지가 잇는다).
+export interface SignupConsents {
+  ageConfirmed: true;
+  ageDocumentVersion: string;
+  termsOfService: { agreed: boolean; documentVersion: string };
+  profileCollection: { agreed: boolean; documentVersion: string };
+}
+
+export function toSignupConsents(
   state: AgreementState,
-  items: readonly ConsentItem[] = CONSENT_ITEMS,
-): { documentVersion: string } | null {
-  return state.usageAnalytics ? { documentVersion: versionOf(items, 'usageAnalytics') } : null;
+  items: readonly ConsentItem[] = NEW_MEMBER_SIGNUP_ITEMS,
+): SignupConsents | null {
+  // 필수를 모두 동의해야 가입 요청을 만든다. 만 14세 확인은 true만 보낼 수 있다.
+  if (!items.filter((item) => item.required).every((item) => state[item.key])) return null;
+  return {
+    ageConfirmed: true,
+    ageDocumentVersion: versionOf(items, 'ageConfirmation'),
+    termsOfService: { agreed: true, documentVersion: versionOf(items, 'termsOfService') },
+    profileCollection: { agreed: true, documentVersion: versionOf(items, 'profileCollection') },
+  };
 }
 
 // 이미 가입 동의를 낸 사용자가 약관 화면에 다시 온 경우(필수 동의가 빠졌거나 예전 버전) 다시 받을 항목.
@@ -61,7 +74,7 @@ export function toRequiredReagreements(items: readonly ConsentItem[] = CONSENT_I
   return items
     .filter((item) => item.required)
     .map((item) => ({
-      type: SERVER_CONSENT_TYPE[item.key] as RequiredConsentType,
+      type: SERVER_CONSENT_TYPE[item.key as ServerConsentKey] as RequiredConsentType,
       documentVersion: item.documentVersion,
     }));
 }

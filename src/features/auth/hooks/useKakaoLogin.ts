@@ -32,6 +32,7 @@ export interface UseKakaoLoginOptions {
 }
 
 export interface KakaoLogin {
+  // 만 14세 확인은 로그인 때 받지 않는다. 신규 회원은 가입 화면에서 받는다(ADR 0024).
   login(): Promise<void>;
   isStarting: boolean;
 }

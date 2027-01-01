@@ -1,6 +1,7 @@
 // terms 공개 API: 바깥에서 쓸 컴포넌트·훅·타입만 export
-export { useTermsAgreement } from './hooks/useTermsAgreement';
-export type { TermsAgreement, UseTermsAgreementOptions } from './hooks/useTermsAgreement';
+export { useSignupAgreement, useTermsAgreement } from './hooks/useTermsAgreement';
+export type { TermsAgreement, UseSignupAgreementOptions, UseTermsAgreementOptions } from './hooks/useTermsAgreement';
+export type { SignupConsents } from './model/consentRequest';
 export { TermsChecklist } from './components/TermsChecklist';
 export type { TermsChecklistProps } from './components/TermsChecklist';
 export { TermsSheet } from './components/TermsSheet';
@@ -11,5 +12,13 @@ export type { PrivacySettingsSheetProps } from './components/PrivacySettingsShee
 export { useAiConsent } from './hooks/useAiConsent';
 export type { AiConsent } from './hooks/useAiConsent';
 export type { PolicyDocumentProps } from './components/PolicyDocument';
-export { findConsentItem, findPublicPolicy, PUBLIC_POLICIES, PUBLIC_POLICY_KEYS } from './config/terms';
+export {
+  AGE_CONFIRMATION_DOC,
+  AGE_CONFIRMATION_TEXT,
+  findConsentItem,
+  findPublicPolicy,
+  LOGIN_NOTICE_DOC,
+  PUBLIC_POLICIES,
+  PUBLIC_POLICY_KEYS,
+} from './config/terms';
 export type { ConsentItem, ConsentKey, PolicyDoc, PublicPolicyKey } from './config/terms';

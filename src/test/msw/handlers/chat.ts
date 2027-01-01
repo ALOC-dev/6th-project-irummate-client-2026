@@ -121,11 +121,15 @@ function unreadOf(roomId: number): number {
 }
 
 // 이룸봇 질문 전송 동의(FAQ_OPENAI_TRANSFER). 서버는 이 동의가 없으면 질문을 받지 않는다(403).
-// 동의 조회(GET /api/privacy/consents/me)는 terms 핸들러 담당이라 이 항목이 없고, 그래서 처음에는 늘 동의 안 함으로 보인다.
+// 동의 조회(GET /api/privacy/consents/me)는 terms 핸들러가 이 값을 읽어 함께 돌려준다.
 let faqConsentAgreed = false;
 
 export function setMswFaqConsent(agreed: boolean): void {
   faqConsentAgreed = agreed;
+}
+
+export function getMswFaqConsent(): boolean {
+  return faqConsentAgreed;
 }
 
 // 챗봇: 생활관 FAQ에서 고른 답 흉내

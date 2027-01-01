@@ -5,16 +5,19 @@ import { toAppError, type AppError } from '@shared/api';
 
 import { kakaoCallback } from '../api/authApi';
 import { kakaoOAuthState } from '../model/kakaoOAuthState';
+import { signupTokenStorage } from '../model/signupToken';
 import type { SessionUser } from '../model/types';
 import { useAuthActions } from './useAuthActions';
 
 // cancelled: 사용자가 카카오 화면에서 취소함. invalid: 코드가 없거나 state가 맞지 않음(위조·만료·다른 탭).
 // failed: 코드 교환이나 사용자 확인이 실패함(error에 앱 오류).
+// signup: 신규 회원. 임시 가입 토큰을 메모리에 두었고, 화면은 가입(약관) 화면으로 간다. 아직 로그인 상태가 아니다.
 export type KakaoCallbackFailure = 'cancelled' | 'invalid' | 'failed';
 
 export type KakaoCallbackResult =
   | { status: 'pending' }
   | { status: 'success'; user: SessionUser }
+  | { status: 'signup' }
   | { status: 'error'; reason: KakaoCallbackFailure; error?: AppError };
 
 // 카카오가 돌려보낸 주소(?code=…&state=…)를 처리한다. 화면 이동은 호출한 화면이 결과를 보고 한다.
@@ -44,8 +47,15 @@ export function useKakaoCallback(): KakaoCallbackResult {
     }
 
     kakaoCallback(code)
-      .then((accessToken) => completeLogin(accessToken))
-      .then((user) => setResult({ status: 'success', user }))
+      .then(async (outcome) => {
+        if (outcome.status === 'signupRequired') {
+          signupTokenStorage.set(outcome.signupToken, outcome.expiresIn);
+          setResult({ status: 'signup' });
+          return;
+        }
+        signupTokenStorage.clear();
+        setResult({ status: 'success', user: await completeLogin(outcome.accessToken) });
+      })
       .catch((error: unknown) => setResult({ status: 'error', reason: 'failed', error: toAppError(error) }));
   }, [search, completeLogin]);
 

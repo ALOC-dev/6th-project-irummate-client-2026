@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -41,6 +41,26 @@ describe('로그인 화면의 소셜 로그인 버튼', () => {
   });
 });
 
+describe('로그인 전 확인', () => {
+  it('만 14세 확인 없이 바로 로그인 버튼을 누를 수 있다(확인은 가입할 때 받음)', async () => {
+    await openLogin();
+
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '카카오 로그인' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Apple로 등록' })).toBeEnabled();
+  });
+
+  it('"로그인 전 안내 보기"는 소셜 로그인 시 안내 전문을 연다', async () => {
+    const { user } = await openLogin();
+
+    await user.click(screen.getByRole('button', { name: '로그인 전 안내 보기' }));
+
+    const sheet = await screen.findByRole('dialog', { name: '로그인 전 안내' });
+    expect(within(sheet).getByRole('heading', { name: '소셜 로그인 시 안내' })).toBeInTheDocument();
+    expect(within(sheet).queryByRole('heading', { name: '이용 연령 확인' })).not.toBeInTheDocument();
+  });
+});
+
 describe('Apple 로그인', () => {
   it('로그인이 끝나면 로그인 화면을 떠나 가입 단계 판정이 정한 화면으로 간다', async () => {
     vi.spyOn(appleSignIn, 'authorize').mockResolvedValue({ status: 'success', credential });
@@ -70,5 +90,15 @@ describe('Apple 로그인', () => {
 
     expect(await screen.findByText('로그인하지 못했어요. 다시 시도해 주세요')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(paths.login);
+  });
+
+  it('신규 회원이면 가입(약관) 화면으로 간다', async () => {
+    vi.spyOn(appleSignIn, 'authorize').mockResolvedValue({ status: 'success', credential });
+    const { user, router } = await openLogin();
+    setSessionScenario({ session: 'anonymous', newMember: true });
+
+    await user.click(screen.getByRole('button', { name: 'Apple로 등록' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(paths.signup), slow);
   });
 });

@@ -9,7 +9,15 @@ export const paths = {
   entry: '/',
   login: '/login',
   kakaoCallback: '/oauth/kakao/callback',
+  // 신규 회원 가입(만 14세 확인·필수 약관). 소셜 로그인이 가입 필요라고 답했을 때만 연다. 아직 로그인 전이라 가드 밖이다.
+  signup: '/signup',
+  // 로그인 없이 외부 브라우저에서 바로 여는 공개 문서(앱 심사·스토어 등록용).
+  // 계정 삭제 안내는 새 화면이 아니라 /privacy#delete-account(개인정보 처리방침 제5항 책갈피)다.
+  termsOfService: '/terms',
+  privacyPolicy: '/privacy',
   onboarding: {
+    // 만 14세 확인 기록이 없는 기존 회원의 확인 화면
+    age: '/onboarding/age',
     terms: '/onboarding/terms',
     intro: '/onboarding/intro',
     profile: '/onboarding/profile',
