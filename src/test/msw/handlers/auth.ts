@@ -111,15 +111,6 @@ export function createAuthHandlers({ refresh = 'ok' }: AuthHandlerOptions = {}) 
       issuedAppleNonce = null;
       return socialLoginResponse();
     }),
-    // 심사 계정 로그인: 서버처럼 심사 계정 아이디만 받는다. 비밀번호는 'wrong'만 틀린 값으로 본다.
-    http.post('*/api/auth/review/login', async ({ request }) => {
-      const body = (await request.json()) as { email?: string; password?: string } | null;
-      if (!/^irummate\.review\.[abc](@irummate\.com)?$/.test(body?.email ?? '') || !body?.password || body.password === 'wrong') {
-        return fail(401, 'UNAUTHORIZED', '인증이 필요합니다.');
-      }
-      setSessionScenario({ session: 'certified' });
-      return ok({ status: 'LOGIN_SUCCESS', accessToken: mswAccessToken });
-    }),
     // 가입: 마지막으로 준 임시 가입 토큰만 한 번 받아 준다. 가입하면 약관을 마친 가입 중 사용자(소개 단계)가 된다.
     http.post('*/api/auth/signup', async ({ request }) => {
       const body = (await request.json()) as SignupBody | null;
