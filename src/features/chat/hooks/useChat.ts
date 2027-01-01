@@ -85,10 +85,12 @@ interface PendingQuestion {
 }
 
 const CONSENT_SAVE_FAILED = '동의를 저장하지 못했어요. 잠시 후 다시 시도해 주세요';
+const CONSENT_STATE_CHANGED = '동의 상태가 바뀌었어요. 내용을 확인한 뒤 다시 눌러 주세요';
 const CONSENT_VERSION_CHANGED = '안내 문구가 바뀌었어요. 앱을 업데이트한 뒤 다시 시도해 주세요';
 
 function consentErrorMessage(error: unknown): string {
   if (isAppError(error) && error.code === 'CONSENT_VERSION_CONFLICT') return CONSENT_VERSION_CHANGED;
+  if (isAppError(error) && error.code === 'CONSENT_STATE_CHANGED') return CONSENT_STATE_CHANGED;
   if (isAppError(error) && error.kind === 'network') return error.message;
   return CONSENT_SAVE_FAILED;
 }
@@ -165,6 +167,8 @@ export function useChatbot(roomId: string, greeting: ChatMessage[]) {
       await agreeFaqConsent();
     } catch (error) {
       setConsentError(consentErrorMessage(error));
+      // 다른 기기에서 바뀌었을 수 있어 기억한 동의 여부를 버린다. 결정 번호는 다시 누를 때 새로 읽는다.
+      void queryClient.invalidateQueries({ queryKey: chatKeys.faqConsent() });
       setAgreeing(false);
       return;
     }
