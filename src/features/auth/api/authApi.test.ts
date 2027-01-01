@@ -11,7 +11,7 @@ import { authClientBindings } from '../model/clientBindings';
 import { getOnboardingStage } from '../model/onboardingStage';
 import { AGE_CONFIRMATION } from '../model/ageConfirmation';
 import { tokenStorage } from '../model/tokenStorage';
-import { appleLogin, appleNonce, confirmAge, fetchAuthStatus, fetchRequiredConsentsAgreed, kakaoCallback, logout, reviewLogin, signup } from './authApi';
+import { appleLogin, appleNonce, confirmAge, fetchAuthStatus, fetchRequiredConsentsAgreed, kakaoCallback, logout, signup } from './authApi';
 
 describe('authApi', () => {
   it('logout: 재발급 쿠키를 함께 보내 서버가 그 세션을 끊게 한다', async () => {
@@ -76,24 +76,6 @@ describe('authApi', () => {
     await expect(
       appleLogin({ identityToken: 'id-token', authorizationCode: 'auth-code', nonce: 'server-nonce' }),
     ).rejects.toMatchObject({ response: { status: 401 } });
-  });
-
-  it('reviewLogin: 아이디와 비밀번호를 보내고 접근 토큰을 돌려준다(재발급 쿠키를 받는 공개 요청)', async () => {
-    let sentBody: unknown = null;
-    let withCookie = false;
-    server.use(
-      http.post('*/api/auth/review/login', async ({ request }) => {
-        sentBody = await request.json();
-        withCookie = request.credentials === 'include';
-        return ok({ status: 'LOGIN_SUCCESS', accessToken: mswAccessToken });
-      }),
-    );
-    const request = { email: 'irummate.review.c@irummate.com', password: 'test-password' };
-
-    await expect(reviewLogin(request)).resolves.toBe(mswAccessToken);
-    expect(sentBody).toEqual(request);
-    expect(withCookie).toBe(true);
-    expect(tokenStorage.get()).toBeNull();
   });
 
   it('kakaoCallback: 신규 회원이면 임시 가입 토큰과 만료 시간을 돌려준다', async () => {
