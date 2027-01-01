@@ -72,14 +72,14 @@ export function BottomSheet({
         aria-label={hideHeader ? title : undefined}
         aria-describedby={description ? descriptionId : undefined}
         className={[
-          'relative z-10 max-h-[88dvh] w-full max-w-[480px] overflow-hidden rounded-t-sheet glass-panel motion-reduce:animate-none',
+          'relative z-10 flex max-h-[88dvh] w-full flex-col max-w-[480px] overflow-hidden rounded-t-sheet glass-panel motion-reduce:animate-none',
           tone === 'confirm' ? 'confirm-panel' : '',
           closing ? 'animate-irum-sheet-out' : 'animate-irum-sheet-in',
         ].join(' ')}
         onAnimationEnd={onAnimationEnd}
       >
-        <div className="mx-auto mt-2.5 h-1 w-10 rounded-pill bg-ink-200" aria-hidden="true" />
-        {hideHeader ? null : <header className="flex items-start justify-between gap-4 px-5 pb-3 pt-4">
+        <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-pill bg-ink-200" aria-hidden="true" />
+        {hideHeader ? null : <header className="flex shrink-0 items-start justify-between gap-4 px-5 pb-3 pt-4">
           <div>
             <h2 id={titleId} className="text-title-2 font-bold tracking-irum-tight text-fg-strong">
               {title}
@@ -99,9 +99,10 @@ export function BottomSheet({
             <span aria-hidden="true">×</span>
           </button>
         </header>}
-        <div className={['max-h-[calc(88dvh-9rem)] overflow-y-auto px-5', hideHeader ? 'pt-5 pb-[calc(1.25rem+var(--safe-area-bottom))]' : 'pb-5'].join(' ')}>{children}</div>
+        {/* 본문만 스크롤한다. 머리글·하단 버튼을 뺀 나머지 높이를 써서, 버튼이 여러 줄이어도 화면 밖으로 밀리지 않는다. */}
+        <div className={['min-h-0 overflow-y-auto px-5', hideHeader ? 'pt-5 pb-[calc(1.25rem+var(--safe-area-bottom))]' : 'pb-5'].join(' ')}>{children}</div>
         {footer ? (
-          <footer className="border-t border-border-subtle px-5 pb-[calc(1rem+var(--safe-area-bottom))] pt-3">
+          <footer className="shrink-0 border-t border-border-subtle px-5 pb-[calc(1rem+var(--safe-area-bottom))] pt-3">
             {footer}
           </footer>
         ) : null}

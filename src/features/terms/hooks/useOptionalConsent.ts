@@ -21,6 +21,8 @@ interface OptionalConsentSource {
   queryKey: QueryKey;
   find(): Promise<boolean>;
   change(action: OptionalConsentAction): Promise<void>;
+  // 바꾸기 요청이 끝난 뒤(실패 포함) 부른다. 응답만 잃었을 수 있어 실패해도 다른 곳이 기억한 동의 여부는 믿지 않는다.
+  onSettled?: (() => void) | undefined;
 }
 
 const CHANGE_FAILED_MESSAGE = '설정을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요';
@@ -32,7 +34,7 @@ function messageOf(error: AppError | Error | null, fallback: string): string | n
 }
 
 // MY 개인정보 동의 관리의 선택 동의 스위치. 누르는 즉시 바뀌고, 서버가 거절하면 되돌린다.
-export function useOptionalConsent({ queryKey, find, change }: OptionalConsentSource): OptionalConsent {
+export function useOptionalConsent({ queryKey, find, change, onSettled }: OptionalConsentSource): OptionalConsent {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey, queryFn: find });
 
@@ -47,7 +49,10 @@ export function useOptionalConsent({ queryKey, find, change }: OptionalConsentSo
     onError: (_error, _agreed, context) => {
       if (context?.previous !== undefined) queryClient.setQueryData(queryKey, context.previous);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+    onSettled: () => {
+      onSettled?.();
+      return queryClient.invalidateQueries({ queryKey });
+    },
   });
 
   return {

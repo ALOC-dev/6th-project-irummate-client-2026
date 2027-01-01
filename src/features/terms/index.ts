@@ -25,6 +25,8 @@ export {
 export type { ConsentItem, ConsentKey, PolicyDoc, PublicPolicyKey } from './config/terms';
 export { FeatureConsentPanel } from './components/FeatureConsentPanel';
 export type { FeatureConsentPanelProps } from './components/FeatureConsentPanel';
+export { FaqTransferConsent } from './components/FaqTransferConsent';
+export type { FaqTransferConsentProps } from './components/FaqTransferConsent';
 export { SurveyIntroConsent } from './components/SurveyIntroConsent';
 export { ContactConsentPanel } from './components/ContactConsentPanel';
 export { useContactConsent, useFeatureConsents } from './hooks/useFeatureConsents';

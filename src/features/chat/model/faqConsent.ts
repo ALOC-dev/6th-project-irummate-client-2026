@@ -2,12 +2,8 @@
 // 동의 기록 응답(GET /api/privacy/consents/me)의 consents에서 이 항목만 본다.
 export const FAQ_CONSENT_TYPE = 'FAQ_OPENAI_TRANSFER';
 
-// 사용자가 실제로 본 안내문의 버전. 안내 문구를 바꾸면 서버와 맞춰 함께 올린다(다르면 서버가 409로 거절한다).
+// 사용자가 실제로 본 동의서(동의안 I, terms의 FAQ_TRANSFER_CONSENT)의 버전. 서버 현재 버전과 다르면 서버가 409로 거절한다.
 export const FAQ_CONSENT_DOCUMENT_VERSION = '1.0';
-
-// 안내 문구. 서버 문서의 문구 그대로다.
-export const FAQ_CONSENT_NOTICE =
-  '관련 FAQ를 찾고 답변을 만들기 위해 입력한 질문을 OpenAI로 보냅니다. 이름, 학번, 전화번호 등 개인정보는 입력하지 마세요.';
 
 export const FAQ_CONSENT_REQUIRED_CODE = 'FAQ_OPENAI_TRANSFER_CONSENT_REQUIRED';
 
