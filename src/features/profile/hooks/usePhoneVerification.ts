@@ -13,6 +13,7 @@ import {
   toStartErrorMessage,
   type PhoneVerificationChallenge,
   type PhoneVerificationCheckTrigger,
+  type PhoneVerificationInvalidReason,
   type PhoneVerificationView,
 } from '../model/phoneVerification';
 
@@ -31,8 +32,9 @@ export interface PhoneVerification {
   openSms(): void;
   // 서버에 문자가 왔는지 확인
   confirm(): Promise<void>;
-  // 저장이 403 PHONE_VERIFICATION_REQUIRED로 거절됐을 때: 완료 표시를 지우고 다시 인증하게 한다.
-  invalidate(): void;
+  // 저장이 거절됐을 때: 완료 표시를 지우고 까닭에 맞는 문구를 보인다.
+  // 403 PHONE_VERIFICATION_REQUIRED면 'required'(기본값, 다시 인증), 409 PHONE_NUMBER_ALREADY_IN_USE면 'phoneInUse'(번호를 바꿔야 함)
+  invalidate(reason?: PhoneVerificationInvalidReason): void;
   // 저장 성공 뒤: 인증 ID는 서버에서 한 번만 쓰이므로 지운다.
   clear(): void;
 }
@@ -129,9 +131,9 @@ export function usePhoneVerification({ phoneNumber, savedPhoneNumber }: UsePhone
     openSmsApp(challenge);
   }, [challenge]);
 
-  const invalidate = useCallback(() => {
+  const invalidate = useCallback((reason: PhoneVerificationInvalidReason = 'required') => {
     awaitingReturn.current = false;
-    dispatch({ type: 'invalidate', phoneNumber: latest.current.phoneNumber });
+    dispatch({ type: 'invalidate', phoneNumber: latest.current.phoneNumber, reason });
   }, []);
 
   const clear = useCallback(() => {

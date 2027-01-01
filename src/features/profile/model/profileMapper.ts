@@ -3,16 +3,15 @@ import type { AppError } from '@shared/api';
 import type { components } from '@shared/api/generated/schema';
 
 import { BASIC_INFO_MESSAGES, type BasicInfoErrors, type BasicInfoField, type BasicInfoForm, type Gender } from './basicInfoSchema';
+import { PHONE_VERIFICATION_ERROR_CODES, PHONE_VERIFICATION_MESSAGES } from './phoneVerification';
 
-// verificationId: 전화번호 문자 인증 ID(서버 docs/phone-verification-app-integration.md). 생성 타입에 아직 없어 더한다.
-type PhoneVerificationProof = { verificationId?: string };
-export type DetailsCreateRequest = components['schemas']['UserDetailsRequestDto'] & PhoneVerificationProof;
+// verificationId: 전화번호 문자 인증 ID(서버 docs/phone-verification-app-integration.md)
+export type DetailsCreateRequest = components['schemas']['UserDetailsRequestDto'];
 // 서버 스키마에는 검증용 값(realNameValid 등)이 섞여 있어 보내는 칸만 고른다.
 export type DetailsUpdateRequest = Pick<
   components['schemas']['UserDetailsUpdateRequestDto'],
-  'realName' | 'studentId' | 'age' | 'gender' | 'department' | 'phoneNumber'
-> &
-  PhoneVerificationProof;
+  'realName' | 'studentId' | 'age' | 'gender' | 'department' | 'phoneNumber' | 'verificationId'
+>;
 
 const FIELDS: readonly BasicInfoField[] = ['realName', 'age', 'gender', 'phoneNumber', 'studentId', 'department'];
 
@@ -89,6 +88,7 @@ export const PROFILE_ERROR_CODES = {
 // 서버 검증 실패 → 입력칸 옆 문구. 서버 문구는 영어가 섞여 있어 그대로 보이지 않는다.
 export function toBasicInfoErrors(error: AppError): BasicInfoErrors {
   if (error.code === PROFILE_ERROR_CODES.ageRequirementNotMet) return { age: BASIC_INFO_MESSAGES.ageUnderMin };
+  if (error.code === PHONE_VERIFICATION_ERROR_CODES.phoneInUse) return { phoneNumber: PHONE_VERIFICATION_MESSAGES.phoneInUse };
   const errors: BasicInfoErrors = {};
   for (const field of Object.keys(error.fieldErrors ?? {})) {
     if ((FIELDS as readonly string[]).includes(field)) errors[field as BasicInfoField] = BASIC_INFO_MESSAGES.invalidValue;

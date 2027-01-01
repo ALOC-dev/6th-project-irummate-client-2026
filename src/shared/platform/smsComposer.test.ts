@@ -2,13 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { smsComposer, toSmsUrl } from './smsComposer';
 
-const draft = { to: '1666-3538', body: '이룸메이트 f6eea497' };
+const draft = { to: '1666-3538', body: '이룸매이트 f6eea497' };
 
 describe('toSmsUrl', () => {
   it.each([
-    ['ios', 'sms:16663538&body=%EC%9D%B4%EB%A3%B8%EB%A9%94%EC%9D%B4%ED%8A%B8%20f6eea497'],
-    ['android', 'sms:16663538?body=%EC%9D%B4%EB%A3%B8%EB%A9%94%EC%9D%B4%ED%8A%B8%20f6eea497'],
-    ['web', 'sms:16663538?body=%EC%9D%B4%EB%A3%B8%EB%A9%94%EC%9D%B4%ED%8A%B8%20f6eea497'],
+    ['ios', 'sms:16663538&body=%EC%9D%B4%EB%A3%B8%EB%A7%A4%EC%9D%B4%ED%8A%B8%20f6eea497'],
+    ['android', 'sms:16663538?body=%EC%9D%B4%EB%A3%B8%EB%A7%A4%EC%9D%B4%ED%8A%B8%20f6eea497'],
+    ['web', 'sms:16663538?body=%EC%9D%B4%EB%A3%B8%EB%A7%A4%EC%9D%B4%ED%8A%B8%20f6eea497'],
   ] as const)('%s', (platform, url) => {
     expect(toSmsUrl(draft, platform)).toBe(url);
   });

@@ -45,6 +45,8 @@ function ProfileSetupForm({ initial, editing }: { initial: BasicInfoForm | null;
       clearPhoneVerification();
     }, [advance, clearPhoneVerification]),
     onPhoneVerificationRequired: invalidatePhoneVerification,
+    // 인증한 뒤 다른 계정이 같은 번호를 먼저 저장함: 완료 표시를 지우고 번호를 바꾸라고 안내한다.
+    onPhoneNumberInUse: useCallback(() => invalidatePhoneVerification('phoneInUse'), [invalidatePhoneVerification]),
   });
   // 전화번호 인증을 마쳐야 다음 단계로 간다.
   const canSubmit = isBasicInfoComplete(form) && phoneVerification.view.ready;

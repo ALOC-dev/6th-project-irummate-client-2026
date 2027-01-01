@@ -8,6 +8,7 @@ import { smsComposer } from '@shared/platform';
 import { mswAccessToken } from '@test/msw/fixtures/session';
 import {
   MSW_PHONE_VERIFICATION_RECIPIENT,
+  MSW_PHONE_NUMBER_IN_USE,
   MSW_UNAVAILABLE_PHONE_NUMBER,
   setMswSmsReceived,
 } from '@test/msw/handlers/phoneVerification';
@@ -88,7 +89,7 @@ describe('PhoneVerificationField', () => {
     const { user } = setup();
     const card = await startWith(user);
 
-    expect(openSms).toHaveBeenCalledWith({ to: MSW_PHONE_VERIFICATION_RECIPIENT, body: expect.stringMatching(/^이룸메이트 /) });
+    expect(openSms).toHaveBeenCalledWith({ to: MSW_PHONE_VERIFICATION_RECIPIENT, body: expect.stringMatching(/^이룸매이트 /) });
     expect(within(card).getByText(M.guide)).toBeInTheDocument();
     expect(within(card).getByText('5:00')).toHaveClass('text-danger');
     expect(within(card).getByRole('button', { name: '문자 보내기' })).toBeEnabled();
@@ -203,6 +204,20 @@ describe('PhoneVerificationField', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(M.unavailable);
     expect(openSms).not.toHaveBeenCalled();
+  });
+
+  it('다른 계정이 쓰는 번호면(409) 안내하고 문자 앱을 열지 않으며, 번호를 고치면 문구가 사라진다', async () => {
+    const { user } = setup();
+    await user.type(screen.getByLabelText('전화번호'), MSW_PHONE_NUMBER_IN_USE.replaceAll('-', ''));
+    await user.click(screen.getByRole('button', { name: '문자로 인증' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(M.phoneInUse);
+    expect(openSms).not.toHaveBeenCalled();
+    expect(screen.queryByRole('region', { name: '인증 문자 보내기' })).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('전화번호'), '{Backspace}8');
+    expect(screen.queryByText(M.phoneInUse)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '문자로 인증' })).toBeEnabled();
   });
 
   it('인증을 마친 뒤 번호를 고치면 다시 인증해야 한다', async () => {

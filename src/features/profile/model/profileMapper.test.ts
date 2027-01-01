@@ -86,6 +86,11 @@ describe('toBasicInfoErrors', () => {
     expect(toBasicInfoErrors(error)).toEqual({ age: M.ageUnderMin });
   });
 
+  it('다른 계정이 쓰는 번호(409)는 전화번호 칸 문구로', () => {
+    const error = new AppError({ kind: 'validation', code: 'PHONE_NUMBER_ALREADY_IN_USE', status: 409 });
+    expect(toBasicInfoErrors(error)).toEqual({ phoneNumber: '이미 가입에 사용된 전화번호입니다.' });
+  });
+
   it('서버 칸 오류는 클라이언트 문구로 바꾸고, 모르는 칸은 버린다', () => {
     const error = new AppError({
       kind: 'validation',

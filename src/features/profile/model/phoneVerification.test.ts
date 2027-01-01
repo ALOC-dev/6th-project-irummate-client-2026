@@ -27,7 +27,7 @@ const NOW = 1_000_000;
 const challenge: PhoneVerificationChallenge = {
   verificationId: 'id-1',
   recipient: '1666-3538',
-  messageBody: '이룸메이트 abc',
+  messageBody: '이룸매이트 abc',
   expiresAt: NOW + 300_000,
 };
 
@@ -157,9 +157,12 @@ describe('phoneVerificationReducer', () => {
     );
   });
 
-  it('저장이 거절되면(invalidate) 완료 표시를 지우고 다시 인증하라고 안내한다', () => {
-    const state = phoneVerificationReducer(confirmed('VERIFIED'), { type: 'invalidate', phoneNumber: PHONE });
-    expect(state).toMatchObject({ step: 'idle', challenge: null, phoneMessage: { tone: 'error', text: M.required } });
+  it.each([
+    [undefined, M.required],
+    ['phoneInUse', M.phoneInUse],
+  ] as const)('저장이 거절되면(invalidate, %s) 완료 표시를 지우고 까닭을 안내한다', (reason, text) => {
+    const state = phoneVerificationReducer(confirmed('VERIFIED'), { type: 'invalidate', phoneNumber: PHONE, reason });
+    expect(state).toMatchObject({ step: 'idle', challenge: null, phoneMessage: { tone: 'error', text } });
   });
 
   it('저장에 성공하면(clear) 처음 상태로 돌아간다', () => {
@@ -237,12 +240,7 @@ describe('toPhoneVerificationView', () => {
       input: { savedPhoneNumber: PHONE },
       expected: { ready: true, verificationId: null, canStart: false, phoneMessage: null },
     },
-    {
-      name: '고치러 와서 번호를 바꾸면 인증 필요',
-      state: INITIAL_PHONE_VERIFICATION,
-      input: { savedPhoneNumber: OTHER },
-      expected: { ready: false, canStart: true },
-    },
+    { name: '고치러 와서 번호를 바꾸면 인증 필요', state: INITIAL_PHONE_VERIFICATION, input: { savedPhoneNumber: OTHER }, expected: { ready: false, canStart: true } },
   ])('$name', ({ state, input, expected }) => {
     expect(view(state, input)).toMatchObject(expected);
   });
@@ -271,6 +269,7 @@ describe('오류 → 문구', () => {
     [{ kind: 'validation', code: 'PHONE_VERIFICATION_RATE_LIMIT', status: 429 }, M.startRateLimit, M.confirmRateLimit],
     [{ kind: 'server', code: 'PHONE_VERIFICATION_UNAVAILABLE', status: 503 }, M.unavailable, M.unavailable],
     [{ kind: 'network' }, M.startFailed, M.confirmFailed],
+    [{ kind: 'validation', code: 'PHONE_NUMBER_ALREADY_IN_USE', status: 409 }, M.phoneInUse, M.confirmFailed],
   ] as const)('%o', (init, startMessage, confirmMessage) => {
     expect(toStartErrorMessage(new AppError(init))).toBe(startMessage);
     expect(toConfirmErrorMessage(new AppError(init))).toBe(confirmMessage);

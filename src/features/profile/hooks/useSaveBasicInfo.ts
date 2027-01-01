@@ -24,6 +24,10 @@ export interface UseSaveBasicInfoOptions {
   // 저장이 403 PHONE_VERIFICATION_REQUIRED로 거절됐을 때(인증 만료·번호 불일치). 화면이 인증을 처음부터 다시 하게 한다.
   // 이때는 오류(error·fieldErrors)를 남기지 않는다. 안내는 전화번호 인증 문구가 맡는다.
   onPhoneVerificationRequired?(): void;
+  // 저장이 409 PHONE_NUMBER_ALREADY_IN_USE로 거절됐을 때(인증한 뒤 다른 계정이 같은 번호를 먼저 저장함).
+  // 넘기면 오류를 남기지 않고 이것만 부른다. 안내는 전화번호 인증 문구가 맡아, 번호를 고치면 사라진다.
+  // 넘기지 않으면 전화번호 칸 오류(fieldErrors.phoneNumber)로 보인다.
+  onPhoneNumberInUse?(): void;
 }
 
 export interface SaveBasicInfo {
@@ -68,6 +72,7 @@ export function useSaveBasicInfo({
   initial,
   onSaved,
   onPhoneVerificationRequired,
+  onPhoneNumberInUse,
 }: UseSaveBasicInfoOptions): SaveBasicInfo {
   const queryClient = useQueryClient();
   const [isSaving, setIsSaving] = useState(false);
@@ -92,6 +97,10 @@ export function useSaveBasicInfo({
             onPhoneVerificationRequired();
             return;
           }
+          if (appError.code === PHONE_VERIFICATION_ERROR_CODES.phoneInUse && onPhoneNumberInUse) {
+            onPhoneNumberInUse();
+            return;
+          }
           setError(appError);
           setFieldErrors(toBasicInfoErrors(appError));
           return;
@@ -103,7 +112,7 @@ export function useSaveBasicInfo({
         setIsSaving(false);
       }
     },
-    [initial, onSaved, onPhoneVerificationRequired, queryClient],
+    [initial, onSaved, onPhoneVerificationRequired, onPhoneNumberInUse, queryClient],
   );
 
   return { save, isSaving, error, fieldErrors };

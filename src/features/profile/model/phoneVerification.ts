@@ -16,6 +16,8 @@ export type PhoneVerificationStatus = 'PENDING' | 'VERIFIED' | 'EXPIRED';
 export type PhoneVerificationConfirmResult = PhoneVerificationStatus | 'UNKNOWN';
 // 확인을 부른 곳: 문자 앱에서 돌아와 자동으로(return), 사용자가 인증 확인을 눌러서(button)
 export type PhoneVerificationCheckTrigger = 'return' | 'button';
+// 저장이 거절된 까닭(invalidate)
+export type PhoneVerificationInvalidReason = 'required' | 'phoneInUse';
 
 // 서버 오류 코드(ErrorCode)
 export const PHONE_VERIFICATION_ERROR_CODES = {
@@ -25,6 +27,8 @@ export const PHONE_VERIFICATION_ERROR_CODES = {
   rateLimit: 'PHONE_VERIFICATION_RATE_LIMIT',
   // 인증을 잠시 쓸 수 없음(503)
   unavailable: 'PHONE_VERIFICATION_UNAVAILABLE',
+  // 다른 계정이 이미 저장한 번호(409). 인증 시작과 기본 정보 저장 모두에서 온다.
+  phoneInUse: 'PHONE_NUMBER_ALREADY_IN_USE',
 } as const;
 
 export const PHONE_VERIFICATION_MESSAGES = {
@@ -48,6 +52,7 @@ export const PHONE_VERIFICATION_MESSAGES = {
   startFailed: '인증을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.',
   confirmFailed: '인증을 확인하지 못했어요. 잠시 후 다시 눌러 주세요.',
   required: '전화번호 인증을 다시 해 주세요.',
+  phoneInUse: '이미 가입에 사용된 전화번호입니다.',
 } as const;
 
 // 인증 시작 응답(서버 Challenge). expiresAt은 ms로 바꿔 둔다.
@@ -101,8 +106,9 @@ export type PhoneVerificationEvent =
       trigger: PhoneVerificationCheckTrigger;
     }
   | { type: 'confirmFailure'; phoneNumber: string; message: string }
-  // 저장이 403 PHONE_VERIFICATION_REQUIRED로 거절됨: 완료 표시와 인증 ID를 지우고 다시 인증하게 한다.
-  | { type: 'invalidate'; phoneNumber: string }
+  // 저장이 거절됨: 완료 표시와 인증 ID를 지운다. 번호를 고치면 문구도 사라진다.
+  // required: 403 PHONE_VERIFICATION_REQUIRED(다시 인증), phoneInUse: 409 PHONE_NUMBER_ALREADY_IN_USE(다른 번호로 바꿔야 함)
+  | { type: 'invalidate'; phoneNumber: string; reason?: PhoneVerificationInvalidReason }
   // 저장 성공: 인증 ID는 서버에서 한 번만 쓰이므로 지운다.
   | { type: 'clear' };
 
@@ -185,7 +191,7 @@ export function phoneVerificationReducer(
       if (state.step !== 'confirming') return state;
       return { ...state, step: 'awaiting', guideMessage: error(event.message) };
     case 'invalidate':
-      return idleWith(event.phoneNumber, error(PHONE_VERIFICATION_MESSAGES.required));
+      return idleWith(event.phoneNumber, error(PHONE_VERIFICATION_MESSAGES[event.reason ?? 'required']));
   }
 }
 
@@ -292,6 +298,7 @@ export function parseExpiresAt(value: unknown, now: number): number {
 
 // 시작 실패 → 전화번호 칸 아래 문구
 export function toStartErrorMessage(caught: AppError): string {
+  if (caught.code === PHONE_VERIFICATION_ERROR_CODES.phoneInUse) return PHONE_VERIFICATION_MESSAGES.phoneInUse;
   if (caught.code === PHONE_VERIFICATION_ERROR_CODES.rateLimit || caught.status === 429) {
     return PHONE_VERIFICATION_MESSAGES.startRateLimit;
   }

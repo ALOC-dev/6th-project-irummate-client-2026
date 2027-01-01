@@ -7,12 +7,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { registerAuthHandlers } from '@shared/api';
 import { mswAccessToken } from '@test/msw/fixtures/session';
 import { fail } from '@test/msw/handlers/envelope';
-import { markMswPhoneVerified } from '@test/msw/handlers/phoneVerification';
+import { addMswPhoneNumberInUse, markMswPhoneVerified } from '@test/msw/handlers/phoneVerification';
 import { mswUserDetail } from '@test/msw/handlers/profile';
 import { getSessionScenario, setSessionScenario, type SessionScenario } from '@test/msw/scenarios/session';
 import { server } from '@test/msw/server';
 
 import { BASIC_INFO_MESSAGES as M, type BasicInfoForm } from '../model/basicInfoSchema';
+import { PHONE_VERIFICATION_MESSAGES } from '../model/phoneVerification';
 import { useMyProfile } from './useMyProfile';
 import { useSaveBasicInfo, type UseSaveBasicInfoOptions } from './useSaveBasicInfo';
 
@@ -221,6 +222,32 @@ describe('useSaveBasicInfo', () => {
     expect(result.current.error).toBeNull();
     expect(result.current.fieldErrors).toEqual({});
     expect(result.current.isSaving).toBe(false);
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it('인증한 뒤 다른 계정이 같은 번호를 먼저 저장했으면(409) 화면에 알리고, 오류는 남기지 않는다', async () => {
+    const onPhoneNumberInUse = vi.fn();
+    const { result, onSaved, verificationId } = setup(
+      { session: 'onboarding', stage: 'profile' },
+      { initial: null, onPhoneNumberInUse },
+    );
+    addMswPhoneNumberInUse(form.phoneNumber);
+
+    await act(() => result.current.save(form, verificationId));
+
+    expect(onPhoneNumberInUse).toHaveBeenCalledTimes(1);
+    expect(result.current.error).toBeNull();
+    expect(result.current.fieldErrors).toEqual({});
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it('409 알림을 받지 않는 화면이면 전화번호 칸 문구로 보인다', async () => {
+    const { result, onSaved, verificationId } = setup({ session: 'onboarding', stage: 'profile' }, { initial: null });
+    addMswPhoneNumberInUse(form.phoneNumber);
+
+    await act(() => result.current.save(form, verificationId));
+
+    expect(result.current.fieldErrors).toEqual({ phoneNumber: PHONE_VERIFICATION_MESSAGES.phoneInUse });
     expect(onSaved).not.toHaveBeenCalled();
   });
 

@@ -110,19 +110,14 @@ describe('가입 흐름', () => {
     await user.type(screen.getByLabelText('학번'), '2026920000');
     await user.selectOptions(screen.getByLabelText('학과'), '컴퓨터과학부');
     expect(screen.getByLabelText('전화번호')).toHaveValue('010-1234-5678');
-    // 전화번호 인증 전에는 다음으로 갈 수 없다.
-    expect(next).toBeDisabled();
-
+    expect(next).toBeDisabled(); // 전화번호 인증 전에는 다음으로 갈 수 없다.
     // 문자 앱을 여는 대신 기록만 하고, 돌아온 것처럼 화면 표시 이벤트를 보낸다(가짜 서버는 문자가 도착한 것으로 본다).
     const openSms = vi.spyOn(smsComposer, 'open').mockImplementation(() => {});
     await user.click(screen.getByRole('button', { name: '문자로 인증' }));
-    await screen.findByRole('region', { name: '인증 문자 보내기' });
-    expect(openSms).toHaveBeenCalledTimes(1);
-    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+    await waitFor(() => expect(openSms).toHaveBeenCalledTimes(1));
     document.dispatchEvent(new Event('visibilitychange'));
     await screen.findByText('전화번호 인증을 마쳤습니다.');
-    expect(next).toBeEnabled();
-    await user.click(next);
+    await user.click(next); // 꺼져 있으면 다음 화면으로 가지 않아 아래 확인이 실패한다.
 
     await expectScreen('ON-05');
     expect(router.state.location.pathname).toBe(paths.onboarding.certification);

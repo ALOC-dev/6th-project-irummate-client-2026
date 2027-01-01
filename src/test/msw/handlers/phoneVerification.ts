@@ -10,6 +10,8 @@ import { fail, ok } from './envelope';
 export const MSW_PHONE_VERIFICATION_RECIPIENT = '1666-3538';
 // 인증을 잠시 쓸 수 없는 번호(503)
 export const MSW_UNAVAILABLE_PHONE_NUMBER = '010-8888-8888';
+// 다른 계정이 이미 저장한 번호(409 PHONE_NUMBER_ALREADY_IN_USE)
+export const MSW_PHONE_NUMBER_IN_USE = '010-7777-7777';
 // 서버와 같은 시간·횟수
 export const MSW_PHONE_VERIFICATION_TTL_MS = 5 * 60 * 1000;
 export const MSW_PHONE_VERIFICATION_SAVE_WINDOW_MS = 10 * 60 * 1000;
@@ -32,10 +34,23 @@ interface Attempt {
 let attempt: Attempt | null = null;
 let smsReceived = true;
 let sequence = 0;
+const numbersInUse = new Set<string>([normalize(MSW_PHONE_NUMBER_IN_USE)]);
 
 export function resetMswPhoneVerification(): void {
   attempt = null;
   smsReceived = true;
+  numbersInUse.clear();
+  numbersInUse.add(normalize(MSW_PHONE_NUMBER_IN_USE));
+}
+
+// 시험에서 "인증한 뒤 다른 계정이 같은 번호를 먼저 저장함"을 만든다.
+export function addMswPhoneNumberInUse(phoneNumber: string): void {
+  numbersInUse.add(normalize(phoneNumber));
+}
+
+// 다른 계정이 쓰는 번호인지. 서버처럼 숫자만 남겨 비교한다. 기본 정보 저장(profile 핸들러)에서도 쓴다.
+export function isMswPhoneNumberInUse(phoneNumber: unknown): boolean {
+  return typeof phoneNumber === 'string' && numbersInUse.has(normalize(phoneNumber));
 }
 
 // 사용자가 문자를 보냈는지(가짜 OCTOMO 조회 결과)
@@ -44,7 +59,7 @@ export function setMswSmsReceived(received: boolean): void {
 }
 
 function normalize(phoneNumber: string): string {
-  return phoneNumber.replaceAll('-', '');
+  return phoneNumber.replace(/[^0-9]/g, '');
 }
 
 function newAttempt(phoneNumber: string, now: number): Attempt {
@@ -53,7 +68,7 @@ function newAttempt(phoneNumber: string, now: number): Attempt {
   return {
     verificationId,
     phoneNumber: normalize(phoneNumber),
-    messageBody: `이룸메이트 msw-${sequence}`,
+    messageBody: `이룸매이트 msw-${sequence}`,
     createdAt: now,
     expiresAt: now + MSW_PHONE_VERIFICATION_TTL_MS,
     checkCount: 0,
@@ -107,6 +122,10 @@ export const phoneVerificationHandlers: HttpHandler[] = [
     const body = (await request.json()) as { phoneNumber?: unknown };
     if (typeof body.phoneNumber !== 'string' || !PHONE_RULE.test(body.phoneNumber)) {
       return fail(400, 'INVALID_INPUT', '입력값이 유효하지 않습니다.');
+    }
+    // 서버처럼 중복 번호는 OCTOMO 설정 확인(503)보다 먼저 거절한다.
+    if (isMswPhoneNumberInUse(body.phoneNumber)) {
+      return fail(409, 'PHONE_NUMBER_ALREADY_IN_USE', '이미 가입에 사용된 전화번호입니다.');
     }
     if (body.phoneNumber === MSW_UNAVAILABLE_PHONE_NUMBER) {
       return fail(503, 'PHONE_VERIFICATION_UNAVAILABLE', '현재 휴대폰 번호 인증을 이용할 수 없습니다.');
