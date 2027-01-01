@@ -275,7 +275,7 @@ export function ChatRoomView({
             return (
               <Fragment key={message.id}>
                 {day}
-                <p className={['m-0 self-center rounded-lg bg-primary-soft px-4 py-2 text-center text-caption text-fg-brand', gap].join(' ')}>{message.text}</p>
+                <p className={['m-0 self-center whitespace-pre-line rounded-lg bg-primary-soft px-4 py-2 text-center text-caption text-fg-brand', gap].join(' ')}>{message.text}</p>
               </Fragment>
             );
           }
