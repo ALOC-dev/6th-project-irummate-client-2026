@@ -44,6 +44,26 @@ npm run dev
 - **iOS는 아직 이 빌드로 출시할 수 없다.** `ios/App/App/App.entitlements`는 Debug·Release가 함께 쓰는 파일이고, 앱 연결 도메인이 `test.irummate.com`뿐이다. 운영 도메인 `www.irummate.com`의 `applinks`·`webcredentials`와 운영 도메인의 `apple-app-site-association`이 들어가기 전까지(ADR 0017 남은 일) 출시 빌드를 `npx cap sync ios`로 반영해도 카카오 로그인 복귀가 운영 주소로 동작하지 않는다.
 - `.env.release.local`은 `.gitignore`의 `.env.*` 규칙으로 커밋되지 않는다.
 
+### Android 출시 서명 (Google Play)
+
+Play 앱 서명을 쓴다. 우리가 만드는 키는 **업로드 키**이고, 스토어에 나가는 앱은 Google이 보관하는 앱 서명 키로 다시 서명된다.
+
+1. 업로드 키를 만든다. 비밀번호는 명령이 물어볼 때 입력한다(명령줄에 적지 않음). 키 파일은 저장소 밖에 둔다.
+   ```powershell
+   & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -keystore C:\Users\<사용자>\keys\irummate-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. `android/keystore.properties.example`을 `android/keystore.properties`로 복사하고 값을 채운다. 경로는 `/`로 적는다.
+3. 빌드한다.
+   ```powershell
+   npm run build:release; if ($?) { npx cap sync android }; if ($?) { cd android; .\gradlew bundleRelease; cd .. }
+   ```
+   결과: `android/app/build/outputs/bundle/release/app-release.aab`
+4. Play Console에 올릴 때마다 `android/app/build.gradle`의 `versionCode`를 1씩 올린다.
+
+- `keystore.properties`가 없으면 release 빌드는 서명 없이 만들어진다. CI와 키가 없는 PC의 빌드는 그대로 동작한다.
+- 키 파일(`*.jks`·`*.keystore`)과 `keystore.properties`는 `android/.gitignore`로 커밋되지 않는다. 키 파일과 비밀번호는 저장소 밖 안전한 곳에 따로 백업한다. 잃어버리면 Play Console에서 업로드 키 재설정을 요청해야 한다.
+- 첫 AAB를 올린 뒤 Play Console → 설정 → 앱 무결성의 **앱 서명 키**·**업로드 키** SHA-256 지문을 `public/.well-known/assetlinks.json`에 추가한다. 앱 서명 키 지문은 Play에서 설치한 앱의 카카오 로그인 복귀에, 업로드 키 지문은 `gradlew assembleRelease`로 만든 APK를 Play를 거치지 않고 직접 설치했을 때 필요하다(`docs/adr/0006-dev-production-domains.md` 결정 2).
+
 ## 배포용 포크
 
 Vercel은 원본 저장소가 아니라 배포용 포크(`iaruok/irummate-client`)에 연결한다. 원본의 `test`·`main`에 push가 생기면 `.github/workflows/mirror-deploy-fork.yml`이 같은 커밋을 포크의 같은 이름 브랜치로 복사한다.
