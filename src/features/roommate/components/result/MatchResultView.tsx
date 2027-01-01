@@ -7,6 +7,7 @@ import { RESULT_COPY } from '../../config/resultCopy';
 import { useMateProfile } from '../../hooks/useMateProfile';
 import { useMySurvey } from '../../hooks/useSurvey';
 import { displayScore, importantMatch } from '../../model/compatibility';
+import { isConfirmedOnly } from '../../model/matchCard';
 import { CountUp } from '../CountUp';
 
 export interface MatchResultViewProps {
@@ -54,7 +55,10 @@ export function MatchResultView({ mateId, onBack, onStartChat, chatLoading = fal
   const profile = useMateProfile(mateId);
   const mySurvey = useMySurvey();
   const relation = profile.status === 'found' ? profile.reaction.relation : null;
-  const showable = relation === 'matched' || relation === 'confirmed' || relation === 'sent';
+  // 확정 관계만 남은 상대는 궁합·사진이 없어 결과 화면 대신 프로필에서 확정 상태만 보인다.
+  const showable =
+    profile.status === 'found' && !isConfirmedOnly(profile.card) &&
+    (relation === 'matched' || relation === 'confirmed' || relation === 'sent');
   const settled = profile.status !== 'loading';
 
   useEffect(() => {

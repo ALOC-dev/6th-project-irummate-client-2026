@@ -39,6 +39,13 @@ export async function getUserPreferences(): Promise<MySurvey> {
   return toMySurvey(unwrap(response.data));
 }
 
+export type SurveyDeleteTarget = 'ALL' | 'INTRODUCTION';
+
+// DELETE /api/surveys/me?target=: 설문 전체(ALL) 또는 자기소개만(INTRODUCTION) 삭제. 동의는 그대로 두고, 수정 기간이 끝나도 된다. 성공 204.
+export async function deleteUserPreferences(target: SurveyDeleteTarget): Promise<void> {
+  await apiClient.delete('/api/surveys/me', { params: { target } });
+}
+
 // PATCH /api/surveys/me: 설문 수정. 매칭 시작일 전까지만 된다(403), 룸메이트 확정 뒤에는 409.
 export async function updateUserPreferences(body: UserPreferencesRequest): Promise<MySurvey> {
   const response = await apiClient.patch<ApiEnvelope<unknown>>('/api/surveys/me', body);

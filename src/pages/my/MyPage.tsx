@@ -7,7 +7,7 @@ import { useLogout, useRevalidateSession, useSession, useWithdraw } from '@featu
 import { forgetRegisteredDevice, unregisterCurrentDevice } from '@features/notification';
 import { ProfileAvatarSheet, StudentIdCard, useMyProfile } from '@features/profile';
 import { ReportGuideCard, ReportGuideSheet } from '@features/report';
-import { roommateQueryKeys, surveyDraftStorage } from '@features/roommate';
+import { roommateQueryKeys, SurveyDeletePanel, surveyDraftStorage } from '@features/roommate';
 import { PrivacySettingsSheet, PUBLIC_POLICIES, PUBLIC_POLICY_KEYS, type FeatureConsentType } from '@features/terms';
 import { env } from '@shared/config/env';
 import { externalBrowser } from '@shared/platform';
@@ -151,7 +151,9 @@ export default function MyPage() {
         onClose={edit.close}
         onSaved={() => setToast(MESSAGES.avatarSaved)}
       />
-      <PrivacySettingsSheet open={settings.value === 'privacy'} onClose={settings.close} onFeatureWithdrawn={forgetWithdrawn} />
+      <PrivacySettingsSheet open={settings.value === 'privacy'} onClose={settings.close} onFeatureWithdrawn={forgetWithdrawn}>
+        <SurveyDeletePanel userId={user?.id ?? ''} />
+      </PrivacySettingsSheet>
       <WithdrawConfirmSheet
         open={confirm.value === 'withdraw'}
         isPending={isWithdrawing}

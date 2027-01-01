@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { MATE_NAME_PLACEHOLDER } from '../config/matching';
-import { toMatchCard, toMatchCards } from './matchCard';
+import { isConfirmedOnly, toMatchCard, toMatchCards } from './matchCard';
 
 const raw = {
   userId: 'abc',
@@ -23,10 +23,11 @@ const raw = {
 };
 
 describe('toMatchCard', () => {
-  it('서버 카드를 읽고, 이름은 대체 문구로, 모르는 중요 항목은 버린다', () => {
+  it('서버 카드를 읽고, 이름은 서버 닉네임으로, 모르는 중요 항목은 버린다', () => {
     expect(toMatchCard(raw)).toEqual({
       userId: 'abc',
-      displayName: MATE_NAME_PLACEHOLDER,
+      displayName: '서버닉네임',
+      withdrawn: false,
       gender: 'FEMALE',
       age: 21,
       introduce: '안녕',
@@ -51,6 +52,7 @@ describe('toMatchCard', () => {
 
   it('빠진 값은 null·빈 값으로 둔다', () => {
     expect(toMatchCard({ userId: 'x' })).toMatchObject({
+      displayName: MATE_NAME_PLACEHOLDER,
       age: null,
       introduce: '',
       department: null,
@@ -63,5 +65,17 @@ describe('toMatchCard', () => {
 
   it('목록에서 읽을 수 없는 카드만 뺀다', () => {
     expect(toMatchCards([raw, null, { userId: 'y' }]).map((card) => card.userId)).toEqual(['abc', 'y']);
+  });
+});
+
+describe('isConfirmedOnly', () => {
+  it.each([
+    ['이름과 확정 상태만 온 카드', { userId: 'a', name: '확정상대', matchStatus: 'FINAL_CONFIRMED', preferredAnswers: [] }, true],
+    ['탈퇴한 확정 상대(추천 시각이 남음)', { userId: 'a', name: '탈퇴한 사용자', withdrawn: true, matchStatus: 'FINAL_CONFIRMED', matchDate: '2026-12-02T09:00:00' }, true],
+    ['정보가 모두 온 확정 카드', { ...raw, matchStatus: 'FINAL_CONFIRMED' }, false],
+    ['확정이 아닌 카드', { userId: 'a', matchStatus: 'RECOMMENDED' }, false],
+  ])('%s → %s', (_, input, expected) => {
+    const card = toMatchCard(input);
+    expect(card && isConfirmedOnly(card)).toBe(expected);
   });
 });

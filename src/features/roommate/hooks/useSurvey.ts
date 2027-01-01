@@ -4,9 +4,11 @@ import { isAppError } from '@shared/api';
 
 import { roommateQueryKeys } from '../api/queryKeys';
 import {
+  deleteUserPreferences,
   getUserPreferences,
   saveUserPreferences,
   SURVEY_ERROR_CODES,
+  type SurveyDeleteTarget,
   updateUserPreferences,
   type MySurvey,
 } from '../api/surveyApi';
@@ -47,6 +49,19 @@ export function useSaveSurvey() {
       if (isEdit) await updateUserPreferences(body);
       else await saveUserPreferences(body);
     },
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: roommateQueryKeys.mySurvey() }),
+        client.invalidateQueries({ queryKey: roommateQueryKeys.recommendations() }),
+      ]),
+  });
+}
+
+// 설문 전체 또는 자기소개만 삭제. 전체를 지우면 추천과 확정 전 매칭이 끝나므로 추천 목록도 다시 받는다.
+export function useDeleteSurvey() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (target: SurveyDeleteTarget) => deleteUserPreferences(target),
     onSuccess: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: roommateQueryKeys.mySurvey() }),

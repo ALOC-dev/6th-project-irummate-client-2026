@@ -4,6 +4,7 @@ export { MatchTabView, type MatchTabViewProps } from './components/MatchTabView'
 export { RoommateIcon, type RoommateIconName } from './components/RoommateIcon';
 export { FinalConfirmPanel, type ContactConsentSlot, type FinalConfirmPanelProps } from './components/FinalConfirmPanel';
 export { SurveyForm, type SurveyFormProps, type SurveyResult } from './components/survey/SurveyForm';
+export { SurveyDeletePanel } from './components/survey/SurveyDeletePanel';
 export { surveyDraftStorage } from './model/surveyDraftStorage';
 export { SURVEY_COPY } from './config/surveyCopy';
 export {
@@ -17,6 +18,8 @@ export { MatchResultView, type MatchResultViewProps } from './components/result/
 export { RESULT_COPY } from './config/resultCopy';
 export { useMatchingPhase, type MatchingPhaseState } from './hooks/useMatchingPhase';
 export {
+  useForgetMate,
+  useHasConfirmedMate,
   useRecommendations,
   type Recommendations,
   type UseRecommendationsOptions,

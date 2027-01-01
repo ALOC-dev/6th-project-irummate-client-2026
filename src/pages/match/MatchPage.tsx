@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
-import { useSession } from '@features/auth';
+import { getServiceAccess, useSession } from '@features/auth';
 import { useUnreadNotificationCount } from '@features/notification';
 import { MatchTabView, RoommateIcon, roommateQueryKeys, type LikeFilter } from '@features/roommate';
 import { FeatureConsentPanel, useFeatureConsents, type FeatureConsentType } from '@features/terms';
-import { IconButton, PageHeader, Toast } from '@shared/ui';
+import { Button, EmptyState, IconButton, PageHeader, Toast } from '@shared/ui';
 
 import { oneTimeToast } from '../oneTimeToast';
 import { CertificationGate } from '../CertificationGate';
@@ -25,6 +25,7 @@ function readFilter(value: string | null): LikeFilter {
 export default function MatchPage() {
   const navigate = useNavigate();
   const { user } = useSession();
+  const access = getServiceAccess(user?.stage, 'matching');
   const unread = useUnreadNotificationCount();
   const queryClient = useQueryClient();
   const { states } = useFeatureConsents();
@@ -83,14 +84,24 @@ export default function MatchPage() {
             onFilterChange={changeFilter}
             onOpenMate={(mateId) => navigate(paths.mateProfile(mateId))}
             consentPanel={
-              states === null || needsConsent ? (
+              // 확정한 상대가 있어 들어온 미인증 회원: 확정 관계는 보이고, 추천 자리에는 인증 안내를 둔다.
+              access !== 'open' ? (
+                <EmptyState
+                  art="clipboard"
+                  title={access === 'reviewing' ? '기숙사 인증을 확인하고 있어요' : '기숙사 인증이 필요해요'}
+                  description="인증을 마치면 새로운 추천을 받을 수 있어요."
+                  action={access === 'reviewing' ? undefined : (
+                    <Button onClick={() => navigate(paths.onboarding.certification)}>기숙사 인증하기</Button>
+                  )}
+                />
+              ) : states === null || needsConsent ? (
                 <FeatureConsentPanel
                   types={MATCH_CONSENTS}
                   onAgreed={() => queryClient.resetQueries({ queryKey: roommateQueryKeys.recommendations() })}
                 />
               ) : null
             }
-            needsConsent={needsConsent}
+            needsConsent={needsConsent || access !== 'open'}
             onOpenSurvey={() => navigate(paths.survey, { state: { from: 'match' } })}
           />
         </div>

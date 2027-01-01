@@ -26,7 +26,7 @@ export interface MatchTabViewProps {
   onOpenSurvey(): void;
   // 서버가 동의 없음으로 막았을 때 추천 자리에 보일 동의 화면. 모두 동의했으면 null. 페이지가 terms의 것을 넘긴다.
   consentPanel?: ReactNode;
-  // 빠진 동의가 있는 것이 확인됐는지(동의 상태를 읽기 전·실패면 false)
+  // 추천 받기 대신 consentPanel을 보일지: 빠진 동의가 확인됐거나(읽기 전·실패면 false) 기숙사 인증 전
   needsConsent?: boolean;
   now?: Date;
 }
@@ -163,8 +163,12 @@ export function MatchTabView({ userId, filter, onFilterChange, onOpenMate, onOpe
             {MATCH_COPY.deadlinePrefix} {dday}
           </p>
         ) : null}
-        <h2 id="today-recommendations-title" className="m-0 mb-4 text-center text-title-3 font-semibold tracking-irum-tight text-fg-strong">
-          {MATCH_COPY.todayArrived(monthDayLabel(kstToday(at)) ?? '')}
+        {/* 추천 대신 동의·인증 안내를 보일 때는 "도착했어요" 제목을 화면에서 숨긴다. */}
+        <h2
+          id="today-recommendations-title"
+          className={today.length === 0 && needsConsent ? 'sr-only' : 'm-0 mb-4 text-center text-title-3 font-semibold tracking-irum-tight text-fg-strong'}
+        >
+          {today.length === 0 && needsConsent ? MATCH_COPY.todayTitle : MATCH_COPY.todayArrived(monthDayLabel(kstToday(at)) ?? '')}
         </h2>
         {today.length === 0 ? (
           // 확정한 상대가 있으면 동의가 없어도 목록은 온다. 그때는 추천 받기 대신 동의를 먼저 받는다.

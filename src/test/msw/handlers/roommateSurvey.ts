@@ -1,4 +1,4 @@
-import { http, type HttpHandler } from 'msw';
+import { http, HttpResponse, type HttpHandler } from 'msw';
 
 import { mswAccessToken } from '../fixtures/session';
 import { getSessionScenario } from '../scenarios/session';
@@ -219,5 +219,15 @@ export const roommateSurveyHandlers: HttpHandler[] = [
     }
     survey = { ...survey, ...body, introduce: body.introduce ?? '', updatedAt: `${kstDate(0)}T12:00:00` };
     return ok(surveyResponse(survey));
+  }),
+
+  // 삭제는 동의·기간과 상관없이 된다(SurveyService.delete). 성공 204.
+  http.delete('*/api/surveys/me', ({ request }) => {
+    if (request.headers.get('Authorization') !== `Bearer ${mswAccessToken}`) return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
+    const target = new URL(request.url).searchParams.get('target');
+    if (target !== 'ALL' && target !== 'INTRODUCTION') return fail(400, 'INVALID_INPUT', '입력값이 올바르지 않습니다.');
+    if (target === 'ALL') survey = null;
+    else if (survey) survey = { ...survey, introduce: '' };
+    return new HttpResponse(null, { status: 204 });
   }),
 ];

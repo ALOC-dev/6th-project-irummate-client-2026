@@ -10,8 +10,10 @@ import { useMateProfile } from '../../hooks/useMateProfile';
 import { useMySurvey } from '../../hooks/useSurvey';
 import { cardTags } from '../../model/cardTags';
 import { displayScore, importantMatch, scoreLabel } from '../../model/compatibility';
+import { isConfirmedOnly } from '../../model/matchCard';
 import { isStaleReaction } from '../../model/matchingBlock';
 import type { MatchCardStatus, ReactionView } from '../../model/reactionState';
+import { ConfirmedMark } from '../ConfirmedMark';
 import { CountUp } from '../CountUp';
 import { RelationMark, RoommateIcon } from '../RoommateIcon';
 import { ScoreBar } from '../ScoreBar';
@@ -99,7 +101,8 @@ function Actions({ reaction, busy, onLike, onOpenConfirm }: ActionsProps) {
 export function MateProfileView(props: MateProfileViewProps) {
   const { mateId, tab, onTabChange, confirm, onOpenConfirm, onCloseConfirm, onBack, onGoMatch, onLiked, onRejected, onReport, onBlock } = props;
   const profile = useMateProfile(mateId);
-  const mySurvey = useMySurvey();
+  const confirmedOnly = profile.status === 'found' && isConfirmedOnly(profile.card);
+  const mySurvey = useMySurvey(!confirmedOnly);
   const react = useMatchReaction();
   const [error, setError] = useState<string | null>(null);
 
@@ -108,7 +111,7 @@ export function MateProfileView(props: MateProfileViewProps) {
       <IconButton label={PROFILE_COPY.back} variant="ghost" size="sm" onClick={onBack}>
         <RoommateIcon name="chevron-left" className="size-6 text-fg-strong" />
       </IconButton>
-      {onReport && profile.status === 'found' ? (
+      {onReport && profile.status === 'found' && !profile.card.withdrawn ? (
         <span className="ml-auto flex items-center">
           {onBlock ? (
             <button
@@ -162,6 +165,21 @@ export function MateProfileView(props: MateProfileViewProps) {
 
   const { card, reaction } = profile;
   const name = card.displayName;
+  if (confirmedOnly) {
+    return (
+      <>
+        {header}
+        <section className="mx-auto flex w-full max-w-[480px] flex-col items-center gap-2.5 px-5 pt-5 text-center">
+          <ConfirmedMark className="size-[88px]" />
+          <h1 className="m-0 text-title-1 leading-8 font-bold tracking-irum-tight text-fg-strong">{name}</h1>
+          <p className="m-0 text-body-sm font-semibold text-fg-brand">{PROFILE_COPY.confirmed}</p>
+          <p className="m-0 break-keep text-body-sm text-fg-muted">
+            {card.withdrawn ? PROFILE_COPY.confirmedWithdrawn : PROFILE_COPY.confirmedOnly}
+          </p>
+        </section>
+      </>
+    );
+  }
   const score = displayScore(card.matchPercentage);
   const comparison = importantMatch(card.preferredAnswers, mySurvey.data?.draft.answers ?? {});
 
