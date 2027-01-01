@@ -17,7 +17,6 @@ const SHEET = { name: '정말 탈퇴할까요?' };
 const stages: [string, SessionScenario, string][] = [
   ['만 14세 확인', { session: 'certified', ageConfirmed: false }, paths.onboarding.age],
   ['약관 재동의', { session: 'onboarding', stage: 'terms' }, paths.onboarding.terms],
-  ['소개', { session: 'onboarding', stage: 'intro' }, paths.onboarding.intro],
   ['기본 정보', { session: 'onboarding', stage: 'profile' }, paths.onboarding.profile],
   ['기숙사 인증', { session: 'onboarding', stage: 'certification' }, paths.onboarding.certification],
   ['닉네임', { session: 'onboarding', stage: 'nickname' }, paths.onboarding.nickname],
@@ -83,6 +82,13 @@ describe('가입 중 회원탈퇴', () => {
     await user.click(await screen.findByRole('button', { name: '좋아요' }));
 
     await waitFor(() => expect(screen.getByRole('button', WITHDRAW)).toBeDisabled());
+  });
+
+  it('소개 화면에는 두지 않는다(다음 기본 정보 화면에 있음)', async () => {
+    start({ session: 'onboarding', stage: 'intro' });
+
+    expect(await screen.findByRole('button', { name: '건너뛰기' }, slow)).toBeInTheDocument();
+    expect(screen.queryByRole('button', WITHDRAW)).not.toBeInTheDocument();
   });
 
   it('가입을 마친 뒤 여는 인증 화면에는 두지 않는다(MY에 있음)', async () => {
