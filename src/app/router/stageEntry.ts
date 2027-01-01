@@ -8,6 +8,7 @@ import { paths } from './paths';
 // (feature는 app의 경로 표 외에 app을 import할 수 없음). 가드와 EntryRedirect는 이 표만 보고 이동한다.
 const STAGE_ENTRY: Record<OnboardingStage, string> = {
   login: paths.login,
+  age: paths.onboarding.age,
   terms: paths.onboarding.terms,
   intro: paths.onboarding.intro,
   profile: paths.onboarding.profile,
@@ -27,6 +28,7 @@ const STAGE_ENTRY: Record<OnboardingStage, string> = {
 // 닉네임은 마지막 단계이고 한 번 정하면 바꿀 수 없어, 닉네임 단계에서는 앞 단계로 돌아가지 않는다.
 const STAGE_ONBOARDING_PATHS: Record<OnboardingStage, readonly string[]> = {
   login: [],
+  age: [paths.onboarding.age],
   terms: [paths.onboarding.terms],
   intro: [paths.onboarding.intro],
   profile: [paths.onboarding.profile, paths.onboarding.intro],

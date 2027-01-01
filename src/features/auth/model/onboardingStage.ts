@@ -15,8 +15,8 @@ export interface OnboardingProgress {
 export function getOnboardingStage(user: AuthStatusUser | null, progress: OnboardingProgress): OnboardingStage {
   // 1. 사용자 없음, 역할을 알 수 없음, 정상 계정이 아님(정지 등) → 로그인
   if (!user || user.role === null || user.status !== 'ACTIVE') return 'login';
-  // 1-1. 만 14세 확인 전(동의안 v2.0 이전에 로그인한 계정) → 로그인. 서버는 로그인 요청에서만 확인을 받아서 다시 로그인해야 한다.
-  if (user.serverStage === 'AGE_CONFIRMATION') return 'login';
+  // 1-1. 만 14세 확인 기록이 없는 기존 회원(동의안 v2.0 이전 가입) → 확인 화면. 한 번 확인하면 서버가 다음 단계를 준다.
+  if (user.serverStage === 'AGE_CONFIRMATION') return 'age';
   // 2. 관리자
   if (user.role === 'ADMIN') return 'admin';
   // 닉네임은 가입의 마지막 단계라, 서버에 닉네임이 있으면 가입 화면을 모두 지난 사용자다.

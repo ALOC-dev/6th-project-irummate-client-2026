@@ -5,16 +5,19 @@ import { toAppError, type AppError } from '@shared/api';
 
 import { kakaoCallback } from '../api/authApi';
 import { kakaoOAuthState } from '../model/kakaoOAuthState';
+import { signupTokenStorage } from '../model/signupToken';
 import type { SessionUser } from '../model/types';
 import { useAuthActions } from './useAuthActions';
 
 // cancelled: 사용자가 카카오 화면에서 취소함. invalid: 코드가 없거나 state가 맞지 않음(위조·만료·다른 탭).
 // failed: 코드 교환이나 사용자 확인이 실패함(error에 앱 오류).
+// signup: 신규 회원. 임시 가입 토큰을 메모리에 두었고, 화면은 가입(약관) 화면으로 간다. 아직 로그인 상태가 아니다.
 export type KakaoCallbackFailure = 'cancelled' | 'invalid' | 'failed';
 
 export type KakaoCallbackResult =
   | { status: 'pending' }
   | { status: 'success'; user: SessionUser }
+  | { status: 'signup' }
   | { status: 'error'; reason: KakaoCallbackFailure; error?: AppError };
 
 // 카카오가 돌려보낸 주소(?code=…&state=…)를 처리한다. 화면 이동은 호출한 화면이 결과를 보고 한다.
@@ -32,21 +35,27 @@ export function useKakaoCallback(): KakaoCallbackResult {
     const params = new URLSearchParams(search);
     const code = params.get('code');
     // state는 결과와 상관없이 여기서 지운다(같은 값으로 다시 들어오지 못하게).
-    const { matched: stateMatched, age } = kakaoOAuthState.take(params.get('state'));
+    const stateMatched = kakaoOAuthState.consume(params.get('state'));
 
     if (params.get('error')) {
       setResult({ status: 'error', reason: 'cancelled' });
       return;
     }
-    // 만 14세 확인 없이 시작된 로그인(이전 버전 앱에서 시작한 경우 등)은 서버도 거부하므로 보내지 않는다.
-    if (!code || !stateMatched || !age) {
+    if (!code || !stateMatched) {
       setResult({ status: 'error', reason: 'invalid' });
       return;
     }
 
-    kakaoCallback(code, age)
-      .then((accessToken) => completeLogin(accessToken))
-      .then((user) => setResult({ status: 'success', user }))
+    kakaoCallback(code)
+      .then(async (outcome) => {
+        if (outcome.status === 'signupRequired') {
+          signupTokenStorage.set(outcome.signupToken, outcome.expiresIn);
+          setResult({ status: 'signup' });
+          return;
+        }
+        signupTokenStorage.clear();
+        setResult({ status: 'success', user: await completeLogin(outcome.accessToken) });
+      })
       .catch((error: unknown) => setResult({ status: 'error', reason: 'failed', error: toAppError(error) }));
   }, [search, completeLogin]);
 

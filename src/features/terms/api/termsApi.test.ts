@@ -12,7 +12,7 @@ import { CONSENT_ITEMS } from '../config/terms';
 import { toOnboardingConsentRequest } from '../model/consentRequest';
 import { agreeRequiredConsent, submitOnboardingConsents } from './termsApi';
 
-const requiredOnly = { termsOfService: true, profileCollection: true, aiCertTraining: false, usageAnalytics: false };
+const requiredOnly = { termsOfService: true, profileCollection: true, aiCertTraining: false, usageAnalytics: false, ageConfirmation: false };
 
 // 로그인된 상태 흉내: 통신 계층이 MSW 접근 토큰을 붙이게 한다(auth feature 없이).
 const outdatedItems = CONSENT_ITEMS.map((item) => ({ ...item, documentVersion: '0.9' }));

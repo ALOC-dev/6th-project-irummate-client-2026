@@ -36,8 +36,8 @@ describe('getOnboardingStage', () => {
     ['탈퇴 계정 → login', { status: 'WITHDRAWN' }, introDone, 'login'],
     ['계정 상태를 알 수 없음 → login', { status: null }, introDone, 'login'],
     // 1-1. 만 14세 확인 전(서버 가입 단계) → 다시 로그인
-    ['서버 단계가 만 14세 확인 → login', { serverStage: 'AGE_CONFIRMATION' }, introDone, 'login'],
-    ['가입을 마쳤어도 만 14세 확인 전이면 login', { ...signedUp, certificationStatus: 'APPROVED', serverStage: 'AGE_CONFIRMATION' }, introDone, 'login'],
+    ['서버 단계가 만 14세 확인 → age', { serverStage: 'AGE_CONFIRMATION' }, introDone, 'age'],
+    ['가입을 마쳤어도 만 14세 확인 전이면 age', { ...signedUp, certificationStatus: 'APPROVED', serverStage: 'AGE_CONFIRMATION' }, introDone, 'age'],
     // 2. 관리자
     ['관리자 → admin', { role: 'ADMIN' }, fresh, 'admin'],
     ['관리자는 인증 승인이어도 admin', { role: 'ADMIN', certificationStatus: 'APPROVED' }, fresh, 'admin'],

@@ -1,39 +1,41 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
-import { AGE_CONFIRMATION, AppleLoginButton, canUseAppleLogin, KakaoLoginButton, useAppleLogin, useKakaoLogin } from '@features/auth';
-import { AGE_CONFIRMATION_TEXT, LOGIN_NOTICE_DOC, PolicyDocument } from '@features/terms';
-import { BottomSheet, Icon, Toast } from '@shared/ui';
+import { AppleLoginButton, canUseAppleLogin, KakaoLoginButton, useAppleLogin, useKakaoLogin, useSignup } from '@features/auth';
+import { LOGIN_NOTICE_DOC, PolicyDocument } from '@features/terms';
+import { BottomSheet, Toast } from '@shared/ui';
 
 import { loginErrorMessage } from './loginError';
 
 // ON-01 로그인. 카카오 콜백이 실패하면 주소의 오류 표시(?error=이유)를 읽어 토스트로 알리고, 표시는 바로 지운다.
 // 버튼은 카카오 위, Apple 아래다. Apple 버튼은 iOS 앱에서만 보인다.
 // Apple 로그인이 끝나면 카카오 콜백과 같이 첫 화면('/')으로 보내 가입 단계 판정이 다음 화면을 정한다. 취소하면 안내하지 않는다.
-// 만 14세 이상 확인을 체크해야 로그인 버튼을 누를 수 있다(동의안 v2.0). 확인 값은 로그인 요청에 함께 보낸다.
-// 체크 문장은 동의안 원문 그대로이고, 이용 연령 확인·소셜 로그인 시 안내 전문은 "로그인 전 안내 보기" 시트로 연다.
+// 신규 회원이면 가입 화면(/signup)으로 간다. 만 14세 확인과 필수 약관은 가입 화면에서 받는다(ADR 0024).
+// 소셜 로그인 시 안내 전문은 "로그인 전 안내 보기" 시트로 연다.
 export default function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { login, isStarting } = useKakaoLogin();
   const apple = useAppleLogin();
+  const { cancel: cancelSignup } = useSignup();
   const [message, setMessage] = useState<string | null>(() => loginErrorMessage(searchParams.get('error')));
   const [showApple] = useState(canUseAppleLogin);
-  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
 
+  // 가입 화면에서 돌아왔으면 가입을 그만둔 것이다. 남은 임시 가입 토큰을 지운다.
+  useEffect(() => cancelSignup(), [cancelSignup]);
+
   const start = () => {
-    if (!ageConfirmed) return;
-    login(AGE_CONFIRMATION).catch(() => setMessage(loginErrorMessage('start')));
+    login().catch(() => setMessage(loginErrorMessage('start')));
   };
 
   const startApple = () => {
-    if (!ageConfirmed) return;
     apple
-      .login(AGE_CONFIRMATION)
+      .login()
       .then((result) => {
         if (result.status === 'success') void navigate(paths.entry, { replace: true });
+        if (result.status === 'signup') void navigate(paths.signup);
       })
       .catch(() => setMessage(loginErrorMessage('failed')));
   };
@@ -56,24 +58,11 @@ export default function LoginPage() {
         </div>
         {/* 버튼 칸만 좌우 여백을 12px씩 덜 써서 버튼을 조금 넓힌다(최대 368px, 비율 유지).
             버튼 사이 12px: Apple 규정의 바깥 여백(버튼 높이의 1/10, 약 5px)보다 넉넉하게 둔다.
-            버튼 위에 만 14세 확인, 아래에 로그인 전 안내(동의안 A·B 전문)를 둔다. */}
+            버튼 아래에 로그인 전 안내(동의안 B 전문)를 둔다. */}
         <div className="-mx-3 flex flex-col items-center gap-3.5">
-          <button
-            type="button"
-            role="checkbox"
-            aria-checked={ageConfirmed}
-            onClick={() => setAgeConfirmed((value) => !value)}
-            className="flex w-full max-w-[368px] items-center gap-2.5 rounded-control px-1 py-1 text-left focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
-          >
-            <Icon
-              name={ageConfirmed ? 'check-circle' : 'circle'}
-              className={['size-6 shrink-0 transition-colors', ageConfirmed ? 'text-primary' : 'text-ink-300'].join(' ')}
-            />
-            <span className="text-body font-semibold break-keep text-fg-strong">{AGE_CONFIRMATION_TEXT}</span>
-          </button>
           <div className="flex w-full max-w-[368px] flex-col gap-3">
-            <KakaoLoginButton loading={isStarting} disabled={!ageConfirmed} onClick={start} />
-            {showApple ? <AppleLoginButton loading={apple.isLoggingIn} disabled={!ageConfirmed} onClick={startApple} /> : null}
+            <KakaoLoginButton loading={isStarting} onClick={start} />
+            {showApple ? <AppleLoginButton loading={apple.isLoggingIn} onClick={startApple} /> : null}
           </div>
           <button
             type="button"

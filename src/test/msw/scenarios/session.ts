@@ -4,6 +4,8 @@
 // certification 단계에서 건너뛰기를 누르면 된다(건너뜀은 기기 표시라 서버 값은 certification과 같다).
 // uncertified는 인증을 건너뛰고 가입을 마친 사용자, pending은 인증 심사 중이다(매칭·매칭 채팅방의 안내 확인용).
 // 아무것도 붙이지 않으면 certified라 uukdo는 평소 그대로 개발하면 된다. admin은 관리자 계정이다(관리자 화면 확인용).
+// signup은 아직 가입하지 않은 신규 회원(비로그인)이다. 소셜 로그인하면 서버가 가입 필요(SIGNUP_REQUIRED)라고 답한다(ADR 0024).
+// age는 만 14세 확인 기록이 없는 기존 회원(가입을 마친 인증 사용자, 서버 단계 AGE_CONFIRMATION)이다.
 // 서버 값은 handlers/auth.ts가 만들고, 서버가 모르는 기기 표시(소개 완료, 인증 건너뜀)는 여기서 채운다.
 import { certificationSkipProgress, introProgress } from '@features/auth';
 
@@ -12,11 +14,11 @@ import { mswUserId } from '../fixtures/session';
 export type OnboardingStep = 'terms' | 'intro' | 'profile' | 'certification' | 'nickname';
 
 export type SessionScenario =
-  | { session: 'anonymous' }
+  | { session: 'anonymous'; newMember?: true }
   | { session: 'onboarding'; stage: OnboardingStep }
   | { session: 'uncertified' }
   | { session: 'pending' }
-  | { session: 'certified' }
+  | { session: 'certified'; ageConfirmed?: false }
   | { session: 'admin' };
 
 const STORAGE_KEY = 'msw.session';
@@ -36,6 +38,8 @@ function parse(session: string | null, stage: string | null): SessionScenario | 
     return { session };
   }
   if (session === 'onboarding') return { session, stage: STEPS.find((s) => s === stage) ?? 'terms' };
+  if (session === 'signup') return { session: 'anonymous', newMember: true };
+  if (session === 'age') return { session: 'certified', ageConfirmed: false };
   return null;
 }
 
@@ -43,7 +47,9 @@ function readStored(): SessionScenario | null {
   try {
     const raw = window.sessionStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    const value = JSON.parse(raw) as { session?: string; stage?: string };
+    const value = JSON.parse(raw) as { session?: string; stage?: string; newMember?: boolean; ageConfirmed?: boolean };
+    if (value.session === 'anonymous' && value.newMember) return parse('signup', null);
+    if (value.session === 'certified' && value.ageConfirmed === false) return parse('age', null);
     return parse(value.session ?? null, value.stage ?? null);
   } catch {
     return null;

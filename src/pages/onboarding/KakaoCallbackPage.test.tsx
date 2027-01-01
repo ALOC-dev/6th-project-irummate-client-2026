@@ -9,11 +9,10 @@ import { server } from '@test/msw/server';
 import { renderWithProviders } from '@test/renderWithProviders';
 import { screenHeading } from '@test/screenHeading';
 
-// 로그인 시작(useKakaoLogin)이 남기는 state를 흉내 낸다. 값은 kakaoOAuthState와 같은 저장소·모양으로 둔다.
-// 로그인 화면에서 만 14세 확인을 받으면 문서 버전이 함께 남는다.
-function startLogin({ ageConfirmed = true }: { ageConfirmed?: boolean } = {}): string {
+// 로그인 시작(useKakaoLogin)이 남기는 state를 흉내 낸다. 값은 kakaoOAuthState와 같은 저장소에 둔다.
+function startLogin(): string {
   const state = 'test-state-0123456789abcdef';
-  window.sessionStorage.setItem('irummate.kakaoOAuthState', JSON.stringify({ state, ageDocumentVersion: ageConfirmed ? '1.0' : null }));
+  window.sessionStorage.setItem('irummate.kakaoOAuthState', state);
   return state;
 }
 
@@ -44,20 +43,6 @@ describe('KakaoCallbackPage', () => {
       if (request.url.includes('/api/auth/kakao/callback')) exchange();
     });
     const { router } = renderWithProviders({ route: callbackUrl({ code: 'auth-code', state: 'forged' }) });
-
-    await expectScreen('ON-01', paths.login, router);
-    expect(exchange).not.toHaveBeenCalled();
-    server.events.removeAllListeners();
-  });
-
-  it('만 14세 확인 없이 시작된 로그인이면 코드를 교환하지 않고 로그인 화면으로', async () => {
-    setSessionScenario({ session: 'anonymous' });
-    const state = startLogin({ ageConfirmed: false });
-    const exchange = vi.fn();
-    server.events.on('request:start', ({ request }) => {
-      if (request.url.includes('/api/auth/kakao/callback')) exchange();
-    });
-    const { router } = renderWithProviders({ route: callbackUrl({ code: 'auth-code', state }) });
 
     await expectScreen('ON-01', paths.login, router);
     expect(exchange).not.toHaveBeenCalled();
@@ -109,5 +94,14 @@ describe('KakaoCallbackPage', () => {
     const { router } = renderWithProviders({ route: callbackUrl({ code: 'auth-code', state }) });
 
     await expectScreen('ON-02', paths.onboarding.terms, router);
+  });
+
+  it('신규 회원이면 로그인하지 않고 가입(약관) 화면으로', async () => {
+    setSessionScenario({ session: 'anonymous', newMember: true });
+    const state = startLogin();
+    const { router } = renderWithProviders({ route: callbackUrl({ code: 'auth-code', state }) });
+
+    await expectScreen('ON-02', paths.signup, router);
+    expect(screen.getByRole('checkbox', { name: /만 14세 이상입니다/ })).toHaveAttribute('aria-checked', 'false');
   });
 });

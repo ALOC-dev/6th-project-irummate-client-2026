@@ -47,6 +47,7 @@ const publicRoutes: RouteObject[] = [
     children: [
       { path: paths.login, lazy: page(() => import('@pages/onboarding/LoginPage')) },
       { path: paths.kakaoCallback, lazy: page(() => import('@pages/onboarding/KakaoCallbackPage')) },
+      { path: paths.signup, lazy: page(() => import('@pages/onboarding/SignupPage')) },
     ],
   },
   // 공개 약관: 로그인 여부와 관계없이 열린다(가드 밖).
@@ -102,6 +103,7 @@ const userRoute: RouteObject = {
       children: [{
         element: <OnboardingLayout />,
         children: [
+          { path: paths.onboarding.age, lazy: page(() => import('@pages/onboarding/AgeConfirmationPage')) },
           { path: paths.onboarding.terms, lazy: page(() => import('@pages/onboarding/TermsPage')) },
           { path: paths.onboarding.intro, lazy: page(() => import('@pages/onboarding/IntroPage')) },
           { path: paths.onboarding.profile, lazy: page(() => import('@pages/onboarding/ProfileSetupPage')) },

@@ -10,7 +10,6 @@ import { ok } from '@test/msw/handlers/envelope';
 import { setSessionScenario } from '@test/msw/scenarios/session';
 import { server } from '@test/msw/server';
 
-import { AGE_CONFIRMATION, AgeConfirmationRequiredError } from '../model/ageConfirmation';
 import { AuthProvider } from '../model/AuthContext';
 import { authClientBindings } from '../model/clientBindings';
 import { tokenStorage } from '../model/tokenStorage';
@@ -44,25 +43,13 @@ describe('useAppleLogin', () => {
 
     let outcome: Awaited<ReturnType<typeof result.current.apple.login>> | undefined;
     await act(async () => {
-      outcome = await result.current.apple.login(AGE_CONFIRMATION);
+      outcome = await result.current.apple.login();
     });
 
     // MSW는 nonce가 마지막으로 준 값과 다르면 401을 주므로, 로그인 성공이 같은 nonce를 보냈다는 뜻이다.
     expect(authorize).toHaveBeenCalledWith(expect.stringMatching(/^msw-apple-nonce-/));
     expect(outcome?.status).toBe('success');
     expect(result.current.session.status).toBe('authenticated');
-    expect(result.current.apple.isLoggingIn).toBe(false);
-  });
-
-  it('만 14세 확인 없이 부르면 Apple 로그인 창을 열지 않고 거부한다', async () => {
-    const authorize = vi.spyOn(appleSignIn, 'authorize');
-    const { result } = await setup();
-
-    await act(async () => {
-      await expect(result.current.apple.login()).rejects.toBeInstanceOf(AgeConfirmationRequiredError);
-    });
-
-    expect(authorize).not.toHaveBeenCalled();
     expect(result.current.apple.isLoggingIn).toBe(false);
   });
 
@@ -78,7 +65,7 @@ describe('useAppleLogin', () => {
     const { result } = await setup();
 
     await act(async () => {
-      await expect(result.current.apple.login(AGE_CONFIRMATION)).resolves.toEqual({ status: 'cancelled' });
+      await expect(result.current.apple.login()).resolves.toEqual({ status: 'cancelled' });
     });
 
     expect(loginRequest).not.toHaveBeenCalled();
@@ -91,7 +78,7 @@ describe('useAppleLogin', () => {
     const { result } = await setup();
 
     await act(async () => {
-      await expect(result.current.apple.login(AGE_CONFIRMATION)).rejects.toThrow();
+      await expect(result.current.apple.login()).rejects.toThrow();
     });
 
     expect(result.current.session.status).toBe('anonymous');
@@ -105,7 +92,7 @@ describe('useAppleLogin', () => {
     const { result } = await setup();
 
     await act(async () => {
-      await expect(result.current.apple.login(AGE_CONFIRMATION)).rejects.toThrow();
+      await expect(result.current.apple.login()).rejects.toThrow();
     });
 
     expect(result.current.session.status).toBe('anonymous');
@@ -120,8 +107,8 @@ describe('useAppleLogin', () => {
 
     let first: Promise<unknown> = Promise.resolve();
     await act(async () => {
-      first = result.current.apple.login(AGE_CONFIRMATION);
-      await expect(result.current.apple.login(AGE_CONFIRMATION)).resolves.toEqual({ status: 'cancelled' });
+      first = result.current.apple.login();
+      await expect(result.current.apple.login()).resolves.toEqual({ status: 'cancelled' });
     });
     await waitFor(() => expect(authorize).toHaveBeenCalledTimes(1));
     expect(result.current.apple.isLoggingIn).toBe(true);

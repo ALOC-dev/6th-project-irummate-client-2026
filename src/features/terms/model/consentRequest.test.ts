@@ -19,7 +19,7 @@ describe('toOnboardingConsentRequest', () => {
   it.each<[string, AgreementState, OnboardingConsentRequest]>([
     [
       '필수만 동의 → 필수 두 항목만 보냄',
-      { termsOfService: true, profileCollection: true, aiCertTraining: false, usageAnalytics: false },
+      { termsOfService: true, profileCollection: true, aiCertTraining: false, usageAnalytics: false, ageConfirmation: false },
       {
         termsOfService: { agreed: true, documentVersion: v },
         profileCollection: { agreed: true, documentVersion: v },
@@ -27,7 +27,7 @@ describe('toOnboardingConsentRequest', () => {
     ],
     [
       '비활성 선택 동의(AI 학습·이용 기록 분석)는 켜져 있어도 보내지 않음',
-      { termsOfService: true, profileCollection: true, aiCertTraining: true, usageAnalytics: true },
+      { termsOfService: true, profileCollection: true, aiCertTraining: true, usageAnalytics: true, ageConfirmation: false },
       {
         termsOfService: { agreed: true, documentVersion: v },
         profileCollection: { agreed: true, documentVersion: v },
