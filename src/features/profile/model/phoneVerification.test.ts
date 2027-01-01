@@ -14,7 +14,6 @@ import {
   toPhoneVerificationView,
   toStartErrorMessage,
   type PhoneVerificationChallenge,
-  type PhoneVerificationCheckTrigger,
   type PhoneVerificationConfirmResult,
   type PhoneVerificationEvent,
   type PhoneVerificationState,
@@ -42,20 +41,21 @@ const awaiting = run([
 
 function confirmed(
   status: PhoneVerificationConfirmResult,
-  { at = NOW, trigger = 'button', from = awaiting }: { at?: number; trigger?: PhoneVerificationCheckTrigger; from?: PhoneVerificationState } = {},
+  { at = NOW, from = awaiting }: { at?: number; from?: PhoneVerificationState } = {},
 ) {
   return run(
     [
       { type: 'confirmBegin', phoneNumber: PHONE, at },
-      { type: 'confirmResult', phoneNumber: PHONE, status, trigger },
+      { type: 'confirmResult', phoneNumber: PHONE, status },
     ],
     from,
   );
 }
 
-const info = (text: string) => ({ tone: 'info', text }) as const;
+// 카드 안 확인 결과 문구: 남은 확인 횟수는 따로 두고 화면이 문구 앞에 붉게 보인다.
+const info = (text: string, remainingChecks: string) => ({ tone: 'info', text, remainingChecks }) as const;
 
-// PENDING을 n번 받은 상태(모두 버튼으로 확인)
+// PENDING을 n번 받은 상태
 function pendingTimes(count: number) {
   let state = awaiting;
   for (let index = 0; index < count; index += 1) {
@@ -100,7 +100,7 @@ describe('phoneVerificationReducer', () => {
 
   it.each([
     { status: 'VERIFIED', expected: { step: 'verified', phoneMessage: { tone: 'success', text: M.verified } } },
-    { status: 'PENDING', expected: { step: 'awaiting', guideMessage: { tone: 'info', text: `${M.pending} (남은 횟수: 4/5)` } } },
+    { status: 'PENDING', expected: { step: 'awaiting', guideMessage: info(M.pending, '(남은 횟수: 4/5)') } },
     { status: 'EXPIRED', expected: { step: 'idle', challenge: null, phoneMessage: { tone: 'error', text: M.expired } } },
   ] as const)('확인 결과 $status', ({ status, expected }) => {
     expect(confirmed(status)).toMatchObject(expected);
@@ -108,17 +108,10 @@ describe('phoneVerificationReducer', () => {
 
   // [이름, 상태, 확인 횟수, 카드 안 문구]
   it.each([
-    ['문자 앱에서 돌아와 자동 확인(첫 확인)', () => confirmed('PENDING', { trigger: 'return' }), 1, info(`${M.pendingAfterReturn} (남은 횟수: 4/5)`)],
-    ['인증 확인을 누름', () => confirmed('PENDING'), 1, info(`${M.pending} (남은 횟수: 4/5)`)],
-    ['확인이 한 번 남음(버튼)', () => pendingTimes(4), 4, info(`${M.pendingLastCheck} (남은 횟수: 1/5)`)],
-    [
-      '확인이 한 번 남음(자동 확인이어도 남은 횟수 문구가 먼저)',
-      () => confirmed('PENDING', { at: NOW + 15_000, trigger: 'return', from: pendingTimes(3) }),
-      4,
-      info(`${M.pendingLastCheck} (남은 횟수: 1/5)`),
-    ],
-    ['서버가 모르는 결과 값', () => confirmed('UNKNOWN'), 1, { tone: 'error', text: `${M.unknownResult} (남은 횟수: 4/5)` }],
-  ] as const)('PENDING 문구 나누기: %s', (_name, state, checkCount, guideMessage) => {
+    ['첫 확인', () => confirmed('PENDING'), 1, info(M.pending, '(남은 횟수: 4/5)')],
+    ['확인이 한 번 남음', () => pendingTimes(4), 4, info(M.pending, '(남은 횟수: 1/5)')],
+    ['서버가 모르는 결과 값', () => confirmed('UNKNOWN'), 1, { tone: 'error', text: M.unknownResult, remainingChecks: '(남은 횟수: 4/5)' }],
+  ] as const)('확인 결과 문구: %s', (_name, state, checkCount, guideMessage) => {
     expect(state()).toMatchObject({ step: 'awaiting', checkCount, guideMessage });
   });
 
@@ -207,7 +200,7 @@ describe('toPhoneVerificationView', () => {
       name: '확인 직후 5초 동안 인증 확인 꺼짐',
       state: confirmed('PENDING'),
       input: { now: NOW + 1_000 },
-      expected: { step: 'awaiting', canConfirm: false, remainingSeconds: 299, guideMessage: { tone: 'info', text: `${M.pending} (남은 횟수: 4/5)` } },
+      expected: { step: 'awaiting', canConfirm: false, remainingSeconds: 299, guideMessage: info(M.pending, '(남은 횟수: 4/5)') },
     },
     {
       name: '시간이 지나면 카드를 닫고 만료 문구, 다시 시작 가능',

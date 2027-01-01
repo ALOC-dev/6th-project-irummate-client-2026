@@ -33,6 +33,7 @@ function Message({ id, message }: { id?: string; message: PhoneVerificationMessa
       role={message.tone === 'error' ? 'alert' : 'status'}
       className={['mt-2 text-caption', TONE_CLASS[message.tone]].join(' ')}
     >
+      {message.remainingChecks ? <span className="font-medium text-danger">{message.remainingChecks} </span> : null}
       {message.text}
     </p>
   );
@@ -128,13 +129,13 @@ function SmsGuideCard({
         className="flex items-center gap-1 self-start text-caption text-fg-muted"
         onClick={() => setShowDetails((open) => !open)}
       >
-        문자 앱이 열리지 않나요?
+        수신 번호, 보낼 내용 확인하기
         <Icon name="caret-down" className={['size-4', showDetails ? 'rotate-180' : ''].join(' ')} />
       </button>
       {showDetails ? (
         <div id={detailsId} className="flex flex-col gap-1">
           <dl className="flex flex-col">
-            <CopyRow label="받는 번호" value={challenge.recipient} />
+            <CopyRow label="수신 번호" value={challenge.recipient} />
             <CopyRow label="보낼 내용" value={challenge.messageBody} />
           </dl>
           <p className="text-caption text-fg-muted">{M.keepBody}</p>
