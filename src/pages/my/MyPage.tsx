@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
 import { useLogout, useWithdraw } from '@features/auth';
+import { forgetRegisteredDevice, unregisterCurrentDevice } from '@features/notification';
 import { ProfileAvatarSheet, StudentIdCard, useMyProfile } from '@features/profile';
 import { ReportGuideCard, ReportGuideSheet } from '@features/report';
 import { PrivacySettingsSheet, PUBLIC_POLICIES, PUBLIC_POLICY_KEYS } from '@features/terms';
@@ -61,9 +62,17 @@ export default function MyPage() {
     }
   };
 
+  // 로그아웃 전에 이 기기의 푸시 등록을 푼다(접근 토큰이 있어야 해서 먼저). 이전 계정의 알림이 이 기기에 오지 않게 한다.
+  const signOut = async () => {
+    await unregisterCurrentDevice();
+    await logout();
+  };
+
   const confirmWithdraw = async () => {
     try {
       await withdraw();
+      // 탈퇴하면 서버가 기기 등록을 지운다. 이 기기가 기억한 값만 비운다.
+      forgetRegisteredDevice();
     } catch {
       setToast(MESSAGES.withdrawFailed);
     }
@@ -114,7 +123,7 @@ export default function MyPage() {
         </MenuCard>
 
         <MenuCard>
-          <ListItem title="로그아웃" chevron={false} disabled={isLoggingOut} onClick={() => void logout()} />
+          <ListItem title="로그아웃" chevron={false} disabled={isLoggingOut} onClick={() => void signOut()} />
           <ListItem
             title={<span className="text-danger-pressed">회원탈퇴</span>}
             chevron={false}

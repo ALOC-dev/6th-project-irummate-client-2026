@@ -71,7 +71,7 @@ describe('계약', () => {
   it('shared/platform', () => {
     expectTypeOf(externalBrowser.open).toEqualTypeOf<(url: string) => Promise<void>>();
     expectTypeOf(push.onReceive)
-      .toEqualTypeOf<(handler: (p: { type: string; targetId?: string }) => void) => Unsubscribe>();
+      .toEqualTypeOf<(handler: (p: { type: string; targetType?: string; targetId?: string }) => void) => Unsubscribe>();
   });
 
   it('shared/ui', () => {
