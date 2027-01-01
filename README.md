@@ -39,7 +39,7 @@ npm run dev
   - 위 세 키가 `.env`·`.env.local`(test 값)과 같지 않음. `.env`를 복사해 출시용 파일을 만든 실수를 막는다
   - `VITE_API_BASE_URL`·`VITE_KAKAO_REDIRECT_URI`가 `https` 주소임
   - `VITE_ENABLE_MSW`가 `true`가 아님(가짜 서버로 출시하지 않게 함). `.env`에 `true`로 적어 두었다면 `.env.release.local`에 `VITE_ENABLE_MSW=false`를 적는다
-- 빌드는 멈추지 않지만, `.env`에는 있는데 `.env.release.local`·셸에 없는 `VITE_` 키(예: `VITE_INQUIRY_OPENCHAT_URL`)는 이름을 경고로 보여 준다. 그대로 두면 `.env`의 test 값이 들어간다
+- 빌드는 멈추지 않지만, `.env`에는 있는데 `.env.release.local`·셸에 없는 `VITE_` 키(예: `VITE_SOCKET_URL`)는 이름을 경고로 보여 준다. 그대로 두면 `.env`의 test 값이 들어간다
 - 빌드한 뒤 `npx cap sync android`로 앱 프로젝트에 반영한다.
 - **iOS는 아직 이 빌드로 출시할 수 없다.** `ios/App/App/App.entitlements`는 Debug·Release가 함께 쓰는 파일이고, 앱 연결 도메인이 `test.irummate.com`뿐이다. 운영 도메인 `www.irummate.com`의 `applinks`·`webcredentials`와 운영 도메인의 `apple-app-site-association`이 들어가기 전까지(ADR 0017 남은 일) 출시 빌드를 `npx cap sync ios`로 반영해도 카카오 로그인 복귀가 운영 주소로 동작하지 않는다.
 - `.env.release.local`은 `.gitignore`의 `.env.*` 규칙으로 커밋되지 않는다.
@@ -75,7 +75,6 @@ Vercel 프로젝트 설정:
 | `API_PROXY_TARGET` | `https://test-api.irummate.com` | 필수. `/api` 요청을 넘길 서버. 비거나 틀리면 `/api`가 503을 돌려준다. 공개 주소라 민감 값(Sensitive)으로 두지 않는다 |
 | `VITE_KAKAO_CLIENT_ID` | 카카오 REST API 키 | 필수. test 서버의 `KAKAO_CLIENT_ID`와 같은 값 |
 | `VITE_KAKAO_REDIRECT_URI` | `https://test.irummate.com/oauth/kakao/callback` | 필수. test 서버의 `KAKAO_REDIRECT_URI`와 같은 값 |
-| `VITE_INQUIRY_OPENCHAT_URL` | 문의용 오픈채팅 주소 | MY 화면 문의 |
 | `VITE_SOCKET_URL` | `wss://test-api.irummate.com` | 채팅 실시간 연결용. Vercel 프록시는 소켓을 넘기지 못하므로 서버에 바로 붙는다. 경로 없이 적는다(`/ws/chat/websocket`은 코드가 붙임) |
 | `VITE_API_BASE_URL` | 넣지 않음 | 비우면 같은 출처의 `/api`(Vercel 프록시)를 쓴다 |
 | `VITE_ENABLE_MSW` | 넣지 않음 | 넣으면 가짜 서버로 동작한다 |
@@ -114,7 +113,6 @@ Vercel 프로젝트 설정:
 | `API_PROXY_TARGET` | `https://api.irummate.com` | 필수. 운영 서버 |
 | `VITE_KAKAO_CLIENT_ID` | 운영 카카오 앱 REST API 키 | 필수. 운영 서버의 `KAKAO_CLIENT_ID`와 같은 값 |
 | `VITE_KAKAO_REDIRECT_URI` | `https://www.irummate.com/oauth/kakao/callback` | 필수. 운영 서버의 `KAKAO_REDIRECT_URI`와 같은 값 |
-| `VITE_INQUIRY_OPENCHAT_URL` | 문의용 오픈채팅 주소 | 선택 |
 | `VITE_API_BASE_URL`, `VITE_ENABLE_MSW`, `VITE_SOCKET_URL` | 넣지 않음 | 관리자 웹은 같은 출처 `/api`를 쓰고 채팅을 쓰지 않는다 |
 
 `X-Robots-Tag: noindex, nofollow`는 `www.irummate.com`을 포함한 모든 주소에 붙는다(검색 노출 막음). 운영 웹에는 관리자 화면만 있어 검색에 노출할 내용이 없다(`docs/adr/0006-dev-production-domains.md` 결정 6).

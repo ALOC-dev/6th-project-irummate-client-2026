@@ -4,7 +4,6 @@ import { http } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { paths } from '@app/router/paths';
-import { env } from '@shared/config/env';
 import { externalBrowser } from '@shared/platform';
 import { fail } from '@test/msw/handlers/envelope';
 import { mswUserDetail } from '@test/msw/handlers/profile';
@@ -14,9 +13,6 @@ import { renderWithProviders } from '@test/renderWithProviders';
 import { screenHeading } from '@test/screenHeading';
 
 const slow = { timeout: 5000 };
-// env는 앱 시작 때 한 번 읽은 값이다. 문의 주소만 테스트마다 바꿔 본다.
-const mutableEnv = env as { inquiryOpenChatUrl: string };
-const originalInquiryUrl = env.inquiryOpenChatUrl;
 
 function openMy(route: string = paths.my) {
   setSessionScenario({ session: 'certified' });
@@ -29,7 +25,6 @@ async function expectMy() {
 }
 
 afterEach(() => {
-  mutableEnv.inquiryOpenChatUrl = originalInquiryUrl;
   vi.restoreAllMocks();
 });
 
@@ -64,23 +59,20 @@ describe('MY', () => {
     expect(window.sessionStorage.getItem('irummate.oneTimeToast')).toBeNull();
   });
 
-  it('문의 및 신고는 오픈채팅 주소를 외부 브라우저로 연다', async () => {
-    mutableEnv.inquiryOpenChatUrl = 'https://open.kakao.com/o/test';
+  it('문의 및 신고는 카카오톡 채널 채팅을 외부 브라우저로 연다', async () => {
     const open = vi.spyOn(externalBrowser, 'open').mockResolvedValue();
     const { user } = openMy();
     await expectMy();
     await user.click(screen.getByRole('button', { name: /문의 및 신고/ }));
-    expect(open).toHaveBeenCalledWith('https://open.kakao.com/o/test');
+    expect(open).toHaveBeenCalledWith('https://pf.kakao.com/_HPpDX/chat');
   });
 
-  it('문의 주소가 비어 있으면 안내만 띄운다', async () => {
-    mutableEnv.inquiryOpenChatUrl = '';
-    const open = vi.spyOn(externalBrowser, 'open');
+  it('카카오톡 채널을 열지 못하면 안내를 띄운다', async () => {
+    vi.spyOn(externalBrowser, 'open').mockRejectedValue(new Error('열기 실패'));
     const { user } = openMy();
     await expectMy();
     await user.click(screen.getByRole('button', { name: /문의 및 신고/ }));
-    expect(await screen.findByRole('status')).toHaveTextContent('문의 창구를 준비하고 있어요');
-    expect(open).not.toHaveBeenCalled();
+    expect(await screen.findByRole('status')).toHaveTextContent('카카오톡 채널을 열지 못했어요');
   });
 
   it('개인정보 동의 관리은 ?settings=privacy 시트로 열고 닫기로 닫는다', async () => {
