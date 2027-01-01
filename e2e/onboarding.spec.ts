@@ -82,3 +82,18 @@ test('기숙사 인증을 건너뛰면 안내 → 닉네임 → 홈, 매칭은 �
   await page.goBack();
   await expect(page).not.toHaveURL(/\/onboarding\//);
 });
+
+test('닉네임을 정하지 않고 멈춘 회원도 가입 화면에서 탈퇴할 수 있고, 뒤로가기로 시트가 닫힌다', async ({ page }) => {
+  await page.goto('/?session=onboarding&stage=nickname');
+  const sheet = page.getByRole('dialog', { name: '정말 탈퇴할까요?' });
+
+  await page.getByRole('button', { name: '회원탈퇴' }).click();
+  await expect(sheet.getByRole('button', { name: '탈퇴하기' })).toBeInViewport({ ratio: 1 });
+  await page.goBack();
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(/\/onboarding\/nickname$/);
+
+  await page.getByRole('button', { name: '회원탈퇴' }).click();
+  await sheet.getByRole('button', { name: '탈퇴하기' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+});

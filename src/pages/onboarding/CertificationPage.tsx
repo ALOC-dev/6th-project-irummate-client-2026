@@ -14,6 +14,7 @@ import {
 import { FEATURE_CONSENTS, FeatureConsentPanel, useFeatureConsents } from '@features/terms';
 import { BottomSheet, Button, StepFormLayout, Toast } from '@shared/ui';
 
+import { OnboardingWithdraw } from './OnboardingWithdraw';
 import { proofExampleSeen } from './proofExampleSeen';
 import { SkipCertificationSheet } from './SkipCertificationSheet';
 import { useAdvanceStage } from './useAdvanceStage';
@@ -115,7 +116,7 @@ export default function CertificationPage() {
   return (
     <>
       <StepFormLayout
-        {...(signingUp ? { step: { current: 2, total: 2 } } : {})}
+        {...(signingUp ? { step: { current: 2, total: 2 }, headerAction: <OnboardingWithdraw disabled={busy} /> } : {})}
         eyebrow="생활관 합격 인증"
         descriptionInfo
         description="대학 행정에서 생활관 합격 화면을 이름이 보이도록 캡처해 주세요."

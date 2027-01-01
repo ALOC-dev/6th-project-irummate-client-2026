@@ -13,7 +13,7 @@ const DELETED_ITEMS = [
   '내가 올린 매이트 모집 글',
 ] as const;
 
-// 회원탈퇴 확인 시트(?confirm=withdraw). 지워지는 것과 되돌릴 수 없다는 점을 먼저 보여 준다.
+// 회원탈퇴 확인 시트(?confirm=withdraw). MY와 가입 화면이 함께 쓴다. 지워지는 것과 되돌릴 수 없다는 점을 먼저 보여 준다.
 export function WithdrawConfirmSheet({ open, isPending, onCancel, onConfirm }: WithdrawConfirmSheetProps) {
   return (
     <BottomSheet
@@ -38,7 +38,7 @@ export function WithdrawConfirmSheet({ open, isPending, onCancel, onConfirm }: W
             <li key={item}>{item}</li>
           ))}
         </ul>
-        <p>같은 카카오 계정으로 다시 가입하면 처음부터 새로 시작해요.</p>
+        <p>같은 계정으로 다시 가입하면 처음부터 새로 시작해요.</p>
       </div>
     </BottomSheet>
   );

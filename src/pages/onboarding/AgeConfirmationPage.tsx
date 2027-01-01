@@ -5,6 +5,7 @@ import { AGE_CONFIRMATION_DOC, AGE_CONFIRMATION_TEXT, PolicyDocument } from '@fe
 import { AppError, isAppError } from '@shared/api';
 import { Button, Icon, StepFormLayout } from '@shared/ui';
 
+import { OnboardingWithdraw } from './OnboardingWithdraw';
 import { useAdvanceStage } from './useAdvanceStage';
 
 // 만 14세 확인 기록이 없는 기존 회원(서버 단계 AGE_CONFIRMATION)이 한 번 확인한다(이슈 #160, ADR 0024).
@@ -28,6 +29,7 @@ export default function AgeConfirmationPage() {
 
   return (
     <StepFormLayout
+      headerAction={<OnboardingWithdraw disabled={isConfirming} />}
       title={
         <>
           만 14세 이상인지
