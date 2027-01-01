@@ -170,6 +170,27 @@ describe('ChatRoomView', () => {
     expect(screen.getByLabelText('메시지')).toHaveValue('안녕');
   });
 
+  it.each([
+    ['답이 오면', () => ok({ answer: '기다린 답이에요' }), '기다린 답이에요'],
+    ['실패하면', () => fail(500, 'INTERNAL_SERVER_ERROR', '서버 오류'), '답변을 받지 못했어요. 잠시 후 다시 물어봐 주세요.'],
+  ])('이룸봇: 답을 기다리는 동안 표시를 보이고 %s 치운다', async (_case, respond, result) => {
+    mockFaqConsentRecord(true);
+    let release = () => {};
+    const waiting = new Promise<void>((resolve) => { release = resolve; });
+    server.use(http.post('*/api/chatbot/ask', async () => {
+      await waiting;
+      return respond();
+    }));
+    const user = userEvent.setup();
+    renderRoom('bot');
+    expect(screen.queryByText('이룸봇이 답을 찾고 있어요')).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('메시지'), '안녕{Enter}');
+    expect(await screen.findByText('이룸봇이 답을 찾고 있어요')).toBeInTheDocument();
+    release();
+    expect(await screen.findByText(result)).toBeInTheDocument();
+    expect(screen.queryByText('이룸봇이 답을 찾고 있어요')).not.toBeInTheDocument();
+  });
+
   it('챗봇이 답하지 못하면 안내한다', async () => {
     mockFaqConsentRecord(true);
     server.use(http.post('*/api/chatbot/ask', () => fail(500, 'INTERNAL_SERVER_ERROR', '서버 오류')));
