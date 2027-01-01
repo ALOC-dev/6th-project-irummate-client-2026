@@ -49,8 +49,19 @@
 
 - `shared/platform/index.ts`: 타입 `PushPermission` 추가. `push`에 메서드 3개, `PushPayload`에 `targetType?` 추가
 
+## 네이티브 연결 (2027-01-01 추가)
+
+- `@capacitor-firebase/messaging@^8.7.0`(Capacitor 8용)을 넣었다. iOS에서도 FCM 토큰을 준다.
+- `push.ts`는 패키지의 JS 진입점을 불러오지 않고 `registerPlugin('FirebaseMessaging')`로 네이티브만 연결한다. 패키지의 웹 구현은 firebase 웹 SDK(선택 의존성)를 요구해 빌드가 깨지고, 웹은 푸시를 쓰지 않는다. 타입만 패키지에서 가져온다.
+- Firebase 프로젝트는 운영용 하나(`irummate`)다. test 서버에는 FCM 키가 없어 앱 안 알림 목록만 되고 푸시는 보내지 않는다(서버 박종혁, server#79). 앱 설정 파일은 이 하나로 test·운영 빌드에 같이 쓴다.
+- 설정 파일(`android/app/google-services.json`, `ios/App/App/GoogleService-Info.plist`)은 저장소에 올린다. 앱 안에 그대로 들어가는 공개 식별값이라 비밀이 아니고, 없으면 다른 사람이 앱을 빌드할 수 없다. 저장소가 공개이므로 Google Cloud 콘솔에서 API 키 사용처를 이 앱(패키지·번들 ID)으로 제한한다.
+- APNs 키는 서버 팀이 Firebase에 이미 올렸다.
+- 앱을 보고 있을 때 온 푸시는 iOS도 시스템 배너를 띄우지 않는다(`capacitor.config.ts`의 `FirebaseMessaging.presentationOptions: []`, Android 기본 동작과 같음). 권한 요청에는 영향이 없다(플러그인이 알림·배지·소리를 늘 요청).
+- iOS: `aps-environment` 권한(development, 배포 서명 때 Xcode가 production으로 바꿈), Background Modes의 remote-notification, `AppDelegate`에서 APNs 등록 결과를 플러그인에 넘김.
+- 기기 알림 설정 화면 열기(`push.openSettings`)는 여는 플러그인이 없어 그대로 `false`다.
+
 ## 남은 일 (uukdo, 네이티브)
 
-- `@capacitor-firebase/messaging` 추가(iOS에서도 FCM 토큰을 줌. `@capacitor/push-notifications`는 iOS에서 APNs 토큰을 주므로 쓰지 않음)
-- Firebase 설정 파일 두 개 넣기(저장소에 올릴지 팀과 정함), Android 알림 권한(13 이상), iOS Push Capability·APNs 키·Background Modes
-- `push.ts`를 플러그인으로 채우기, 실기기로 앱 상태별(보는 중·백그라운드·종료) 수신과 누름 이동 확인
+- Android 알림 아이콘(흰색 실루엣, 없으면 앱 아이콘이 흰 사각형으로 보임)
+- Google Cloud 콘솔에서 두 API 키 사용처 제한
+- 실기기로 앱 상태별(보는 중·백그라운드·종료) 수신과 누름 이동 확인

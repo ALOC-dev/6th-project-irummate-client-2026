@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "29214269028",
+    "project_id": "irummate",
+    "storage_bucket": "irummate.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:29214269028:android:aff3b916981cd9806a8971",
+        "android_client_info": {
+          "package_name": "com.irummate.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDmjQgkR1-gHj3tzJ5b2yzopC2iqGcgSRg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
