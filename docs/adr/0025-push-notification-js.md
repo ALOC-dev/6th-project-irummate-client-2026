@@ -58,10 +58,22 @@
 - APNs 키는 서버 팀이 Firebase에 이미 올렸다.
 - 앱을 보고 있을 때 온 푸시는 iOS도 시스템 배너를 띄우지 않는다(`capacitor.config.ts`의 `FirebaseMessaging.presentationOptions: []`, Android 기본 동작과 같음). 권한 요청에는 영향이 없다(플러그인이 알림·배지·소리를 늘 요청).
 - iOS: `aps-environment` 권한(development, 배포 서명 때 Xcode가 production으로 바꿈), Background Modes의 remote-notification, `AppDelegate`에서 APNs 등록 결과를 플러그인에 넘김.
+- FCM 자동 초기화를 껐다(Android `firebase_messaging_auto_init_enabled`, iOS `FirebaseMessagingAutoInitEnabled`). 알림을 허용하기 전에는 메시징 토큰을 만들지 않고, 허용한 뒤 `push.getToken()`이 받는다(이슈 #163).
 - 기기 알림 설정 화면 열기(`push.openSettings`)는 여는 플러그인이 없어 그대로 `false`다.
+
+## 선택형 신청과 해제 (이슈 #163, 2027-01-01 추가)
+
+- 가입을 마친 뒤 홈에서 기기 알림 안내(`PushOptInSheet`)를 한 번 보인다. "알림 받기"를 골라야 OS 권한을 묻고 FCM 토큰을 받는다. "나중에"와 닫기는 같은 뜻이고, 알림 설정에서 언제든 켤 수 있다. 앞에서 정한 "가입 뒤 권한을 바로 묻기"를 대신한다.
+- 선택은 기기 저장소(`irummate.pushOptIn`)에 둔다. "이 기기에서 받기"라 계정이 아니라 기기를 따르고, 로그아웃해도 남는다.
+- 해제하면 서버 등록을 지우고 FCM 토큰을 지운다. 실패하면 표시를 남겨 앱에 돌아오거나 다시 켤 때 이어서 한다. 서버의 일시 중단·분류별 설정은 건드리지 않는다.
+- 등록과 해제는 한 줄로 세운다. 해제 뒤에 늦게 끝난 등록이 기기를 다시 묶지 않게 한다.
+- `PUSH_TRANSFER` 동의 API는 부르지 않는다.
 
 ## 남은 일 (uukdo, 네이티브)
 
 - Android 알림 아이콘(흰색 실루엣, 없으면 앱 아이콘이 흰 사각형으로 보임)
 - Google Cloud 콘솔에서 두 API 키 사용처 제한
+- 처리방침에 FCM·APNs 처리위탁·국외이전 문구 넣기. 법률 문안이라 팀이 정한 원문을 받아야 한다. **운영 출시 전에 필요하다**
+- iOS는 플러그인이 앱을 켤 때 `registerForRemoteNotifications()`를 불러, 신청 전에도 APNs에 등록된다. 플러그인을 고치거나 바꿔야 막을 수 있다
+- 플러그인의 `getToken()`은 FCM 자동 초기화를 다시 켠다. 그래서 한 번 신청했다가 해제하면 Firebase가 토큰을 새로 만들 수 있다. 앱은 그 토큰을 서버에 등록하지 않아 푸시는 오지 않는다
 - 실기기로 앱 상태별(보는 중·백그라운드·종료) 수신과 누름 이동 확인

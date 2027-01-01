@@ -60,6 +60,11 @@ export const push = {
     const { token } = await FirebaseMessaging.getToken();
     return token || null;
   },
+  // 이 기기의 FCM 토큰을 지운다(기기 알림 이용 해제). 다음 getToken이 새 토큰을 받는다.
+  async deleteToken(): Promise<void> {
+    if (!runtime.isNative()) return;
+    await FirebaseMessaging.deleteToken();
+  },
   // FCM이 토큰을 새로 발급하면 부른다.
   onTokenRefresh(handler: (token: string) => void): Unsubscribe {
     if (!runtime.isNative()) return () => {};

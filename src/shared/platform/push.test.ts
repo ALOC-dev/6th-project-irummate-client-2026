@@ -18,6 +18,7 @@ const FirebaseMessaging = vi.hoisted(() => ({
   checkPermissions: vi.fn(),
   requestPermissions: vi.fn(),
   getToken: vi.fn(),
+  deleteToken: vi.fn(),
   addListener: vi.fn(),
 }));
 
@@ -50,6 +51,8 @@ describe('push 어댑터', () => {
     expect(await push.checkPermission()).toBe('denied');
     expect(await push.requestPermission()).toBe('denied');
     expect(await push.getToken()).toBeNull();
+    await push.deleteToken();
+    expect(FirebaseMessaging.deleteToken).not.toHaveBeenCalled();
     push.onTap(() => {});
     expect(FirebaseMessaging.checkPermissions).not.toHaveBeenCalled();
     expect(FirebaseMessaging.addListener).not.toHaveBeenCalled();

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 
 import { useRevalidateSession, useSession } from '@features/auth';
-import { usePushNotifications } from '@features/notification';
+import { PushOptInSheet, usePushNotifications } from '@features/notification';
 import { env } from '@shared/config/env';
 import { appLifecycle, backButton, deepLink, externalBrowser } from '@shared/platform';
 import { Toast } from '@shared/ui';
@@ -37,11 +37,12 @@ export function PlatformBridge() {
   const lastExitPressRef = useRef(0);
   const { user } = useSession();
 
-  // 기기 푸시: 가입을 마쳐 앱 본 화면을 쓸 수 있을 때만 권한을 묻고 기기를 등록하고, 누른 알림의 화면으로 옮긴다.
+  // 기기 푸시: 가입을 마쳐 앱 본 화면을 쓸 수 있을 때만 받을지 안내하고 기기를 등록하고, 누른 알림의 화면으로 옮긴다.
   const stage = user?.stage;
   const goTo = useCallback((to: string) => void navigate(to), [navigate]);
+  const inApp = stage === 'certified' || stage === 'pending' || stage === 'uncertified';
   usePushNotifications({
-    active: stage === 'certified' || stage === 'pending' || stage === 'uncertified',
+    active: inApp,
     pathname: location.pathname,
     navigate: goTo,
   });
@@ -107,6 +108,7 @@ export function PlatformBridge() {
   return (
     <>
       <Outlet />
+      <PushOptInSheet active={inApp && location.pathname === paths.home} onOpenPrivacyPolicy={() => goTo(paths.policy('privacy'))} />
       <Toast open={exitToastOpen} duration={EXIT_WINDOW_MS} onDismiss={() => setExitToastOpen(false)}>
         한 번 더 누르면 앱이 종료돼요
       </Toast>

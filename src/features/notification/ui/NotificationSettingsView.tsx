@@ -21,6 +21,8 @@ export interface NotificationSettingsViewProps {
   deviceNotificationsEnabled?: boolean;
   /** "설정으로 이동": 기기 설정의 알림 화면을 연다. 열지 못하면 false(준비 중 안내). */
   onOpenDeviceSettings?: () => Promise<boolean>;
+  /** 앱에서만: 이 기기에서 푸시를 받을지. 꺼도 서버의 일시 중단·분류별 설정과 앱 안 알림함은 그대로다. */
+  deviceOptIn?: { checked: boolean; isChanging: boolean; onChange: (checked: boolean) => Promise<string | null> };
 }
 
 const ACTIVITY_ROWS: Array<{ key: NotificationPreferenceKey; label: string; hint?: string }> = [
@@ -43,6 +45,7 @@ export function NotificationSettingsView({
   icons,
   deviceNotificationsEnabled = true,
   onOpenDeviceSettings,
+  deviceOptIn,
 }: NotificationSettingsViewProps) {
   const goBack = useGoBack(paths.my);
   // 기기 알림이 꺼져 있으면 받을 수 있는 알림이 없어 모두 끈 모습을 보여 준다(서버 설정은 건드리지 않음).
@@ -110,6 +113,15 @@ export function NotificationSettingsView({
         ) : null}
 
         <Section>
+          {deviceOptIn ? (
+            <PreferenceRow
+              label="이 기기에서 푸시 알림 받기"
+              description="끄면 이 기기의 알림 등록을 지워요. 앱 안 알림함은 그대로 볼 수 있어요"
+              checked={deviceOptIn.checked}
+              disabled={deviceOptIn.isChanging || !deviceNotificationsEnabled}
+              onChange={(checked) => void deviceOptIn.onChange(checked).then((message) => message && setToast(message))}
+            />
+          ) : null}
           <PreferenceRow
             label="푸시 알림 일시 중단"
             description="모든 알림 수신을 잠시 멈춰요"
