@@ -40,7 +40,7 @@ export interface ConsentItem {
 
 // 동의안 v1.0의 버전. 철회만 받는 비활성 항목(AI 학습·이용 기록 분석)이 이 값을 쓴다.
 export const TERMS_DOCUMENT_VERSION = '1.0';
-// 동의안 v2.0(2027-01-01 시행): 이용약관·기본 개인정보 수집. 서버 PrivacyConsentService의 현재 버전과 같다.
+// 동의안 v2.0(2027-01-02 시행): 이용약관·기본 개인정보 수집. 서버 PrivacyConsentService의 현재 버전과 같다.
 export const REQUIRED_CONSENT_DOCUMENT_VERSION = '2.0';
 
 const PLACEHOLDER_BODY = '본문을 준비하고 있어요. 확정되면 이 자리에 표시돼요.';

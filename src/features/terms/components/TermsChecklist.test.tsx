@@ -64,7 +64,7 @@ describe('TermsSheet', () => {
 
     expect(screen.getByRole('dialog', { name: '서비스 이용약관' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '제1조 목적' })).toBeInTheDocument();
-    expect(screen.getByText('약관 버전 2.0 · 시행일 2027년 1월 1일')).toBeInTheDocument();
+    expect(screen.getByText('약관 버전 2.0 · 시행일 2027년 1월 2일')).toBeInTheDocument();
     expect(screen.getByText('이룸매이트 서비스 이용약관에 동의합니다.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '동의' }));
