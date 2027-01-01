@@ -31,7 +31,7 @@ test('약관 → 소개 → 기본 정보 → 기숙사 인증 → 닉네임 →
   const smsCard = page.getByRole('region', { name: '인증 문자 보내기' });
   await expect(smsCard.getByRole('button', { name: '문자 보내기' })).toBeVisible();
   await smsCard.getByRole('button', { name: '인증 확인' }).click();
-  await expect(page.getByText('전화번호 인증을 마쳤습니다.')).toBeVisible();
+  await expect(page.getByText('전화번호 인증 완료')).toBeVisible();
   await page.getByLabel('학번').fill('2026920000');
   await page.getByLabel('학과').selectOption('컴퓨터과학부');
   await page.getByRole('button', { name: '다음' }).click();

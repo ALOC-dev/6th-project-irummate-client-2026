@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { useWithdraw } from '@features/auth';
 import { forgetRegisteredDevice } from '@features/notification';
+import { clearBasicInfoDraft } from '@features/profile';
 import { Button, Toast } from '@shared/ui';
 
 import { WithdrawConfirmSheet } from '../my/WithdrawConfirmSheet';
@@ -20,6 +21,8 @@ export function OnboardingWithdraw({ disabled = false }: { disabled?: boolean })
     try {
       await withdraw();
       forgetRegisteredDevice();
+      // 기본 정보 화면에서 남긴 임시 입력값(전화번호·학번 포함)을 지운다.
+      clearBasicInfoDraft();
     } catch {
       setFailed(true);
     }

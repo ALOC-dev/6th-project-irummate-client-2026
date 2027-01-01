@@ -12,8 +12,8 @@ import {
   toPhoneVerificationView,
   toStartErrorMessage,
   type PhoneVerificationChallenge,
-  type PhoneVerificationCheckTrigger,
   type PhoneVerificationInvalidReason,
+  type PhoneVerificationState,
   type PhoneVerificationView,
 } from '../model/phoneVerification';
 
@@ -22,10 +22,14 @@ export interface UsePhoneVerificationOptions {
   phoneNumber: string;
   // 서버에 저장된 번호(가입 중 기본 정보를 고치러 온 경우). 같은 번호면 다시 인증하지 않는다.
   savedPhoneNumber: string | null;
+  // 문자 앱에 다녀오는 사이 앱이 끝났다가 다시 열렸을 때 기기에서 되살린 인증 진행(useRestoredBasicInfo).
+  restored?: PhoneVerificationState | null;
 }
 
 export interface PhoneVerification {
   view: PhoneVerificationView;
+  // 지금 상태 그대로. 기기에 임시로 남길 때만 쓴다(useKeepBasicInfoDraft).
+  snapshot: PhoneVerificationState;
   // 인증 시작 → 문자 앱 열기
   start(): Promise<void>;
   // 받은 번호·본문으로 문자 앱 열기(카드의 "문자 보내기")
@@ -48,16 +52,18 @@ function openSmsApp(challenge: PhoneVerificationChallenge): void {
 }
 
 // 전화번호 문자 인증(OCTOMO): 시작하면 받는 번호·본문이 채워진 문자 앱을 열고,
-// 앱으로 돌아오면 한 번 자동으로 확인한다. 그 뒤로는 사용자가 "인증 확인"을 눌러 다시 확인한다(반복 조회하지 않는다).
+// 사용자가 "인증 확인"을 누를 때만 확인한다. 앱으로 돌아와도 자동으로 확인하지 않는다(확인 한 번이 OCTOMO 호출 한 건이다).
 // 전화번호를 고치면 인증 결과는 그 번호에 맞지 않으므로 처음 상태로 보인다(toPhoneVerificationView).
-export function usePhoneVerification({ phoneNumber, savedPhoneNumber }: UsePhoneVerificationOptions): PhoneVerification {
-  const [state, dispatch] = useReducer(phoneVerificationReducer, INITIAL_PHONE_VERIFICATION);
+export function usePhoneVerification({
+  phoneNumber,
+  savedPhoneNumber,
+  restored = null,
+}: UsePhoneVerificationOptions): PhoneVerification {
+  const [state, dispatch] = useReducer(phoneVerificationReducer, restored ?? INITIAL_PHONE_VERIFICATION);
   const [now, setNow] = useState(() => Date.now());
   // 같은 렌더 안에서 두 번 눌러도 요청을 한 번만 보낸다. 상태(step)는 다음 렌더에야 바뀐다.
   const inFlight = useRef(false);
-  // 문자 앱을 열었고 아직 돌아오지 않았음. 돌아오면 한 번 자동으로 확인한다.
-  const awaitingReturn = useRef(false);
-  // 앱 복귀 구독은 한 번만 걸고, 최신 상태는 여기서 읽는다.
+  // 요청 중에 번호가 바뀌었는지 보려고 최신 상태를 여기서 읽는다.
   const latest = useRef({ state, phoneNumber });
   useEffect(() => {
     latest.current = { state, phoneNumber };
@@ -73,16 +79,15 @@ export function usePhoneVerification({ phoneNumber, savedPhoneNumber }: UsePhone
     return () => window.clearInterval(timer);
   }, [ticking]);
 
-  const check = useCallback(async (trigger: PhoneVerificationCheckTrigger) => {
+  const confirm = useCallback(async () => {
     const { state: current, phoneNumber: target } = latest.current;
     const at = Date.now();
     if (inFlight.current || !current.challenge || !canConfirmAt(current, target, at)) return;
     inFlight.current = true;
-    awaitingReturn.current = false;
     dispatch({ type: 'confirmBegin', phoneNumber: target, at });
     try {
       const status = await confirmPhoneVerification(current.challenge.verificationId);
-      dispatch({ type: 'confirmResult', phoneNumber: target, status, trigger });
+      dispatch({ type: 'confirmResult', phoneNumber: target, status });
     } catch (caught) {
       dispatch({ type: 'confirmFailure', phoneNumber: target, message: toConfirmErrorMessage(toAppError(caught)) });
     } finally {
@@ -91,17 +96,8 @@ export function usePhoneVerification({ phoneNumber, savedPhoneNumber }: UsePhone
     }
   }, []);
 
-  const confirm = useCallback(() => check('button'), [check]);
-
-  // 문자 앱에서 돌아오면(앱 복귀, 웹은 화면이 다시 보일 때) 한 번 자동으로 확인한다. 완료 표시는 서버 응답을 받은 뒤에만 한다.
-  useEffect(
-    () =>
-      appLifecycle.onResume(() => {
-        setNow(Date.now());
-        if (awaitingReturn.current) void check('return');
-      }),
-    [check],
-  );
+  // 문자 앱에서 돌아오면 남은 시간과 확인 대기를 바로 새 시각으로 보인다(확인 요청은 보내지 않는다).
+  useEffect(() => appLifecycle.onResume(() => setNow(Date.now())), []);
 
   const start = useCallback(async () => {
     if (!view.canStart || inFlight.current) return;
@@ -113,10 +109,7 @@ export function usePhoneVerification({ phoneNumber, savedPhoneNumber }: UsePhone
       setNow(Date.now());
       dispatch({ type: 'startSuccess', phoneNumber: target, challenge });
       // 응답을 기다리는 사이 번호를 고쳤으면 문자 앱을 열지 않는다.
-      if (latest.current.phoneNumber === target) {
-        awaitingReturn.current = true;
-        openSmsApp(challenge);
-      }
+      if (latest.current.phoneNumber === target) openSmsApp(challenge);
     } catch (caught) {
       dispatch({ type: 'startFailure', phoneNumber: target, message: toStartErrorMessage(toAppError(caught)) });
     } finally {
@@ -126,20 +119,14 @@ export function usePhoneVerification({ phoneNumber, savedPhoneNumber }: UsePhone
 
   const challenge = view.challenge;
   const openSms = useCallback(() => {
-    if (!challenge) return;
-    awaitingReturn.current = true;
-    openSmsApp(challenge);
+    if (challenge) openSmsApp(challenge);
   }, [challenge]);
 
   const invalidate = useCallback((reason: PhoneVerificationInvalidReason = 'required') => {
-    awaitingReturn.current = false;
     dispatch({ type: 'invalidate', phoneNumber: latest.current.phoneNumber, reason });
   }, []);
 
-  const clear = useCallback(() => {
-    awaitingReturn.current = false;
-    dispatch({ type: 'clear' });
-  }, []);
+  const clear = useCallback(() => dispatch({ type: 'clear' }), []);
 
-  return { view, start, openSms, confirm, invalidate, clear };
+  return { view, snapshot: state, start, openSms, confirm, invalidate, clear };
 }

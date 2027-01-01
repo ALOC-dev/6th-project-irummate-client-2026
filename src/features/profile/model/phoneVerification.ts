@@ -14,8 +14,6 @@ export const PHONE_VERIFICATION_MAX_CHECKS = 5;
 export type PhoneVerificationStatus = 'PENDING' | 'VERIFIED' | 'EXPIRED';
 // 앱이 받은 확인 결과. 서버가 모르는 값을 보내면 UNKNOWN이다(문자가 안 왔다는 뜻이 아니다).
 export type PhoneVerificationConfirmResult = PhoneVerificationStatus | 'UNKNOWN';
-// 확인을 부른 곳: 문자 앱에서 돌아와 자동으로(return), 사용자가 인증 확인을 눌러서(button)
-export type PhoneVerificationCheckTrigger = 'return' | 'button';
 // 저장이 거절된 까닭(invalidate)
 export type PhoneVerificationInvalidReason = 'required' | 'phoneInUse';
 
@@ -34,22 +32,18 @@ export const PHONE_VERIFICATION_ERROR_CODES = {
 export const PHONE_VERIFICATION_MESSAGES = {
   guide: '문자를 보낸 뒤 인증 확인을 눌러주세요',
   keepBody: '내용을 바꾸지 말고 그대로 보내 주세요.',
-  // PENDING: 문자 앱에서 돌아오자마자 자동 확인(보낸 직후라 아직 도착 전일 수 있음)
-  pendingAfterReturn: '아직 문자가 도착하지 않았어요. 보냈다면 잠시 뒤 인증 확인을 눌러 주세요.',
-  // PENDING: 사용자가 인증 확인을 누름
-  pending: '아직 문자를 확인하지 못했어요. 입력한 번호의 휴대폰에서 내용 그대로 보냈는지 확인한 뒤 다시 눌러 주세요.',
-  // PENDING: 확인이 한 번 남음(자동·버튼 모두)
-  pendingLastCheck: '아직 문자를 확인하지 못했어요. 내용 그대로 보냈는지 확인한 뒤 눌러 주세요.',
+  // PENDING: 사용자가 인증 확인을 누름(확인이 한 번 남았을 때도 같다). 문자 앱에서 돌아와도 자동으로 확인하지 않는다.
+  pending: '아직 문자를 확인하지 못했어요. 문자 내용을 수정없이 보내고 다시 시도해주세요.',
   // PENDING: 확인을 모두 씀. 다음 확인은 서버가 EXPIRED를 주므로 처음부터 다시 하게 한다.
   checksUsedUp: '확인 횟수를 모두 썼어요. 문자로 인증을 다시 해 주세요.',
   // 서버가 모르는 결과 값을 보냄
-  unknownResult: '인증 결과를 알 수 없어요. 잠시 후 다시 눌러 주세요.',
-  verified: '전화번호 인증을 마쳤습니다.',
+  unknownResult: '잠시 후 다시 시도해주세요.',
+  verified: '전화번호 인증 완료',
   expired: '인증 시간이 지났습니다. 문자로 인증을 다시 해 주세요.',
   confirmRateLimit: '잠시 후 다시 눌러 주세요.',
-  startRateLimit: '잠시 후 다시 시도해 주세요.',
-  unavailable: '지금은 전화번호 인증을 할 수 없어요. 잠시 후 다시 시도해 주세요.',
-  startFailed: '인증을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.',
+  startRateLimit: '잠시 후 다시 시도해주세요.',
+  unavailable: '지금은 전화번호 인증을 할 수 없어요. 잠시 후 다시 시도해주세요.',
+  startFailed: '인증을 시작하지 못했어요. 잠시 후 다시 시도해주세요.',
   confirmFailed: '인증을 확인하지 못했어요. 잠시 후 다시 눌러 주세요.',
   required: '전화번호 인증을 다시 해 주세요.',
   phoneInUse: '이미 가입에 사용된 전화번호입니다.',
@@ -66,6 +60,8 @@ export interface PhoneVerificationChallenge {
 export interface PhoneVerificationMessage {
   tone: 'success' | 'error' | 'info';
   text: string;
+  // 확인 결과 문구 앞에 붉은 글씨로 붙이는 남은 확인 횟수: "(남은 횟수: 3/5)"
+  remainingChecks?: string;
 }
 
 // 기록해 두는 값. 남은 시간·만료·확인 대기는 지금 시각으로 그때그때 계산한다(toPhoneVerificationView).
@@ -99,12 +95,7 @@ export type PhoneVerificationEvent =
   | { type: 'startSuccess'; phoneNumber: string; challenge: PhoneVerificationChallenge }
   | { type: 'startFailure'; phoneNumber: string; message: string }
   | { type: 'confirmBegin'; phoneNumber: string; at: number }
-  | {
-      type: 'confirmResult';
-      phoneNumber: string;
-      status: PhoneVerificationConfirmResult;
-      trigger: PhoneVerificationCheckTrigger;
-    }
+  | { type: 'confirmResult'; phoneNumber: string; status: PhoneVerificationConfirmResult }
   | { type: 'confirmFailure'; phoneNumber: string; message: string }
   // 저장이 거절됨: 완료 표시와 인증 ID를 지운다. 번호를 고치면 문구도 사라진다.
   // required: 403 PHONE_VERIFICATION_REQUIRED(다시 인증), phoneInUse: 409 PHONE_NUMBER_ALREADY_IN_USE(다른 번호로 바꿔야 함)
@@ -120,16 +111,10 @@ function idleWith(target: string, phoneMessage: PhoneVerificationMessage): Phone
   return { ...INITIAL_PHONE_VERIFICATION, target, phoneMessage };
 }
 
-// 확인 결과 문구 뒤에 남은 확인 횟수를 붙인다: "… (남은 횟수: 3/5)"
-export function withRemainingChecks(text: string, checkCount: number): string {
+// 확인 결과 문구 앞에 붉고 굵은 글씨로 붙이는 남은 확인 횟수: "(남은 횟수: 3/5)"
+export function remainingChecksLabel(checkCount: number): string {
   const remaining = Math.max(0, PHONE_VERIFICATION_MAX_CHECKS - checkCount);
-  return `${text} (남은 횟수: ${remaining}/${PHONE_VERIFICATION_MAX_CHECKS})`;
-}
-
-// PENDING 문구: 남은 확인 횟수가 먼저, 그다음은 확인을 부른 곳으로 나눈다.
-function pendingMessage(checkCount: number, trigger: PhoneVerificationCheckTrigger): string {
-  if (checkCount === PHONE_VERIFICATION_MAX_CHECKS - 1) return PHONE_VERIFICATION_MESSAGES.pendingLastCheck;
-  return trigger === 'return' ? PHONE_VERIFICATION_MESSAGES.pendingAfterReturn : PHONE_VERIFICATION_MESSAGES.pending;
+  return `(남은 횟수: ${remaining}/${PHONE_VERIFICATION_MAX_CHECKS})`;
 }
 
 export function phoneVerificationReducer(
@@ -178,14 +163,14 @@ export function phoneVerificationReducer(
       {
         const checkCount = state.checkCount + 1;
         if (event.status === 'UNKNOWN') {
-          const text = withRemainingChecks(PHONE_VERIFICATION_MESSAGES.unknownResult, checkCount);
-          return { ...state, step: 'awaiting', checkCount, guideMessage: error(text) };
+          const guideMessage = { ...error(PHONE_VERIFICATION_MESSAGES.unknownResult), remainingChecks: remainingChecksLabel(checkCount) };
+          return { ...state, step: 'awaiting', checkCount, guideMessage };
         }
         if (checkCount >= PHONE_VERIFICATION_MAX_CHECKS) {
           return idleWith(event.phoneNumber, error(PHONE_VERIFICATION_MESSAGES.checksUsedUp));
         }
-        const text = withRemainingChecks(pendingMessage(checkCount, event.trigger), checkCount);
-        return { ...state, step: 'awaiting', checkCount, guideMessage: info(text) };
+        const guideMessage = { ...info(PHONE_VERIFICATION_MESSAGES.pending), remainingChecks: remainingChecksLabel(checkCount) };
+        return { ...state, step: 'awaiting', checkCount, guideMessage };
       }
     case 'confirmFailure':
       if (state.step !== 'confirming') return state;
@@ -230,7 +215,7 @@ export function isPhoneNumberComplete(phoneNumber: string): boolean {
   return PHONE_PATTERN.test(phoneNumber);
 }
 
-// 지금 확인을 요청해도 되는지. 시각을 받아 화면과 자동 확인(앱 복귀) 모두 같은 규칙을 쓴다.
+// 지금 확인을 요청해도 되는지. 시각을 받아 버튼 켜기와 확인 요청이 같은 규칙을 쓴다.
 export function canConfirmAt(state: PhoneVerificationState, phoneNumber: string, now: number): boolean {
   if (state.target !== phoneNumber || state.step !== 'awaiting' || !state.challenge) return false;
   if (now >= state.challenge.expiresAt) return false;

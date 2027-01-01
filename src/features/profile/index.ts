@@ -9,6 +9,13 @@ export {
   type PhoneVerification,
   type UsePhoneVerificationOptions,
 } from './hooks/usePhoneVerification';
+export {
+  clearBasicInfoDraft,
+  useKeepBasicInfoDraft,
+  useRestoredBasicInfo,
+  type RestoredBasicInfo,
+  type UseKeepBasicInfoDraftOptions,
+} from './hooks/useBasicInfoDraft';
 export { useSaveBasicInfo, type SaveBasicInfo, type UseSaveBasicInfoOptions } from './hooks/useSaveBasicInfo';
 export type { MyProfile } from './api/profileApi';
 export {
