@@ -35,6 +35,8 @@ export { AGE_CONFIRMATION, AGE_DOCUMENT_VERSION } from './model/ageConfirmation'
 export type { AgeConfirmation } from './model/ageConfirmation';
 export { useAppleLogin } from './hooks/useAppleLogin';
 export type { AppleLogin, AppleLoginResult } from './hooks/useAppleLogin';
+export { useReviewLogin } from './hooks/useReviewLogin';
+export type { ReviewLogin } from './hooks/useReviewLogin';
 // A 페이지용: 신규 회원 가입(임시 가입 토큰)과 기존 회원의 만 14세 확인(ADR 0024)
 export { useSignup } from './hooks/useSignup';
 export type { Signup, SignupResult } from './hooks/useSignup';
