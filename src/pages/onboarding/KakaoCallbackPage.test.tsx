@@ -95,4 +95,13 @@ describe('KakaoCallbackPage', () => {
 
     await expectScreen('ON-02', paths.onboarding.terms, router);
   });
+
+  it('신규 회원이면 로그인하지 않고 가입(약관) 화면으로', async () => {
+    setSessionScenario({ session: 'anonymous', newMember: true });
+    const state = startLogin();
+    const { router } = renderWithProviders({ route: callbackUrl({ code: 'auth-code', state }) });
+
+    await expectScreen('ON-02', paths.signup, router);
+    expect(screen.getByRole('checkbox', { name: /만 14세 이상입니다/ })).toHaveAttribute('aria-checked', 'false');
+  });
 });

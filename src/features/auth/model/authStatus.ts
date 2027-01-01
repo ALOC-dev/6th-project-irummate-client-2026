@@ -9,6 +9,8 @@ export type UserRole = 'USER' | 'ADMIN';
 export type UserStatus = 'ACTIVE' | 'BANNED' | 'WITHDRAWN';
 // NONE: 이번 학기 인증 요청 없음. EXPIRED: 승인됐지만 기간이 끝남(새 학기 재인증 필요).
 export type CertificationStatus = 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXPIRED';
+// 서버가 판정한 가입 단계(동의안 v2.0). 앞 단계부터 하나씩 채운다. 생성 타입에는 아직 없는 필드다.
+export type ServerOnboardingStage = 'AGE_CONFIRMATION' | 'PROFILE_CONSENT' | 'TERMS_CONSENT' | 'DETAILS' | 'NICKNAME' | 'COMPLETE';
 
 export interface AuthStatusUser {
   id: string;
@@ -23,11 +25,14 @@ export interface AuthStatusUser {
   // 필수 동의(PROFILE_COLLECTION) 여부. 인증 상태 응답에는 없고, 서버 동의 기록에서 채운다(ADR 0009).
   // null: 묻지 않음. 기본 정보를 냈으면 서버가 이미 동의를 확인했으므로 묻지 않는다.
   termsAgreed: boolean | null;
+  // 서버가 판정한 가입 단계. 서버가 주지 않았거나 모르는 값이면 null(이전 방식으로 판정).
+  serverStage?: ServerOnboardingStage | null;
 }
 
 const ROLES: readonly UserRole[] = ['USER', 'ADMIN'];
 const STATUSES: readonly UserStatus[] = ['ACTIVE', 'BANNED', 'WITHDRAWN'];
 const CERTIFICATION_STATUSES: readonly CertificationStatus[] = ['NONE', 'PENDING', 'APPROVED', 'REJECTED', 'EXPIRED'];
+const SERVER_STAGES: readonly ServerOnboardingStage[] = ['AGE_CONFIRMATION', 'PROFILE_CONSENT', 'TERMS_CONSENT', 'DETAILS', 'NICKNAME', 'COMPLETE'];
 
 function pick<T extends string>(allowed: readonly T[], value: unknown): T | null {
   return allowed.find((item) => item === value) ?? null;
@@ -50,5 +55,6 @@ export function readAuthStatus(raw: unknown): AuthStatusUser | null {
     detailsCompleted: user.detailsCompleted === true,
     surveyCompleted: user.surveyCompleted === true,
     termsAgreed: null,
+    serverStage: pick(SERVER_STAGES, (user as { onboardingStage?: unknown }).onboardingStage),
   };
 }

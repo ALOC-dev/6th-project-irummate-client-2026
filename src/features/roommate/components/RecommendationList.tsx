@@ -3,9 +3,10 @@ import { Avatar, FilterChip, GlassCard, MetaLine, splitMeta } from '@shared/ui';
 
 import { MATCH_COPY } from '../config/matchCopy';
 import { displayScore } from '../model/compatibility';
-import type { MatchCard } from '../model/matchCard';
+import { isConfirmedOnly, type MatchCard } from '../model/matchCard';
 import { toReactionView } from '../model/reactionState';
 import type { LikeFilter } from '../model/recommendationGroups';
+import { ConfirmedMark } from './ConfirmedMark';
 import { RelationMark, RoommateIcon } from './RoommateIcon';
 
 const FILTERS: readonly LikeFilter[] = ['all', 'likedMe', 'likedByMe'];
@@ -56,7 +57,8 @@ export function RecommendationList({ cards, filter, onFilterChange, onOpen }: Re
           <ul className="m-0 list-none p-0">
             {cards.map((card, position) => {
               const score = displayScore(card.matchPercentage);
-              const { notice } = toReactionView(card.matchStatus);
+              const confirmedOnly = isConfirmedOnly(card);
+              const notice = confirmedOnly ? MATCH_COPY.confirmed : toReactionView(card.matchStatus).notice;
               return (
                 <li key={card.userId} className={position > 0 ? 'border-t border-border-subtle' : undefined}>
                   <button
@@ -65,8 +67,12 @@ export function RecommendationList({ cards, filter, onFilterChange, onOpen }: Re
                     className="flex min-h-[72px] w-full items-center gap-5 px-4 py-4 text-left focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
                   >
                     <span className="relative inline-flex shrink-0">
-                      <Avatar name={card.displayName} src={profileAvatarSrc(card.imageUrl)} size={48} decorative />
-                      <RowMarks card={card} />
+                      {confirmedOnly ? <ConfirmedMark className="size-12" /> : (
+                        <>
+                          <Avatar name={card.displayName} src={profileAvatarSrc(card.imageUrl)} size={48} decorative />
+                          <RowMarks card={card} />
+                        </>
+                      )}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-body font-bold text-fg-strong">{card.displayName}</span>

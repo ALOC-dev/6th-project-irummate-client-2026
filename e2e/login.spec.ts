@@ -46,3 +46,19 @@ test('로그인 전에 연 화면으로 로그인 후 돌아간다', async ({ pa
   // 가려던 주소를 쿼리까지 그대로 기억한다(여기서는 MSW 시나리오 쿼리가 붙어 있음).
   await expect(page).toHaveURL(/\/match(\?|$)/);
 });
+
+// 신규 회원: 로그인 → 가입 화면(만 14세 확인·필수 약관) → 가입 → 소개(ON-03). 만 14세 확인은 가입할 때 한 번만 받는다(ADR 0024).
+test('신규 회원 → 카카오 로그인 → 가입 화면 → 가입 → 소개', async ({ page }) => {
+  await page.goto('/?session=signup');
+  await expect(page).toHaveURL(/\/login$/);
+
+  await page.getByRole('button', { name: '카카오 로그인' }).click();
+  await expect(page).toHaveURL(/\/signup$/);
+
+  const signup = page.getByRole('button', { name: '동의하고 가입하기' });
+  await expect(signup).toBeDisabled();
+  await page.getByRole('checkbox', { name: '약관 전체 동의' }).click();
+  await signup.click();
+
+  await expect(page).toHaveURL(/\/onboarding\/intro$/);
+});

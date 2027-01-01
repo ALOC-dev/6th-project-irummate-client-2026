@@ -1,14 +1,19 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
-import { useSession } from '@features/auth';
+import { getServiceAccess, useSession } from '@features/auth';
 import { useUnreadNotificationCount } from '@features/notification';
-import { MatchTabView, RoommateIcon, type LikeFilter } from '@features/roommate';
-import { IconButton, PageHeader, Toast } from '@shared/ui';
+import { MatchTabView, RoommateIcon, roommateQueryKeys, type LikeFilter } from '@features/roommate';
+import { FeatureConsentPanel, useFeatureConsents, type FeatureConsentType } from '@features/terms';
+import { Button, EmptyState, IconButton, PageHeader, Toast } from '@shared/ui';
 
 import { oneTimeToast } from '../oneTimeToast';
 import { CertificationGate } from '../CertificationGate';
+
+// 서버가 추천에 요구하는 동의(PrivacyConsentService.Eligibility.canRecommend)
+const MATCH_CONSENTS: readonly FeatureConsentType[] = ['CERTIFICATION_COLLECTION', 'SURVEY_COLLECTION', 'MATCH_PROFILE_PROVISION'];
 
 const FILTERS: readonly LikeFilter[] = ['all', 'likedMe', 'likedByMe'];
 
@@ -20,7 +25,12 @@ function readFilter(value: string | null): LikeFilter {
 export default function MatchPage() {
   const navigate = useNavigate();
   const { user } = useSession();
+  const access = getServiceAccess(user?.stage, 'matching');
   const unread = useUnreadNotificationCount();
+  const queryClient = useQueryClient();
+  const { states } = useFeatureConsents();
+  // 상태를 읽지 못했으면(null) 동의가 빠졌는지 모른다. 서버가 동의 없음으로 막았을 때만 동의 화면이 다시 읽기를 안내한다.
+  const needsConsent = states !== null && MATCH_CONSENTS.some((type) => !states[type].agreed);
   const [params, setParams] = useSearchParams();
   const filter = readFilter(params.get('filter'));
   // 설문을 마치고 돌아오면 설문 화면이 넘긴 안내를 한 번 띄운다. 주소 기록에 실어 보낸 것(state)과,
@@ -73,6 +83,25 @@ export default function MatchPage() {
             filter={filter}
             onFilterChange={changeFilter}
             onOpenMate={(mateId) => navigate(paths.mateProfile(mateId))}
+            consentPanel={
+              // 확정한 상대가 있어 들어온 미인증 회원: 확정 관계는 보이고, 추천 자리에는 인증 안내를 둔다.
+              access !== 'open' ? (
+                <EmptyState
+                  art="clipboard"
+                  title={access === 'reviewing' ? '기숙사 인증을 확인하고 있어요' : '기숙사 인증이 필요해요'}
+                  description="인증을 마치면 새로운 추천을 받을 수 있어요."
+                  action={access === 'reviewing' ? undefined : (
+                    <Button onClick={() => navigate(paths.onboarding.certification)}>기숙사 인증하기</Button>
+                  )}
+                />
+              ) : states === null || needsConsent ? (
+                <FeatureConsentPanel
+                  types={MATCH_CONSENTS}
+                  onAgreed={() => queryClient.resetQueries({ queryKey: roommateQueryKeys.recommendations() })}
+                />
+              ) : null
+            }
+            needsConsent={needsConsent || access !== 'open'}
             onOpenSurvey={() => navigate(paths.survey, { state: { from: 'match' } })}
           />
         </div>

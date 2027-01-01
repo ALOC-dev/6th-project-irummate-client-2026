@@ -64,6 +64,31 @@ describe('라우트 골격 (앱)', () => {
     expect(await screen.findByRole('heading', { name: screenHeading(screenId) })).toBeInTheDocument();
   });
 
+  // 앱 심사·구글 플레이용 공개 주소: 로그인하지 않아도, 로그인해 있어도 같은 문서가 열린다.
+  it.each([
+    [paths.termsOfService, anonymous, '서비스 이용약관'],
+    [paths.privacyPolicy, anonymous, '개인정보 처리방침'],
+    [paths.privacyPolicy, certified, '개인정보 처리방침'],
+  ] as const)('공개 문서 %s (%o)', async (route, scenario, title) => {
+    setSessionScenario(scenario);
+    const { router } = renderWithProviders({ route });
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(route);
+  });
+
+  it('계정 삭제 주소(/privacy#delete-account)는 개인정보 처리방침 제5항 제목에 닿는다', async () => {
+    setSessionScenario(anonymous);
+    renderWithProviders({ route: `${paths.privacyPolicy}#delete-account` });
+    const heading = await screen.findByRole('heading', { name: /^제5항\. 계정 삭제/ });
+    expect(heading).toHaveAttribute('id', 'delete-account');
+  });
+
+  it('책갈피가 깨진 주소여도 개인정보 처리방침이 열린다', async () => {
+    setSessionScenario(anonymous);
+    renderWithProviders({ route: `${paths.privacyPolicy}#%` });
+    expect(await screen.findByRole('heading', { level: 1, name: '개인정보 처리방침' })).toBeInTheDocument();
+  });
+
   it('코드 없이 카카오 콜백에 오면 로그인으로 간다', async () => {
     setSessionScenario(anonymous);
     const { router } = renderWithProviders({ route: paths.kakaoCallback });

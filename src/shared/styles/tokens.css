@@ -116,6 +116,8 @@
   --color-surface-page: transparent;
   --color-surface-card: var(--color-glass-card);
   --color-surface-sunken: var(--color-glass-input);
+  /* 약관처럼 긴 글을 읽는 카드. 뒤 배경이 글자에 비치지 않게 거의 불투명하다. */
+  --color-surface-reading: rgb(255 255 255 / 90%);
   /* 카테고리·채팅방 아이콘 타일 배경(살짝 어두운 흰색) */
   --color-surface-icon: var(--color-ink-100);
   --color-surface-overlay: rgb(20 26 51 / 20%);
@@ -229,6 +231,10 @@
   --animate-irum-neon: irum-neon 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   --animate-irum-beat: irum-beat 2.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   --animate-irum-typing: irum-typing 1.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  --animate-irum-wave: irum-wave 1.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  --animate-irum-bubble-grow: irum-bubble-grow 640ms cubic-bezier(0.24, 1.22, 0.36, 1) both;
+  --animate-irum-ink: irum-ink 300ms 40ms ease-out backwards;
+  --animate-irum-unfold: irum-unfold 520ms 2500ms var(--ease-irum-out) both;
   --animate-irum-shake: irum-shake 900ms cubic-bezier(0.37, 0, 0.63, 1) both;
   --animate-irum-shimmer: irum-shimmer 1.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   --animate-irum-bubble-open: irum-bubble-open 760ms var(--ease-irum-bounce) both;
@@ -372,6 +378,25 @@
   @keyframes irum-pop {
     0% { opacity: 0; transform: scale(0.4); }
     100% { opacity: 1; transform: scale(1); }
+  }
+  /* 멈추는 구간 없이 오르내리는 점. transform·opacity만 바꿔 화면을 다시 계산하지 않는다. */
+  @keyframes irum-wave {
+    0%, 100% { transform: translate3d(0, 2px, 0); opacity: 0.35; }
+    50% { transform: translate3d(0, -3px, 0); opacity: 1; }
+  }
+  /* 접혀 있던 글이 옆으로 펼쳐짐(grid 안의 한 칸) */
+  @keyframes irum-unfold {
+    from { grid-template-columns: 0fr; opacity: 0; }
+    to { grid-template-columns: 1fr; opacity: 1; }
+  }
+  /* 작은 말풍선이 제 크기로 커짐. 시작 크기는 쓰는 쪽이 --bubble-from으로 정한다. */
+  @keyframes irum-bubble-grow {
+    from { transform: scale(var(--bubble-from, 0.4)); }
+    to { transform: scale(1); }
+  }
+  /* 말풍선이 커지는 동안 글자가 뒤따라 나타남 */
+  @keyframes irum-ink {
+    from { color: transparent; }
   }
   @keyframes irum-typing {
     0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }

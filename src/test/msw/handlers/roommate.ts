@@ -2,7 +2,9 @@ import { http, HttpResponse, type HttpHandler } from 'msw';
 
 import { mswAccessToken } from '../fixtures/session';
 import { getSessionScenario } from '../scenarios/session';
+import { isMswBlocked } from './block';
 import { fail, ok } from './envelope';
+import { getMswFeatureConsent, hasMswFeatureConsent, isMswContactAvailable, mswSemester } from './featureConsents';
 import { getMswMatchingPhase, hasMswSurvey, kstDate, resetMswRoommateSurvey, roommateSurveyHandlers } from './roommateSurvey';
 
 // roommate 핸들러.
@@ -51,17 +53,24 @@ export type MswMatchingBlock = 'notOpen' | 'surveyRequired' | null;
 let cards = new Map<string, CardStatus>();
 let block: MswMatchingBlock = null;
 let recommendedToday = false;
+// 추천 자격이 없어 확정 관계만 보이는 경우(인증 만료·동의 철회). 켜면 목록이 확정 카드의 이름·상태만 준다.
+let confirmedOnly: { withdrawn: boolean } | null = null;
 
 export function resetMswRoommate(): void {
   cards = new Map(FIXTURE.map((card) => [card.userId, card.matchStatus]));
   block = null;
   recommendedToday = false;
+  confirmedOnly = null;
   resetMswRoommateSurvey();
 }
 resetMswRoommate();
 
 export function setMswMatchingBlock(next: MswMatchingBlock): void {
   block = next;
+}
+
+export function setMswConfirmedOnly(next: { withdrawn: boolean } | null): void {
+  confirmedOnly = next;
 }
 
 export function getMswCardStatus(userId: string): CardStatus | undefined {
@@ -76,7 +85,8 @@ function kstLocalDateTime(daysAgo: number): string {
 function toResponse(card: FixtureCard) {
   return {
     userId: card.userId,
-    name: '서버닉네임',
+    name: '닉네임',
+    withdrawn: false,
     gender: 'FEMALE',
     age: 21,
     introduce: '조용한 편이에요.',
@@ -101,6 +111,9 @@ function guard(request: Request, needsMatchDate = true) {
   if (needsMatchDate && getMswMatchingPhase() === 'unset') {
     return fail(404, 'MATCH_DATE_NOT_FOUND', '매칭 날짜가 설정되어 있지 않습니다.');
   }
+  if (!['CERTIFICATION_COLLECTION', 'SURVEY_COLLECTION', 'MATCH_PROFILE_PROVISION'].every((type) => hasMswFeatureConsent(type as 'SURVEY_COLLECTION'))) {
+    return fail(403, 'CONSENT_REQUIRED', '이 기능의 개인정보 동의가 필요합니다.');
+  }
   if (block === 'surveyRequired' || !hasMswSurvey()) return fail(403, 'SURVEY_REQUIRED', '설문 작성이 필요합니다.');
   if (needsMatchDate && (block === 'notOpen' || getMswMatchingPhase() !== 'matching')) {
     return fail(403, 'MATCH_NOT_OPEN', '오늘은 매칭 가능 날짜가 아닙니다.');
@@ -121,8 +134,43 @@ const HEART_NEXT: Partial<Record<CardStatus, CardStatus>> = {
 // 서버 reject 규칙: 최종 확정 전에는 누구나 거절할 수 있다(내가 먼저 확정했어도 상대가 확정하기 전이면 가능)
 const REJECTABLE: readonly CardStatus[] = ['RECOMMENDED', 'HEART_SENT', 'HEART_RECEIVED', 'HEART_MATCHED', 'CONFIRM_PENDING'];
 
+// 최종 확정 건별 연락처 제공 동의 문맥(ConsentsResponse.ContactContext). 가짜 서버는 동의 기록 하나를 모든 확정 건이 나눠 쓴다.
+export function mswContactContexts() {
+  const mine = getMswFeatureConsent('CONTACT_PROVISION');
+  return [...cards].flatMap(([partnerId, status], index) =>
+    status === 'FINAL_CONFIRMED'
+      ? [{
+          pairRef: `00000000-0000-4000-8000-00000000000${index}`,
+          revision: 0,
+          semester: mswSemester,
+          partnerId,
+          partnerNickname: '가짜닉네임',
+          myName: '김이룸',
+          myPhone: '010-1111-2222',
+          status: mine.status,
+          decisionId: mine.decisionId,
+          available: isMswContactAvailable(),
+          canAgree: true,
+        }]
+      : [],
+  );
+}
+
 export const roommateHandlers: HttpHandler[] = [
   http.get('*/api/matching/status', ({ request }) => {
+    if (confirmedOnly) {
+      const { withdrawn } = confirmedOnly;
+      const list = FIXTURE.filter((card) => cards.get(card.userId) === 'FINAL_CONFIRMED' && !isMswBlocked(card.userId)).map((card) => ({
+        userId: card.userId,
+        name: withdrawn ? '탈퇴한 사용자' : '확정상대',
+        withdrawn,
+        matchStatus: 'FINAL_CONFIRMED',
+        matchDate: withdrawn ? kstLocalDateTime(0) : null,
+        preferredAnswers: [],
+      }));
+      if (list.length === 0) return fail(403, 'CERTIFICATION_REQUIRED', '기숙사 인증이 필요합니다.');
+      return HttpResponse.json({ status: 200, code: 'OK', message: '매칭 카드 조회 성공', data: list, errors: null, size: list.length });
+    }
     const blocked = guard(request);
     if (blocked) return blocked;
     const list = FIXTURE.map(toResponse);
@@ -182,6 +230,7 @@ export const roommateHandlers: HttpHandler[] = [
     if (current !== 'FINAL_CONFIRMED') {
       return fail(403, 'FORBIDDEN', '서로 최종 확정된 상대의 연락처만 조회할 수 있습니다.');
     }
+    if (!isMswContactAvailable()) return fail(403, 'CONTACT_UNAVAILABLE', '연락처를 조회할 수 없습니다.');
     return ok({ partnerName: '가짜상대', partnerPhoneNumber: '010-0000-0000' });
   }),
 

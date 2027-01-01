@@ -45,6 +45,11 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+
+        <!-- 앱을 켜자마자 Firebase에 기기를 등록하지 않는다. 알림을 허용한 뒤 push.getToken()이 토큰을 받는다(이슈 #163). -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
     </application>
 
     <!-- Permissions -->

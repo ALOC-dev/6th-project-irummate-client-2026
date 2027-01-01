@@ -100,6 +100,7 @@ describe('useKakaoLogin: Android', () => {
 
     expect(result.current.kakao.isStarting).toBe(false);
   });
+
 });
 
 describe('useKakaoLogin: iOS', () => {

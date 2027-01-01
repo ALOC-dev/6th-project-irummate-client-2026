@@ -2,11 +2,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import { http } from 'msw';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 
 import { registerAuthHandlers } from '@shared/api';
 import { mswAccessToken } from '@test/msw/fixtures/session';
 import { fail } from '@test/msw/handlers/envelope';
+import { setMswFeatureConsent } from '@test/msw/handlers/featureConsents';
 import { MSW_UPLOAD_URL } from '@test/msw/handlers/verification';
 import { getSessionScenario, setSessionScenario, type SessionScenario } from '@test/msw/scenarios/session';
 import { server } from '@test/msw/server';
@@ -44,6 +45,9 @@ afterEach(() => {
 });
 
 describe('useSubmitProof', () => {
+  // 화면이 동의를 먼저 받고 이 훅을 부른다.
+  beforeEach(() => setMswFeatureConsent('CERTIFICATION_COLLECTION', 'AGREED'));
+
   it('발급 → 업로드 → 요청 순서로 보내고 onSubmitted를 부른다', async () => {
     const { result, onSubmitted, requests } = setup({ session: 'onboarding', stage: 'certification' });
 

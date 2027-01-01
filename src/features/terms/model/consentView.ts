@@ -4,6 +4,9 @@ export interface ConsentView {
   status?: unknown;
   documentVersion?: unknown;
   currentDocumentVersion?: unknown;
+  // 학기별 항목이 속한 학기(바꿀 때 그대로 돌려보낸다)와 마지막 결정 번호(없으면 null)
+  scopeRef?: unknown;
+  decisionId?: unknown;
 }
 
 export function findConsentView(raw: unknown, type: string): ConsentView | null {

@@ -7,6 +7,7 @@ import { chatHandlers } from './chat';
 import { dormHandlers } from './dorm';
 import { matePostHandlers } from './mate-post';
 import { notificationHandlers } from './notification';
+import { phoneVerificationHandlers } from './phoneVerification';
 import { profileHandlers } from './profile';
 import { reportHandlers } from './report';
 import { roommateHandlers } from './roommate';
@@ -18,6 +19,7 @@ export const handlers = [
   ...authHandlers,
   ...termsHandlers,
   ...profileHandlers,
+  ...phoneVerificationHandlers,
   ...verificationHandlers,
   ...roommateHandlers,
   ...adminHandlers,

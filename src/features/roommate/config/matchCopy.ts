@@ -5,6 +5,7 @@ export const MATCH_COPY = {
   // v1.6
   deadlinePrefix: '룸메이트 신청',
   todayArrived: (monthDay: string) => `${monthDay} 추천 카드가 도착했어요!`,
+  todayTitle: '오늘의 추천',
   nextRecommendation: '내일 자정에 새로운 3명을 추천해 드려요',
   revealHint: '눌러서 확인하기',
   compatibility: '생활 궁합',
@@ -43,4 +44,7 @@ export const MATCH_COPY = {
   networkDescription: '네트워크 연결을 확인해 주세요.',
   errorDescription: '잠시 후 다시 시도해 주세요.',
   retry: '다시 시도',
+
+  // 임시: 이름과 확정 상태만 남은 상대
+  confirmed: '룸메이트 확정',
 } as const;

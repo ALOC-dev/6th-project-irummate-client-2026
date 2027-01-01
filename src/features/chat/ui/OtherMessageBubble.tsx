@@ -3,7 +3,8 @@ import { useState } from 'react';
 import type { ChatMessage } from '../model/types';
 import { useLongPress } from '../hooks/useLongPress';
 
-const BUBBLE = 'm-0 break-keep rounded-[20px] rounded-tl-[6px] bg-[var(--color-white)] px-[15px] py-2.5 text-body leading-[22px] text-fg-strong shadow-sm';
+// 이룸봇 답에는 서버가 넣은 줄바꿈이 있다.
+const BUBBLE = 'm-0 whitespace-pre-line break-keep rounded-[20px] rounded-tl-[6px] bg-[var(--color-white)] px-[15px] py-2.5 text-body leading-[22px] text-fg-strong shadow-sm';
 
 interface OtherMessageBubbleProps {
   message: ChatMessage;

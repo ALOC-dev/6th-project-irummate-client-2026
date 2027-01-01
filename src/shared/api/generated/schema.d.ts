@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/users/me/age-confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 기존 회원의 만 14세 이상 확인
+         * @description 현재 연령 확인 문서 버전은 1.0입니다. 동일 버전으로 재요청해도 확인 시각은 유지됩니다.
+         */
+        put: operations["confirmAge"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recruitments/{recruitmentId}/bookmark": {
         parameters: {
             query?: never;
@@ -103,6 +123,38 @@ export interface paths {
         put?: never;
         post: operations["block"];
         delete: operations["unblock"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/phone-verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/phone-verifications/{verificationId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirm"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -217,6 +269,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * 기존 회원의 누락된 최초 필수 동의 등록
+         * @description 신규 가입은 POST /api/auth/signup에서 처리합니다. 최초 동의와 같은 요청은 중복 기록하지 않으며, 재동의에는 PUT /api/privacy/consents/{type}을 사용합니다.
+         */
         post: operations["submit"];
         delete?: never;
         options?: never;
@@ -304,6 +360,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 신규 회원 가입 및 로그인
+         * @description 소셜 인증에서 받은 가입 토큰, 만 14세 이상 확인(1.0), 이용약관과 기본정보 수집 동의(각 2.0)를 제출합니다.
+         */
+        post: operations["signup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/signup/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 가입 취소 및 임시 토큰 무효화 */
+        post: operations["cancelSignup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/refresh": {
         parameters: {
             query?: never;
@@ -345,6 +438,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /**
+         * Apple 소셜 인증
+         * @description 기존 회원은 LOGIN_SUCCESS와 로그인 세션을 받습니다. 신규 사용자는 SIGNUP_REQUIRED와 600초 동안 유효한 일회용 signupToken만 받습니다.
+         */
         post: operations["appleLogin"];
         delete?: never;
         options?: never;
@@ -442,7 +539,7 @@ export interface paths {
         get: operations["getUserPreferences"];
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["delete"];
         options?: never;
         head?: never;
         patch: operations["updateUserPreferences"];
@@ -680,6 +777,26 @@ export interface paths {
         patch: operations["review"];
         trace?: never;
     };
+    "/api/admin/recruitments/{recruitmentId}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * 관리자 모집글 숨김
+         * @description 해당 모집글을 비공개로 전환하고 연결된 모집 채팅방을 닫습니다. 이미 숨겨진 글은 변경하지 않습니다.
+         */
+        patch: operations["hide"];
+        trace?: never;
+    };
     "/api/admin/match/config": {
         parameters: {
             query?: never;
@@ -706,7 +823,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete"];
+        delete: operations["delete_1"];
         options?: never;
         head?: never;
         patch: operations["update"];
@@ -1063,6 +1180,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * 카카오 소셜 인증
+         * @description 기존 회원은 LOGIN_SUCCESS와 로그인 세션을 받습니다. 신규 사용자는 SIGNUP_REQUIRED와 600초 동안 유효한 일회용 signupToken만 받습니다.
+         */
         get: operations["kakaoCallback"];
         put?: never;
         post?: never;
@@ -1240,6 +1361,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AgeConfirmationRequestDto: {
+            ageConfirmed: boolean;
+            ageDocumentVersion: string;
+        };
         ErrorResponse: {
             field?: string;
             reason?: string;
@@ -1273,6 +1398,13 @@ export interface components {
             /** @enum {string} */
             action: "AGREE" | "DECLINE" | "WITHDRAW";
             documentVersion?: string;
+            scopeRef?: string;
+            /** Format: int64 */
+            expectedDecisionId?: number;
+            /** Format: uuid */
+            pairRef?: string;
+            /** Format: int64 */
+            revision?: number;
         };
         Item: {
             externalId: string;
@@ -1308,6 +1440,41 @@ export interface components {
             sourceId?: string;
             reason: string;
         };
+        StartRequest: {
+            phoneNumber: string;
+        };
+        Challenge: {
+            /** Format: uuid */
+            verificationId?: string;
+            recipient?: string;
+            messageBody?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        GlobalApiResponseChallenge: {
+            /** Format: int32 */
+            status?: number;
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["Challenge"];
+            errors?: components["schemas"]["ErrorResponse"][];
+            /** Format: int32 */
+            size?: number;
+        };
+        ConfirmResponse: {
+            /** @enum {string} */
+            status?: "PENDING" | "VERIFIED" | "EXPIRED";
+        };
+        GlobalApiResponseConfirmResponse: {
+            /** Format: int32 */
+            status?: number;
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["ConfirmResponse"];
+            errors?: components["schemas"]["ErrorResponse"][];
+            /** Format: int32 */
+            size?: number;
+        };
         UserDetailsRequestDto: {
             realName: string;
             studentId: string;
@@ -1316,6 +1483,8 @@ export interface components {
             gender: string;
             department: string;
             phoneNumber: string;
+            /** Format: uuid */
+            verificationId?: string;
         };
         GlobalApiResponseUserDetailsResponseDto: {
             /** Format: int32 */
@@ -1525,6 +1694,46 @@ export interface components {
             /** Format: int32 */
             size?: number;
         };
+        SignupRequestDto: {
+            signupToken: string;
+            ageConfirmed: boolean;
+            ageDocumentVersion: string;
+            termsOfService: components["schemas"]["Agreement"];
+            profileCollection: components["schemas"]["Agreement"];
+        };
+        GlobalApiResponseLoginResponseDto: {
+            /** Format: int32 */
+            status?: number;
+            code?: string;
+            message?: string;
+            data?: components["schemas"]["LoginResponseDto"];
+            errors?: components["schemas"]["ErrorResponse"][];
+            /** Format: int32 */
+            size?: number;
+        };
+        LoginResponseDto: {
+            /** @enum {string} */
+            status?: "LOGIN_SUCCESS" | "SIGNUP_REQUIRED";
+            signupToken?: string;
+            /** Format: int32 */
+            expiresIn?: number;
+            accessToken?: string;
+            isNewUser?: boolean;
+            user?: components["schemas"]["UserInfo"];
+            userId?: string;
+            tokenType?: string;
+            /** Format: int64 */
+            accessTokenExpiresIn?: number;
+        };
+        UserInfo: {
+            id?: string;
+            nickname?: string | null;
+            role?: string;
+            status?: string;
+        };
+        Cancel: {
+            signupToken: string;
+        };
         GlobalApiResponseRefreshTokenResponseDto: {
             /** Format: int32 */
             status?: number;
@@ -1545,7 +1754,6 @@ export interface components {
             identityToken: string;
             authorizationCode: string;
             nonce: string;
-            nickname?: string;
         };
         AdminNotificationRequest: {
             /** Format: uuid */
@@ -1681,6 +1889,8 @@ export interface components {
             gender?: string;
             department?: string;
             phoneNumber?: string;
+            /** Format: uuid */
+            verificationId?: string;
             realNameValid?: boolean;
             studentIdValid?: boolean;
             departmentValid?: boolean;
@@ -2137,16 +2347,38 @@ export interface components {
         };
         ConsentView: {
             /** @enum {string} */
-            type?: "PROFILE_COLLECTION" | "AI_CERT_TRAINING" | "TERMS_OF_SERVICE" | "FAQ_OPENAI_TRANSFER" | "CERTIFICATION_COLLECTION" | "SURVEY_COLLECTION" | "MATCH_PROFILE_PROVISION" | "APPLE_LOGIN_TRANSFER" | "PUSH_TRANSFER";
+            type?: "PROFILE_COLLECTION" | "AI_CERT_TRAINING" | "TERMS_OF_SERVICE" | "FAQ_OPENAI_TRANSFER" | "CERTIFICATION_COLLECTION" | "SURVEY_COLLECTION" | "MATCH_PROFILE_PROVISION" | "APPLE_LOGIN_TRANSFER" | "PUSH_TRANSFER" | "USAGE_ANALYTICS" | "SURVEY_INTRO_COLLECTION" | "CONTACT_PROVISION";
             required?: boolean;
             status?: string;
             documentVersion?: string;
             currentDocumentVersion?: string;
             /** Format: date-time */
             updatedAt?: string;
+            requirement?: string;
+            scopeRef?: string;
+            /** Format: int64 */
+            decisionId?: number;
+            active?: boolean;
         };
         ConsentsResponse: {
             consents?: components["schemas"]["ConsentView"][];
+            contactContexts?: components["schemas"]["ContactContext"][];
+        };
+        ContactContext: {
+            /** Format: uuid */
+            pairRef?: string;
+            /** Format: int64 */
+            revision?: number;
+            semester?: string;
+            partnerId?: string;
+            partnerNickname?: string;
+            myName?: string;
+            myPhone?: string;
+            status?: string;
+            /** Format: int64 */
+            decisionId?: number;
+            available?: boolean;
+            canAgree?: boolean;
         };
         GlobalApiResponseConsentsResponse: {
             /** Format: int32 */
@@ -2355,7 +2587,17 @@ export interface components {
         };
         AuthStatusResponseDto: {
             authenticated?: boolean;
-            user?: components["schemas"]["UserInfo"];
+            user?: components["schemas"]["AuthStatusUserInfo"];
+        };
+        AuthStatusUserInfo: {
+            id?: string;
+            nickname?: string | null;
+            onboardingStage?: string;
+            role?: string;
+            status?: string;
+            certificationStatus?: string;
+            detailsCompleted?: boolean;
+            surveyCompleted?: boolean;
         };
         GlobalApiResponseAuthStatusResponseDto: {
             /** Format: int32 */
@@ -2366,15 +2608,6 @@ export interface components {
             errors?: components["schemas"]["ErrorResponse"][];
             /** Format: int32 */
             size?: number;
-        };
-        UserInfo: {
-            id?: string;
-            nickname?: string | null;
-            role?: string;
-            status?: string;
-            certificationStatus?: string;
-            detailsCompleted?: boolean;
-            surveyCompleted?: boolean;
         };
         GlobalApiResponseString: {
             /** Format: int32 */
@@ -2538,15 +2771,15 @@ export interface components {
             size?: number;
         };
         JsonNode: {
-            floatingPointNumber?: boolean;
-            integralNumber?: boolean;
             missingNode?: boolean;
-            /** @enum {string} */
-            nodeType?: "ARRAY" | "BINARY" | "BOOLEAN" | "MISSING" | "NULL" | "NUMBER" | "OBJECT" | "POJO" | "STRING";
-            string?: boolean;
+            integralNumber?: boolean;
+            floatingPointNumber?: boolean;
             valueNode?: boolean;
             container?: boolean;
             object?: boolean;
+            /** @enum {string} */
+            nodeType?: "ARRAY" | "BINARY" | "BOOLEAN" | "MISSING" | "NULL" | "NUMBER" | "OBJECT" | "POJO" | "STRING";
+            string?: boolean;
             pojo?: boolean;
             short?: boolean;
             int?: boolean;
@@ -2649,6 +2882,28 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    confirmAge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgeConfirmationRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     addBookmark: {
         parameters: {
             query?: never;
@@ -2938,6 +3193,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["GlobalApiResponseVoid"];
+                };
+            };
+        };
+    };
+    start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseChallenge"];
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                verificationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseConfirmResponse"];
                 };
             };
         };
@@ -3498,7 +3799,7 @@ export interface operations {
                     "*/*": components["schemas"]["GlobalApiResponseObject"];
                 };
             };
-            /** @description 접근 권한이 없거나, 설문 작성 또는 이번 학기 기숙사 인증이 완료되지 않았거나, 매칭 기간이 아닙니다. */
+            /** @description 매칭 기간이 아니거나, 확정 관계 없이 추천 이용 조건을 충족하지 못했습니다. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3599,6 +3900,52 @@ export interface operations {
             };
         };
     };
+    signup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalApiResponseLoginResponseDto"];
+                };
+            };
+        };
+    };
+    cancelSignup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Cancel"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     refresh: {
         parameters: {
             query?: never;
@@ -3658,7 +4005,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["GlobalApiResponseObject"];
+                    "*/*": components["schemas"]["GlobalApiResponseLoginResponseDto"];
                 };
             };
         };
@@ -3876,6 +4223,26 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["GlobalApiResponseObject"];
                 };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query: {
+                target: "ALL" | "INTRODUCTION";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -4512,7 +4879,7 @@ export interface operations {
                     "*/*": components["schemas"]["GlobalApiResponseObject"];
                 };
             };
-            /** @description 접근 권한이 없거나, 설문 작성 또는 이번 학기 기숙사 인증이 완료되지 않았거나, 매칭 기간이 아닙니다. */
+            /** @description 매칭 기간이 아니거나, 확정 관계 없이 추천 이용 조건을 충족하지 못했습니다. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4732,6 +5099,26 @@ export interface operations {
             };
         };
     };
+    hide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recruitmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     setMatchDate: {
         parameters: {
             query?: never;
@@ -4792,7 +5179,7 @@ export interface operations {
             };
         };
     };
-    delete: {
+    delete_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5098,7 +5485,9 @@ export interface operations {
     };
     findMine: {
         parameters: {
-            query?: never;
+            query?: {
+                include?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5194,7 +5583,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 매칭 카드 목록 조회 성공 */
+            /** @description 매칭 카드 목록 조회 성공. 추천 자격이 없으면 확정 관계만 표시합니다. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5212,7 +5601,7 @@ export interface operations {
                     "*/*": components["schemas"]["GlobalApiResponseObject"];
                 };
             };
-            /** @description 접근 권한이 없거나, 설문 작성 또는 이번 학기 기숙사 인증이 완료되지 않았거나, 매칭 기간이 아닙니다. */
+            /** @description 매칭 기간이 아니거나, 확정 관계 없이 추천 이용 조건을 충족하지 못했습니다. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5482,7 +5871,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["GlobalApiResponseObject"];
+                    "*/*": components["schemas"]["GlobalApiResponseLoginResponseDto"];
                 };
             };
         };

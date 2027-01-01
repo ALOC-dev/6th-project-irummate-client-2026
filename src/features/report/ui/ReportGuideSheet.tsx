@@ -23,7 +23,7 @@ export function ReportGuideSheet({ open, onClose }: { open: boolean; onClose: ()
         ))}
       </ul>
       <p className="m-0 mt-2 break-keep rounded-control bg-primary-soft px-4 py-3 text-caption leading-[18px] text-fg-body">
-        앱 이용 문의처럼 다른 이야기는 MY의 ‘문의 및 신고’에서 오픈채팅방으로 보내 주세요.
+        앱 이용 문의처럼 다른 이야기는 MY의 ‘문의 및 신고’에서 이룸매이트 카카오톡 채널로 보내 주세요.
       </p>
     </BottomSheet>
   );

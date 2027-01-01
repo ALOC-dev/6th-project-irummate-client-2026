@@ -26,6 +26,12 @@ test('약관 → 소개 → 기본 정보 → 기숙사 인증 → 닉네임 →
   // 선택지는 라디오 입력이 가려진 모양이라 글자를 누른다.
   await page.getByText('여', { exact: true }).click();
   await page.getByLabel('전화번호').fill('01012345678');
+  // 전화번호 문자 인증: 문자 앱은 열리지 않는 환경이라 안내 카드의 인증 확인을 누른다(MSW는 문자가 도착한 것으로 본다).
+  await page.getByRole('button', { name: '문자로 인증' }).click();
+  const smsCard = page.getByRole('region', { name: '인증 문자 보내기' });
+  await expect(smsCard.getByRole('button', { name: '문자 보내기' })).toBeVisible();
+  await smsCard.getByRole('button', { name: '인증 확인' }).click();
+  await expect(page.getByText('전화번호 인증을 마쳤습니다.')).toBeVisible();
   await page.getByLabel('학번').fill('2026920000');
   await page.getByLabel('학과').selectOption('컴퓨터과학부');
   await page.getByRole('button', { name: '다음' }).click();
@@ -39,6 +45,9 @@ test('약관 → 소개 → 기본 정보 → 기숙사 인증 → 닉네임 →
   await (await chooser).setFiles('public/brand/avatars/blue.webp');
   await expect(page.getByRole('img', { name: '업로드한 합격 화면' })).toBeVisible();
   await page.getByRole('button', { name: '인증 요청 보내기' }).click();
+  const consent = page.getByRole('dialog', { name: '기숙사 인증 이미지 수집·이용 동의' });
+  await consent.getByRole('checkbox', { name: /기숙사 인증 자료의 수집·이용/ }).click();
+  await consent.getByRole('button', { name: '동의하고 계속하기' }).click();
 
   await expect(page.getByText('인증 요청을 보냈어요. 끝나면 알려드릴게요')).toBeVisible();
 
@@ -78,4 +87,19 @@ test('기숙사 인증을 건너뛰면 안내 → 닉네임 → 홈, 매칭은 �
   await expect(page).toHaveURL(/\/home$/);
   await page.goBack();
   await expect(page).not.toHaveURL(/\/onboarding\//);
+});
+
+test('닉네임을 정하지 않고 멈춘 회원도 가입 화면에서 탈퇴할 수 있고, 뒤로가기로 시트가 닫힌다', async ({ page }) => {
+  await page.goto('/?session=onboarding&stage=nickname');
+  const sheet = page.getByRole('dialog', { name: '회원탈퇴를 신청할까요?' });
+
+  await page.getByRole('button', { name: '회원탈퇴' }).click();
+  await expect(sheet.getByRole('button', { name: '회원탈퇴' })).toBeInViewport({ ratio: 1 });
+  await page.goBack();
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(/\/onboarding\/nickname$/);
+
+  await page.getByRole('button', { name: '회원탈퇴' }).click();
+  await sheet.getByRole('button', { name: '회원탈퇴' }).click();
+  await expect(page).toHaveURL(/\/login$/);
 });

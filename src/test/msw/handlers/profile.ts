@@ -3,6 +3,7 @@ import { http, HttpResponse, type HttpHandler } from 'msw';
 import { mswAccessToken, serverUserBase } from '../fixtures/session';
 import { getSessionScenario, setSessionScenario } from '../scenarios/session';
 import { fail, ok } from './envelope';
+import { consumeMswPhoneVerification, isMswPhoneNumberInUse } from './phoneVerification';
 
 // profile 핸들러.
 // 서버 UserController(/api/users/me, /api/users/details) 흉내. 개인정보는 가짜 값이다.
@@ -68,6 +69,7 @@ interface DetailsBody {
   gender?: unknown;
   department?: unknown;
   phoneNumber?: unknown;
+  verificationId?: unknown;
 }
 
 function underAge(age: unknown): boolean {
@@ -93,6 +95,10 @@ export const profileHandlers: HttpHandler[] = [
     if (hasDetails()) return fail(409, 'DETAILS_ALREADY_EXISTS', '이미 필수 정보가 등록된 상태입니다.');
     const body = (await request.json()) as DetailsBody;
     if (underAge(body.age)) return fail(400, 'AGE_REQUIREMENT_NOT_MET', '만 14세 이상만 가입할 수 있습니다.');
+    if (isMswPhoneNumberInUse(body.phoneNumber)) return fail(409, 'PHONE_NUMBER_ALREADY_IN_USE', '이미 가입에 사용된 전화번호입니다.');
+    if (!consumeMswPhoneVerification(body.phoneNumber, body.verificationId)) {
+      return fail(403, 'PHONE_VERIFICATION_REQUIRED', '저장할 휴대폰 번호를 먼저 인증해 주세요.');
+    }
     const scenario = getSessionScenario();
     // 소개를 건너뛴 것은 기기에만 남아 가짜 서버의 단계는 intro일 수 있다.
     if (scenario.session === 'onboarding' && (scenario.stage === 'intro' || scenario.stage === 'profile')) {
@@ -137,6 +143,13 @@ export const profileHandlers: HttpHandler[] = [
     if (!hasDetails()) return fail(404, 'USER_NOT_FOUND', '사용자를 찾을 수 없습니다.');
     const body = (await request.json()) as DetailsBody;
     if (underAge(body.age)) return fail(400, 'AGE_REQUIREMENT_NOT_MET', '만 14세 이상만 가입할 수 있습니다.');
+    // 번호를 바꿀 때만 중복·인증을 확인한다(보내지 않은 칸은 그대로다).
+    if (body.phoneNumber !== undefined && isMswPhoneNumberInUse(body.phoneNumber)) {
+      return fail(409, 'PHONE_NUMBER_ALREADY_IN_USE', '이미 가입에 사용된 전화번호입니다.');
+    }
+    if (body.phoneNumber !== undefined && !consumeMswPhoneVerification(body.phoneNumber, body.verificationId)) {
+      return fail(403, 'PHONE_VERIFICATION_REQUIRED', '저장할 휴대폰 번호를 먼저 인증해 주세요.');
+    }
     if (body.gender !== undefined && body.gender !== null && !canChangeGender()) {
       return HttpResponse.json(
         {

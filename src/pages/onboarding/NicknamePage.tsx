@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { isNicknameReady, NicknameInput, normalizeNickname, roParticle, useSaveNickname } from '@features/profile';
 import { BottomSheet, Button, StepFormLayout } from '@shared/ui';
 
+import { OnboardingWithdraw } from './OnboardingWithdraw';
 import { useAdvanceStage } from './useAdvanceStage';
 
 const LOCKED_NOTICE = '한 번 정하면 변경할 수 없어요.';
@@ -33,6 +34,7 @@ export default function NicknamePage() {
 
   return (
     <StepFormLayout
+      headerAction={<OnboardingWithdraw disabled={isSaving} />}
       eyebrow="닉네임"
       descriptionInfo
       description={LOCKED_NOTICE}

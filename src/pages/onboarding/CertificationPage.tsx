@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
@@ -11,8 +11,10 @@ import {
   useSubmitProof,
   useVerificationStatus,
 } from '@features/verification';
-import { Button, StepFormLayout, Toast } from '@shared/ui';
+import { FEATURE_CONSENTS, FeatureConsentPanel, useFeatureConsents } from '@features/terms';
+import { BottomSheet, Button, StepFormLayout, Toast } from '@shared/ui';
 
+import { OnboardingWithdraw } from './OnboardingWithdraw';
 import { proofExampleSeen } from './proofExampleSeen';
 import { SkipCertificationSheet } from './SkipCertificationSheet';
 import { useAdvanceStage } from './useAdvanceStage';
@@ -40,6 +42,47 @@ export default function CertificationPage() {
   const [submitted, setSubmitted] = useState(false);
   const proof = useSubmitProof({ onSubmitted: () => setSubmitted(true) });
   const openExample = example.open;
+  // 인증 자료 수집·이용 동의(CERTIFICATION_COLLECTION)가 있어야 서버가 업로드 주소를 준다. 없으면 동의 시트(?consent=1)를 먼저 연다.
+  const consents = useFeatureConsents();
+  const consentSheet = useQueryOverlay('consent');
+  const [sendAfterConsent, setSendAfterConsent] = useState(false);
+  const consentAgreed = consents.states?.CERTIFICATION_COLLECTION.agreed ?? false;
+  const request = () => {
+    if (!file) return;
+    if (consentAgreed) void proof.submit(file);
+    else consentSheet.open('1');
+  };
+  // 시트의 주소 기록을 먼저 닫고 나서 보낸다. 보낸 뒤에는 화면이 넘어가므로 기록이 남으면 뒤로가기가 어긋난다.
+  const consentSheetOpen = consentSheet.value === '1';
+  const closeConsentSheet = consentSheet.close;
+  // 시트가 아직 열려 있는지. 동의를 저장하는 중에 사용자가 시트를 닫았으면 또 닫거나(앞 화면으로 나감) 사진을 보내지 않는다.
+  const consentWaiting = useRef(false);
+  useEffect(() => {
+    consentWaiting.current = consentSheetOpen;
+  }, [consentSheetOpen]);
+  const continueWithConsent = useCallback(() => {
+    if (!consentWaiting.current) return;
+    consentWaiting.current = false;
+    // 사진 없이 열린 시트(주소로 바로 엶)였으면 닫기만 한다. 나중에 고른 사진이 저절로 보내지면 안 된다.
+    if (file) setSendAfterConsent(true);
+    closeConsentSheet();
+  }, [file, closeConsentSheet]);
+  // 동의 상태를 읽기 전에 눌러 시트가 열렸는데 이미 동의한 상태였으면 받을 것이 없으므로 이어서 보낸다.
+  useEffect(() => {
+    if (consentSheetOpen && consentAgreed) continueWithConsent();
+  }, [consentSheetOpen, consentAgreed, continueWithConsent]);
+  // 다른 기기에서 철회해 서버가 막았으면 동의 상태를 다시 읽는다. 다시 누르면 동의 시트가 열린다.
+  const consentRejected = proof.error?.code === 'CONSENT_REQUIRED';
+  const refreshConsents = consents.retry;
+  useEffect(() => {
+    if (consentRejected) refreshConsents();
+  }, [consentRejected, refreshConsents]);
+  const submitProof = proof.submit;
+  useEffect(() => {
+    if (!sendAfterConsent || consentSheetOpen || !file) return;
+    setSendAfterConsent(false);
+    void submitProof(file);
+  }, [sendAfterConsent, consentSheetOpen, file, submitProof]);
 
   useEffect(() => {
     if (proofExampleSeen.get()) return;
@@ -73,7 +116,7 @@ export default function CertificationPage() {
   return (
     <>
       <StepFormLayout
-        {...(signingUp ? { step: { current: 2, total: 2 } } : {})}
+        {...(signingUp ? { step: { current: 2, total: 2 }, headerAction: <OnboardingWithdraw disabled={busy} /> } : {})}
         eyebrow="생활관 합격 인증"
         descriptionInfo
         description="대학 행정에서 생활관 합격 화면을 이름이 보이도록 캡처해 주세요."
@@ -91,7 +134,7 @@ export default function CertificationPage() {
               fullWidth
               disabled={!file || busy}
               loading={proof.isSubmitting}
-              onClick={() => file && void proof.submit(file)}
+              onClick={request}
             >
               {view.buttonLabel}
             </Button>
@@ -114,6 +157,13 @@ export default function CertificationPage() {
         <ProofPrivacyNote />
       </StepFormLayout>
       <ProofExampleSheet open={example.value === '1'} onClose={example.close} />
+      <BottomSheet open={consentSheetOpen} title={FEATURE_CONSENTS.CERTIFICATION_COLLECTION.doc.title} onClose={consentSheet.close}>
+        <FeatureConsentPanel
+          types={['CERTIFICATION_COLLECTION']}
+          hideTitle
+          onAgreed={continueWithConsent}
+        />
+      </BottomSheet>
       <SkipCertificationSheet open={skipSheetOpen} onClose={skipSheet.close} onSkip={skip} />
       <Toast open={submitted} onDismiss={() => void advance()}>
         {SUBMITTED_MESSAGE}

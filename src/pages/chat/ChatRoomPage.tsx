@@ -6,11 +6,11 @@ import { getServiceAccess, useSession } from '@features/auth';
 import { BlockSheet, useBlockedUserIds, useBlockUser } from '@features/block';
 import { ChatRoomView, hiddenChats, type ChatRoomSummary } from '@features/chat';
 import { ReportDialog, ReportHint, useReportHint } from '@features/report';
-import { FinalConfirmPanel } from '@features/roommate';
+import { FinalConfirmPanel, useForgetMate } from '@features/roommate';
+import { ContactConsentPanel, FAQ_TRANSFER_CONSENT, FaqTransferConsent, useContactConsent } from '@features/terms';
 
 import { Toast } from '@shared/ui';
 
-import { CertificationNotice } from '../CertificationNotice';
 import { useBlockOverlay } from '../useBlockOverlay';
 import { useReportOverlay } from '../useReportOverlay';
 import { blockedChatPrompt } from './blockedChatPrompt';
@@ -21,14 +21,36 @@ import { blockedChatPrompt } from './blockedChatPrompt';
 function renderConfirmBanner(room: ChatRoomSummary, refreshRoom: () => void) {
   if (room.category !== 'match' || !room.partnerId || !room.matchStatus) return null;
   if (room.closed && room.matchStatus !== 'FINAL_CONFIRMED') return null;
+  return <ConfirmBanner room={room} partnerId={room.partnerId} matchStatus={room.matchStatus} refreshRoom={refreshRoom} />;
+}
+
+interface ConfirmBannerProps {
+  room: ChatRoomSummary;
+  partnerId: string;
+  matchStatus: string;
+  refreshRoom(): void;
+}
+
+// 최종 확정 패널(roommate)에 연락처 제공 동의(terms)를 잇는다.
+function ConfirmBanner({ room, partnerId, matchStatus, refreshRoom }: ConfirmBannerProps) {
+  // 열린 대화는 인증과 상관없이 잇지만, 확정하기는 인증을 마친 사용자만 할 수 있다(서버도 403).
+  const canMatch = getServiceAccess(useSession().user?.stage, 'matching') === 'open';
+  const consent = useContactConsent(partnerId, matchStatus === 'FINAL_CONFIRMED');
+  const { context } = consent;
   return (
     <FinalConfirmPanel
-      partnerId={room.partnerId}
+      partnerId={partnerId}
       partnerName={room.name}
-      matchStatus={room.matchStatus}
+      matchStatus={matchStatus}
       confirmedByMe={room.confirmedByMe}
-      canConfirm={room.canConfirm}
+      canConfirm={room.canConfirm && canMatch}
       onConfirmed={refreshRoom}
+      contactConsent={{
+        available: context?.available ?? false,
+        grant: context ? `${context.pairRef}/${context.revision}/${context.decisionId ?? ''}` : '',
+        content: <ContactConsentPanel consent={consent} />,
+        refresh: consent.refresh,
+      }}
     />
   );
 }
@@ -36,12 +58,12 @@ function renderConfirmBanner(room: ChatRoomSummary, refreshRoom: () => void) {
 export default function ChatRoomPage() {
   const { roomId = '' } = useParams();
   const { user } = useSession();
-  const access = getServiceAccess(user?.stage, 'matchChat');
   const { openReport, dialogProps } = useReportOverlay();
   const hint = useReportHint('chat', user?.id ?? null);
   const { openBlock, sheetProps } = useBlockOverlay();
   const blockedUserIds = useBlockedUserIds();
   const block = useBlockUser();
+  const forgetMate = useForgetMate();
   const navigate = useNavigate();
   const { state } = useLocation();
   // 신고·차단 확인창이 쌓은 기록에는 이 값이 없어, 열려 있는 동안은 열기 전 값을 쓴다.
@@ -59,6 +81,7 @@ export default function ChatRoomPage() {
   };
   // 1:1 방의 상대를 차단했으면 목록으로 나가 방도 지울지 묻는다. 단체방에서는 그대로 머문다.
   const afterBlock = (userId: string, overlay: { open: boolean; onClose: () => void }, message: string) => {
+    forgetMate(userId);
     if (userId === partnerId) {
       hiddenChats.show(user?.id ?? '', userId);
       blockedChatPrompt.put(userId);
@@ -69,19 +92,16 @@ export default function ChatRoomPage() {
     setToast(message);
   };
 
-  // 매칭 채팅방만 기숙사 인증을 마친 사용자가 쓴다. 매이트 방과 이룸봇은 그대로 연다(ADR 0004 결정 5).
-  const renderLocked = (room: ChatRoomSummary) =>
-    room.category === 'match' && access !== 'open' ? (
-      <CertificationNotice screenId="CH-02" name="채팅방" feature="매칭 채팅" access={access} back backFallback={paths.chats} />
-    ) : null;
-
   return (
     <>
       <ChatRoomView
         key={roomId}
         myUserId={user?.id ?? null}
         renderBanner={renderConfirmBanner}
-        renderLocked={renderLocked}
+        botConsent={{
+          title: FAQ_TRANSFER_CONSENT.doc.title,
+          render: (checked, onToggle) => <FaqTransferConsent checked={checked} onToggle={onToggle} />,
+        }}
         reportHint={hint.visible ? <ReportHint place="chat" {...hint.hintProps} /> : null}
         reportDemo={hint.demo}
         onReportMenuClosed={hint.close}

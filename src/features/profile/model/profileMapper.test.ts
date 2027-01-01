@@ -51,6 +51,11 @@ describe('toDetailsCreateRequest', () => {
       phoneNumber: '010-1234-5678',
     });
   });
+
+  it('전화번호 인증 ID가 있으면 함께 보낸다', () => {
+    expect(toDetailsCreateRequest({ ...form, gender: 'FEMALE' }, 'id-1')).toMatchObject({ verificationId: 'id-1' });
+    expect(toDetailsCreateRequest({ ...form, gender: 'FEMALE' })).not.toHaveProperty('verificationId');
+  });
 });
 
 describe('toDetailsUpdateRequest', () => {
@@ -65,12 +70,25 @@ describe('toDetailsUpdateRequest', () => {
   ])('%s', (_name, patch, expected) => {
     expect(toDetailsUpdateRequest(form, { ...form, ...patch })).toEqual(expected);
   });
+
+  it.each<[string, Partial<BasicInfoForm>, DetailsUpdateRequest | null]>([
+    ['전화번호를 바꾸면 인증 ID를 함께', { phoneNumber: '010-9999-8888' }, { phoneNumber: '010-9999-8888', verificationId: 'id-1' }],
+    ['다른 칸만 바꾸면 인증 ID 없이', { age: '22' }, { age: 22 }],
+    ['바뀐 것 없음', {}, null],
+  ])('인증 ID: %s', (_name, patch, expected) => {
+    expect(toDetailsUpdateRequest(form, { ...form, ...patch }, 'id-1')).toEqual(expected);
+  });
 });
 
 describe('toBasicInfoErrors', () => {
   it('14세 미만 오류 코드는 나이 칸 문구로', () => {
     const error = new AppError({ kind: 'validation', code: 'AGE_REQUIREMENT_NOT_MET' });
     expect(toBasicInfoErrors(error)).toEqual({ age: M.ageUnderMin });
+  });
+
+  it('다른 계정이 쓰는 번호(409)는 전화번호 칸 문구로', () => {
+    const error = new AppError({ kind: 'validation', code: 'PHONE_NUMBER_ALREADY_IN_USE', status: 409 });
+    expect(toBasicInfoErrors(error)).toEqual({ phoneNumber: '이미 가입에 사용된 전화번호입니다.' });
   });
 
   it('서버 칸 오류는 클라이언트 문구로 바꾸고, 모르는 칸은 버린다', () => {

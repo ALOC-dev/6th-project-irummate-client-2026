@@ -1,8 +1,9 @@
-import { http, type HttpHandler } from 'msw';
+import { http, HttpResponse, type HttpHandler } from 'msw';
 
 import { mswAccessToken } from '../fixtures/session';
 import { getSessionScenario } from '../scenarios/session';
 import { fail, ok } from './envelope';
+import { hasMswFeatureConsent } from './featureConsents';
 
 // roommate 핸들러 중 설문·매칭 기간.
 // 서버 SurveyController(/api/surveys/*)와 일정 조회(GET /api/matching/config, MatchingConfigController) 흉내.
@@ -159,7 +160,15 @@ function surveyGuard(request: Request) {
   if (scenario.session === 'onboarding' && scenario.stage !== 'certification') {
     return fail(403, 'USER_DETAILS_REQUIRED', '필수 정보 입력 후 인증 요청을 할 수 있습니다.');
   }
+  if (!hasMswFeatureConsent('SURVEY_COLLECTION')) return fail(403, 'CONSENT_REQUIRED', '이 기능의 개인정보 동의가 필요합니다.');
   return null;
+}
+
+// 자기소개를 적었으면 자기소개 동의도 있어야 한다(SurveyService.checkConsent).
+function introduceGuard(body: SurveyBody) {
+  return body.introduce?.trim() && !hasMswFeatureConsent('SURVEY_INTRO_COLLECTION')
+    ? fail(403, 'CONSENT_REQUIRED', '이 기능의 개인정보 동의가 필요합니다.')
+    : null;
 }
 
 export const roommateSurveyHandlers: HttpHandler[] = [
@@ -180,6 +189,8 @@ export const roommateSurveyHandlers: HttpHandler[] = [
     if (phase !== 'survey' && phase !== 'matching') return fail(403, 'SURVEY_NOT_OPEN', '오늘은 설문 가능 날짜가 아닙니다.');
     const body: unknown = await request.json();
     if (!isValidSurveyBody(body)) return fail(400, 'INVALID_INPUT', '입력값이 올바르지 않습니다.');
+    const introduceBlocked = introduceGuard(body);
+    if (introduceBlocked) return introduceBlocked;
     if (survey) return fail(409, 'SURVEY_ALREADY_SUBMITTED', '이미 설문을 제출한 상태입니다.');
     const now = `${kstDate(0)}T12:00:00`;
     survey = { ...body, introduce: body.introduce ?? '', createdAt: now, updatedAt: now };
@@ -198,6 +209,8 @@ export const roommateSurveyHandlers: HttpHandler[] = [
     if (blocked) return blocked;
     const body: unknown = await request.json();
     if (!isValidSurveyBody(body)) return fail(400, 'INVALID_INPUT', '입력값이 올바르지 않습니다.');
+    const introduceBlocked = introduceGuard(body);
+    if (introduceBlocked) return introduceBlocked;
     if (!survey) return fail(403, 'SURVEY_REQUIRED', '설문 작성이 필요합니다.');
     if (userMatched) return fail(409, 'ALREADY_CONFIRMED', '이미 최종 확정된 매칭입니다.');
     if (phase === 'unset') return fail(404, 'MATCH_DATE_NOT_FOUND', '매칭 날짜가 설정되어 있지 않습니다.');
@@ -206,5 +219,15 @@ export const roommateSurveyHandlers: HttpHandler[] = [
     }
     survey = { ...survey, ...body, introduce: body.introduce ?? '', updatedAt: `${kstDate(0)}T12:00:00` };
     return ok(surveyResponse(survey));
+  }),
+
+  // 삭제는 동의·기간과 상관없이 된다(SurveyService.delete). 성공 204.
+  http.delete('*/api/surveys/me', ({ request }) => {
+    if (request.headers.get('Authorization') !== `Bearer ${mswAccessToken}`) return fail(401, 'UNAUTHORIZED', '로그인이 필요합니다.');
+    const target = new URL(request.url).searchParams.get('target');
+    if (target !== 'ALL' && target !== 'INTRODUCTION') return fail(400, 'INVALID_INPUT', '입력값이 올바르지 않습니다.');
+    if (target === 'ALL') survey = null;
+    else if (survey) survey = { ...survey, introduce: '' };
+    return new HttpResponse(null, { status: 204 });
   }),
 ];

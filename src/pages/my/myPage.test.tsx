@@ -4,7 +4,6 @@ import { http } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { paths } from '@app/router/paths';
-import { env } from '@shared/config/env';
 import { externalBrowser } from '@shared/platform';
 import { fail } from '@test/msw/handlers/envelope';
 import { mswUserDetail } from '@test/msw/handlers/profile';
@@ -14,9 +13,6 @@ import { renderWithProviders } from '@test/renderWithProviders';
 import { screenHeading } from '@test/screenHeading';
 
 const slow = { timeout: 5000 };
-// env는 앱 시작 때 한 번 읽은 값이다. 문의 주소만 테스트마다 바꿔 본다.
-const mutableEnv = env as { inquiryOpenChatUrl: string };
-const originalInquiryUrl = env.inquiryOpenChatUrl;
 
 function openMy(route: string = paths.my) {
   setSessionScenario({ session: 'certified' });
@@ -29,7 +25,6 @@ async function expectMy() {
 }
 
 afterEach(() => {
-  mutableEnv.inquiryOpenChatUrl = originalInquiryUrl;
   vi.restoreAllMocks();
 });
 
@@ -64,31 +59,28 @@ describe('MY', () => {
     expect(window.sessionStorage.getItem('irummate.oneTimeToast')).toBeNull();
   });
 
-  it('문의 및 신고는 오픈채팅 주소를 외부 브라우저로 연다', async () => {
-    mutableEnv.inquiryOpenChatUrl = 'https://open.kakao.com/o/test';
+  it('문의 및 신고는 카카오톡 채널 채팅을 외부 브라우저로 연다', async () => {
     const open = vi.spyOn(externalBrowser, 'open').mockResolvedValue();
     const { user } = openMy();
     await expectMy();
     await user.click(screen.getByRole('button', { name: /문의 및 신고/ }));
-    expect(open).toHaveBeenCalledWith('https://open.kakao.com/o/test');
+    expect(open).toHaveBeenCalledWith('https://pf.kakao.com/_HPpDX/chat');
   });
 
-  it('문의 주소가 비어 있으면 안내만 띄운다', async () => {
-    mutableEnv.inquiryOpenChatUrl = '';
-    const open = vi.spyOn(externalBrowser, 'open');
+  it('카카오톡 채널을 열지 못하면 안내를 띄운다', async () => {
+    vi.spyOn(externalBrowser, 'open').mockRejectedValue(new Error('열기 실패'));
     const { user } = openMy();
     await expectMy();
     await user.click(screen.getByRole('button', { name: /문의 및 신고/ }));
-    expect(await screen.findByRole('status')).toHaveTextContent('문의 창구를 준비하고 있어요');
-    expect(open).not.toHaveBeenCalled();
+    expect(await screen.findByRole('status')).toHaveTextContent('카카오톡 채널을 열지 못했어요');
   });
 
-  it('개인정보 설정은 ?settings=privacy 시트로 열고 닫기로 닫는다', async () => {
+  it('개인정보 동의 관리은 ?settings=privacy 시트로 열고 닫기로 닫는다', async () => {
     const { user, router } = openMy();
     await expectMy();
-    await user.click(screen.getByRole('button', { name: '개인정보 설정' }));
+    await user.click(screen.getByRole('button', { name: '개인정보 동의 관리' }));
     expect(router.state.location.search).toBe('?settings=privacy');
-    const sheet = await screen.findByRole('dialog', { name: '개인정보 설정' });
+    const sheet = await screen.findByRole('dialog', { name: '개인정보 동의 관리' });
     await user.click(within(sheet).getByRole('button', { name: '닫기' }));
     await waitFor(() => expect(router.state.location.search).toBe(''));
   });
@@ -107,14 +99,14 @@ describe('MY 회원탈퇴', () => {
     const view = openMy();
     await expectMy();
     await view.user.click(screen.getByRole('button', { name: '회원탈퇴' }));
-    const sheet = await screen.findByRole('dialog', { name: '정말 탈퇴할까요?' });
+    const sheet = await screen.findByRole('dialog', { name: '회원탈퇴를 신청할까요?' });
     return { ...view, sheet };
   }
 
-  it('확인 시트는 ?confirm=withdraw로 열고 지워지는 정보를 보여 준다', async () => {
+  it('확인 시트는 ?confirm=withdraw로 열고 삭제·잔존 범위를 보여 준다', async () => {
     const { router, sheet } = await openWithdraw();
     expect(router.state.location.search).toBe('?confirm=withdraw');
-    expect(within(sheet).getByText('내가 올린 매이트 모집 글')).toBeInTheDocument();
+    expect(within(sheet).getByText(/일부 정보는 탈퇴 후에도 남을 수 있어요/)).toBeInTheDocument();
   });
 
   it('취소하면 시트만 닫히고 MY에 남는다', async () => {
@@ -124,9 +116,19 @@ describe('MY 회원탈퇴', () => {
     expect(router.state.location.pathname).toBe(paths.my);
   });
 
+  it('삭제 범위를 열면 처리방침을 보여 주고, 닫으면 확인 시트로 돌아온다', async () => {
+    const { user, router, sheet } = await openWithdraw();
+    await user.click(within(sheet).getByRole('button', { name: '삭제 범위와 보유 기간 보기' }));
+    const policy = await screen.findByRole('dialog', { name: '개인정보 처리방침' });
+    expect(within(policy).getByRole('heading', { name: /^제5항/ })).toHaveAttribute('id', 'delete-account');
+    await user.click(within(policy).getByRole('button', { name: '닫기' }));
+    expect(await screen.findByRole('dialog', { name: '회원탈퇴를 신청할까요?' })).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?confirm=withdraw');
+  });
+
   it('탈퇴하기를 누르면 로그인 화면으로 간다', async () => {
     const { user, router, sheet } = await openWithdraw();
-    await user.click(within(sheet).getByRole('button', { name: '탈퇴하기' }));
+    await user.click(within(sheet).getByRole('button', { name: '회원탈퇴' }));
     await screen.findByRole('heading', { name: screenHeading('ON-01') }, slow);
     expect(router.state.location.pathname).toBe(paths.login);
   });
@@ -134,7 +136,7 @@ describe('MY 회원탈퇴', () => {
   it('탈퇴 요청이 실패하면 안내를 띄우고 로그인 상태를 유지한다', async () => {
     server.use(http.delete('*/api/users/me', () => fail(500, 'INTERNAL_SERVER_ERROR', '서버 오류')));
     const { user, router, sheet } = await openWithdraw();
-    await user.click(within(sheet).getByRole('button', { name: '탈퇴하기' }));
+    await user.click(within(sheet).getByRole('button', { name: '회원탈퇴' }));
     expect(await screen.findByRole('status')).toHaveTextContent('탈퇴하지 못했어요');
     expect(router.state.location.pathname).toBe(paths.my);
   });

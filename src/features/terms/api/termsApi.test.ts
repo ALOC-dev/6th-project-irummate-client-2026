@@ -12,7 +12,7 @@ import { CONSENT_ITEMS } from '../config/terms';
 import { toOnboardingConsentRequest } from '../model/consentRequest';
 import { agreeRequiredConsent, submitOnboardingConsents } from './termsApi';
 
-const requiredOnly = { termsOfService: true, profileCollection: true, aiCertTraining: false, usageAnalytics: false };
+const requiredOnly = { termsOfService: true, profileCollection: true, aiCertTraining: false, usageAnalytics: false, ageConfirmation: false };
 
 // 로그인된 상태 흉내: 통신 계층이 MSW 접근 토큰을 붙이게 한다(auth feature 없이).
 const outdatedItems = CONSENT_ITEMS.map((item) => ({ ...item, documentVersion: '0.9' }));
@@ -41,9 +41,8 @@ describe('submitOnboardingConsents', () => {
 
     await expect(submitOnboardingConsents(toOnboardingConsentRequest(requiredOnly))).resolves.toBeUndefined();
     expect(sent).toEqual({
-      termsOfService: { agreed: true, documentVersion: '1.0' },
-      profileCollection: { agreed: true, documentVersion: '1.0' },
-      aiCertTraining: { agreed: false, documentVersion: '1.0' },
+      termsOfService: { agreed: true, documentVersion: '2.0' },
+      profileCollection: { agreed: true, documentVersion: '2.0' },
     });
   });
 
@@ -85,8 +84,8 @@ describe('agreeRequiredConsent', () => {
       }),
     );
 
-    await expect(agreeRequiredConsent({ type: 'TERMS_OF_SERVICE', documentVersion: '1.0' })).resolves.toBeUndefined();
-    expect(sent).toEqual({ action: 'AGREE', documentVersion: '1.0' });
+    await expect(agreeRequiredConsent({ type: 'TERMS_OF_SERVICE', documentVersion: '2.0' })).resolves.toBeUndefined();
+    expect(sent).toEqual({ action: 'AGREE', documentVersion: '2.0' });
   });
 
   it('이용약관 기록이 없는 계정: 가입 동의는 409, 이용약관 재동의는 204', async () => {
@@ -98,13 +97,13 @@ describe('agreeRequiredConsent', () => {
       kind: 'conflict',
       code: 'ONBOARDING_CONSENT_ALREADY_SUBMITTED',
     } satisfies Partial<AppError>);
-    await expect(agreeRequiredConsent({ type: 'TERMS_OF_SERVICE', documentVersion: '1.0' })).resolves.toBeUndefined();
+    await expect(agreeRequiredConsent({ type: 'TERMS_OF_SERVICE', documentVersion: '2.0' })).resolves.toBeUndefined();
   });
 
   it('가입 동의 기록이 없으면 403 PROFILE_CONSENT_REQUIRED', async () => {
     loggedIn();
 
-    await expect(agreeRequiredConsent({ type: 'PROFILE_COLLECTION', documentVersion: '1.0' })).rejects.toMatchObject({
+    await expect(agreeRequiredConsent({ type: 'PROFILE_COLLECTION', documentVersion: '2.0' })).rejects.toMatchObject({
       kind: 'forbidden',
       code: 'PROFILE_CONSENT_REQUIRED',
     } satisfies Partial<AppError>);

@@ -46,7 +46,9 @@ async function loadSessionUser(): Promise<SessionUser | null> {
   }
   if (!status) return null;
   // 약관 동의는 기본 정보를 내기 전에만 서버 동의 기록을 묻는다. 낸 뒤라면 서버가 이미 동의를 확인했다(ADR 0009).
-  const user = status.detailsCompleted ? status : { ...status, termsAgreed: await fetchRequiredConsentsAgreed() };
+  // 서버가 가입 단계를 주면 동의 여부가 그 안에 들어 있어 묻지 않는다.
+  const skipConsentQuery = status.detailsCompleted || Boolean(status.serverStage);
+  const user = skipConsentQuery ? status : { ...status, termsAgreed: await fetchRequiredConsentsAgreed() };
   return toSessionUser(user, getOnboardingStage(user, readOnboardingProgress(user.id)));
 }
 

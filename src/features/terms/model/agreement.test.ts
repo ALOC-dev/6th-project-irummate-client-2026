@@ -10,9 +10,9 @@ import {
   type AgreementState,
 } from './agreement';
 
-const all: AgreementState = { termsOfService: true, profileCollection: true, aiCertTraining: true, usageAnalytics: true };
-const requiredOnly: AgreementState = { termsOfService: true, profileCollection: true, aiCertTraining: false, usageAnalytics: false };
-const oneRequired: AgreementState = { termsOfService: true, profileCollection: false, aiCertTraining: true, usageAnalytics: true };
+const all: AgreementState = { termsOfService: true, profileCollection: true, aiCertTraining: true, usageAnalytics: true, ageConfirmation: false };
+const requiredOnly: AgreementState = { termsOfService: true, profileCollection: true, aiCertTraining: false, usageAnalytics: false, ageConfirmation: false };
+const oneRequired: AgreementState = { termsOfService: true, profileCollection: false, aiCertTraining: true, usageAnalytics: true, ageConfirmation: false };
 
 describe('agreement', () => {
   it.each<[string, AgreementState, boolean, boolean]>([

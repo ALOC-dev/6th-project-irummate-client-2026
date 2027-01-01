@@ -11,6 +11,7 @@ describe('toMatchingBlock', () => {
     ['매칭 기간 아님', new AppError({ kind: 'forbidden', code: 'MATCH_NOT_OPEN' }), 'notOpen'],
     ['매칭 날짜 미설정', new AppError({ kind: 'validation', code: 'MATCH_DATE_NOT_FOUND' }), 'notOpen'],
     ['인증 필요', new AppError({ kind: 'forbidden', code: 'CERTIFICATION_REQUIRED' }), 'certificationRequired'],
+    ['동의 필요', new AppError({ kind: 'forbidden', code: 'CONSENT_REQUIRED' }), 'consentRequired'],
     ['연결 끊김', new AppError({ kind: 'network' }), 'network'],
     ['모르는 403', new AppError({ kind: 'forbidden', code: 'FORBIDDEN' }), 'unknown'],
     ['서버 오류', new AppError({ kind: 'server' }), 'unknown'],
@@ -27,6 +28,7 @@ describe('isStaleReaction', () => {
     ['NOT_REJECTABLE_STATUS', true],
     ['NOT_CONFIRMABLE_STATUS', true],
     ['ALREADY_CONFIRMED', true],
+    ['CONSENT_REQUIRED', true],
     ['MATCH_NOT_OPEN', false],
   ])('%s → %s', (code, expected) => {
     expect(isStaleReaction(new AppError({ kind: 'conflict', code }))).toBe(expected);

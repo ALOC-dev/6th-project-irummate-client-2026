@@ -8,6 +8,8 @@ export const SURVEY_ERROR_CODES = {
   // 403
   surveyNotOpen: 'SURVEY_NOT_OPEN',
   surveyRequired: 'SURVEY_REQUIRED',
+  // 설문 수집·이용 동의가 없음(조회도 막힌다)
+  consentRequired: 'CONSENT_REQUIRED',
   detailsRequired: 'USER_DETAILS_REQUIRED',
   // 403 매칭 시작일 이후 수정: 서버가 전용 코드 없이 FORBIDDEN으로 준다.
   notEditable: 'FORBIDDEN',
@@ -35,6 +37,13 @@ export async function saveUserPreferences(body: UserPreferencesRequest): Promise
 export async function getUserPreferences(): Promise<MySurvey> {
   const response = await apiClient.get<ApiEnvelope<unknown>>('/api/surveys/me');
   return toMySurvey(unwrap(response.data));
+}
+
+export type SurveyDeleteTarget = 'ALL' | 'INTRODUCTION';
+
+// DELETE /api/surveys/me?target=: 설문 전체(ALL) 또는 자기소개만(INTRODUCTION) 삭제. 동의는 그대로 두고, 수정 기간이 끝나도 된다. 성공 204.
+export async function deleteUserPreferences(target: SurveyDeleteTarget): Promise<void> {
+  await apiClient.delete('/api/surveys/me', { params: { target } });
 }
 
 // PATCH /api/surveys/me: 설문 수정. 매칭 시작일 전까지만 된다(403), 룸메이트 확정 뒤에는 409.

@@ -1,12 +1,15 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
-import { useLogout, useWithdraw } from '@features/auth';
+import { useLogout, useRevalidateSession, useSession, useWithdraw } from '@features/auth';
+import { useForgetFaqConsent } from '@features/chat';
+import { forgetRegisteredDevice, unregisterCurrentDevice } from '@features/notification';
 import { ProfileAvatarSheet, StudentIdCard, useMyProfile } from '@features/profile';
 import { ReportGuideCard, ReportGuideSheet } from '@features/report';
-import { PrivacySettingsSheet, PUBLIC_POLICIES, PUBLIC_POLICY_KEYS } from '@features/terms';
-import { env } from '@shared/config/env';
+import { roommateQueryKeys, SurveyDeletePanel, surveyDraftStorage } from '@features/roommate';
+import { PrivacySettingsSheet, PUBLIC_POLICIES, PUBLIC_POLICY_KEYS, type FeatureConsentType } from '@features/terms';
 import { externalBrowser } from '@shared/platform';
 import { GlassCard, ListItem, PageHeader, Toast } from '@shared/ui';
 
@@ -15,9 +18,11 @@ import { useQueryOverlay } from '../useQueryOverlay';
 import { MyMenuIcon } from './MyMenuIcon';
 import { WithdrawConfirmSheet } from './WithdrawConfirmSheet';
 
+// 문의·신고는 이룸매이트 카카오톡 채널 1:1 채팅으로 받는다. 공개 주소이고 운영·테스트가 같아 환경 변수로 두지 않는다.
+const INQUIRY_CHANNEL_CHAT_URL = 'https://pf.kakao.com/_HPpDX/chat';
+
 const MESSAGES = {
-  inquiryUnavailable: '문의 창구를 준비하고 있어요',
-  inquiryFailed: '오픈채팅방을 열지 못했어요',
+  inquiryFailed: '카카오톡 채널을 열지 못했어요',
   withdrawFailed: '탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요',
   avatarSaved: '프로필 사진을 바꿨어요',
 } as const;
@@ -30,10 +35,21 @@ function MenuCard({ children }: { children: ReactNode }) {
   );
 }
 
-// MY-01. 학생증 카드와 메뉴를 조립한다. 시트는 ?settings=privacy(개인정보 설정)·?confirm=withdraw(회원탈퇴)·?guide=report(신고 방법)·
+// MY-01. 학생증 카드와 메뉴를 조립한다. 시트는 ?settings=privacy(개인정보 동의 관리)·?confirm=withdraw(회원탈퇴)·?guide=report(신고 방법)·
 // ?edit=avatar(프로필 사진)로 연다.
 // 로그아웃·탈퇴 뒤 화면 이동은 가드가 한다(비로그인 → 로그인 화면).
 export default function MyPage() {
+  const revalidateSession = useRevalidateSession();
+  const queryClient = useQueryClient();
+  const forgetFaqConsent = useForgetFaqConsent();
+  const { user } = useSession();
+  // 동의를 철회하면 서버만이 아니라 이 기기에 남은 것도 지운다: 쓰다 만 설문, 다른 화면이 받아 둔 추천 카드·설문.
+  const forgetWithdrawn = (type: FeatureConsentType) => {
+    if (type === 'SURVEY_COLLECTION') surveyDraftStorage.clear(user?.id ?? '');
+    if (type === 'SURVEY_INTRO_COLLECTION') surveyDraftStorage.clearIntroduce(user?.id ?? '');
+    queryClient.removeQueries({ queryKey: roommateQueryKeys.all, type: 'inactive' });
+    return revalidateSession();
+  };
   const navigate = useNavigate();
   const profile = useMyProfile();
   const { logout, isPending: isLoggingOut } = useLogout();
@@ -50,20 +66,24 @@ export default function MyPage() {
   }, []);
 
   const openInquiry = async () => {
-    if (!env.inquiryOpenChatUrl) {
-      setToast(MESSAGES.inquiryUnavailable);
-      return;
-    }
     try {
-      await externalBrowser.open(env.inquiryOpenChatUrl);
+      await externalBrowser.open(INQUIRY_CHANNEL_CHAT_URL);
     } catch {
       setToast(MESSAGES.inquiryFailed);
     }
   };
 
+  // 로그아웃 전에 이 기기의 푸시 등록을 푼다(접근 토큰이 있어야 해서 먼저). 이전 계정의 알림이 이 기기에 오지 않게 한다.
+  const signOut = async () => {
+    await unregisterCurrentDevice();
+    await logout();
+  };
+
   const confirmWithdraw = async () => {
     try {
       await withdraw();
+      // 탈퇴하면 서버가 기기 등록을 지운다. 이 기기가 기억한 값만 비운다.
+      forgetRegisteredDevice();
     } catch {
       setToast(MESSAGES.withdrawFailed);
     }
@@ -89,7 +109,7 @@ export default function MyPage() {
             icon={<MyMenuIcon name="inquiry" />}
             iconTone="sky"
             title="문의 및 신고"
-            subtitle="오픈채팅방으로 연결됩니다"
+            subtitle="카카오톡 채널 채팅으로 연결됩니다"
             onClick={() => void openInquiry()}
           />
           <ListItem
@@ -107,14 +127,14 @@ export default function MyPage() {
         </MenuCard>
 
         <MenuCard>
-          <ListItem title="개인정보 설정" onClick={() => settings.open('privacy')} />
+          <ListItem title="개인정보 동의 관리" onClick={() => settings.open('privacy')} />
           {PUBLIC_POLICY_KEYS.map((key) => (
             <ListItem key={key} title={PUBLIC_POLICIES[key].title} onClick={() => void navigate(paths.policy(key))} />
           ))}
         </MenuCard>
 
         <MenuCard>
-          <ListItem title="로그아웃" chevron={false} disabled={isLoggingOut} onClick={() => void logout()} />
+          <ListItem title="로그아웃" chevron={false} disabled={isLoggingOut} onClick={() => void signOut()} />
           <ListItem
             title={<span className="text-danger-pressed">회원탈퇴</span>}
             chevron={false}
@@ -130,7 +150,14 @@ export default function MyPage() {
         onClose={edit.close}
         onSaved={() => setToast(MESSAGES.avatarSaved)}
       />
-      <PrivacySettingsSheet open={settings.value === 'privacy'} onClose={settings.close} />
+      <PrivacySettingsSheet
+        open={settings.value === 'privacy'}
+        onClose={settings.close}
+        onFeatureWithdrawn={forgetWithdrawn}
+        onFaqTransferChanged={forgetFaqConsent}
+      >
+        <SurveyDeletePanel userId={user?.id ?? ''} />
+      </PrivacySettingsSheet>
       <WithdrawConfirmSheet
         open={confirm.value === 'withdraw'}
         isPending={isWithdrawing}

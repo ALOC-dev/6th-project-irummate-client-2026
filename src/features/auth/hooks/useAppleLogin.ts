@@ -3,10 +3,12 @@ import { useCallback, useRef, useState } from 'react';
 import { appleSignIn } from '@shared/platform';
 
 import { appleLogin, appleNonce } from '../api/authApi';
+import { signupTokenStorage } from '../model/signupToken';
 import type { SessionUser } from '../model/types';
 import { useAuthActions } from './useAuthActions';
 
-export type AppleLoginResult = { status: 'success'; user: SessionUser } | { status: 'cancelled' };
+// signup: 신규 회원. 임시 가입 토큰을 메모리에 두었고, 화면은 가입(약관) 화면으로 간다.
+export type AppleLoginResult = { status: 'success'; user: SessionUser } | { status: 'signup' } | { status: 'cancelled' };
 
 export interface AppleLogin {
   // 실패하면 오류를 던진다. 사용자가 Apple 로그인 창을 닫았거나, 이미 진행 중인데 다시 눌렀으면 cancelled다(화면은 아무것도 하지 않음).
@@ -30,8 +32,13 @@ export function useAppleLogin(): AppleLogin {
       const nonce = await appleNonce();
       const result = await appleSignIn.authorize(nonce);
       if (result.status === 'cancelled') return result;
-      const accessToken = await appleLogin({ ...result.credential, nonce });
-      const user = await completeLogin(accessToken);
+      const outcome = await appleLogin({ ...result.credential, nonce });
+      if (outcome.status === 'signupRequired') {
+        signupTokenStorage.set(outcome.signupToken, outcome.expiresIn);
+        return { status: 'signup' };
+      }
+      signupTokenStorage.clear();
+      const user = await completeLogin(outcome.accessToken);
       return { status: 'success', user };
     } finally {
       runningRef.current = false;

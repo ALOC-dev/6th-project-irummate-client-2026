@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
@@ -6,14 +6,15 @@ import { Avatar, BottomSheet, Button, EmptyState, IconButton, MetaLine, PageHead
 
 import { useChatbot, useChatMessages, useChatRooms, useMarkRoomRead } from '../hooks/useChat';
 import { CHAT_MESSAGE_MAX_LENGTH } from '../model/chatEvents';
-import { FAQ_CONSENT_NOTICE } from '../model/faqConsent';
-import { BOT_GREETING, BOT_ROOM } from '../model/fixtures';
+import { BOT_ROOM } from '../model/fixtures';
 import { formatMessageTime } from '../model/serverChat';
 import type { ChatMessage, ChatRoomSummary } from '../model/types';
 import { useChatSocket } from '../socket/ChatSocketHost';
 import { ChatAvatar } from './ChatAvatar';
 import { ChatIcon } from './ChatIcon';
 import { BlockedMessage } from './BlockedMessage';
+import { BotAnswerReveal } from './BotAnswerReveal';
+import { BotTyping } from './BotTyping';
 import { MessageMenu, type PressedMessage } from './MessageMenu';
 import { MyMessageBubble } from './MyMessageBubble';
 import { OtherMessageBubble } from './OtherMessageBubble';
@@ -23,9 +24,10 @@ function dayLabel(date: Date) {
   return `${date.getMonth() + 1}월 ${date.getDate()}일 ${'일월화수목금토'[date.getDay()]}요일`;
 }
 
-function clockNow() {
-  const now = new Date();
-  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+/** 이룸봇 대화에서 이 메시지 위에 날짜를 둘지. 앞 메시지와 날이 다르면 둔다. 첫인사 바로 뒤는 맨 위 날짜가 대신한다. */
+function startsNewDay(message: ChatMessage, previous: ChatMessage | undefined) {
+  if (!message.createdAt || !previous?.createdAt) return false;
+  return new Date(message.createdAt).toDateString() !== new Date(previous.createdAt).toDateString();
 }
 
 interface ChatRoomViewProps {
@@ -37,8 +39,8 @@ interface ChatRoomViewProps {
    * refreshRoom은 채팅방 정보를 서버에서 다시 받는다.
    */
   renderBanner?: (room: ChatRoomSummary, refreshRoom: () => void) => ReactNode;
-  /** 지금 이용할 수 없는 방이면 방 대신 그릴 화면. 이때는 대화를 불러오거나 읽음 처리하지 않는다. 이용할 수 있으면 null. */
-  renderLocked?: (room: ChatRoomSummary) => ReactNode;
+  /** 이룸봇 첫 질문 전에 보일 국외이전 동의서와 동의 체크. 다른 feature 컴포넌트라 페이지가 넘긴다. 이룸봇 방에서는 꼭 넘긴다(없으면 동의 시트가 뜨지 않아 질문이 나가지 않는다). */
+  botConsent?: { title: string; render(checked: boolean, onToggle: () => void): ReactNode };
   /** 상대 메시지를 꾹 눌러 신고하기를 골랐을 때. 넘기지 않으면 메뉴가 뜨지 않는다. */
   onReportMessage?: (message: ChatMessage, room: ChatRoomSummary) => void;
   /** 상대 메시지를 꾹 눌러 차단하기를 골랐을 때 */
@@ -59,7 +61,7 @@ export function ChatRoomView({
   today = new Date(),
   myUserId = null,
   renderBanner,
-  renderLocked,
+  botConsent,
   onReportMessage,
   reportHint,
   reportDemo = false,
@@ -75,13 +77,13 @@ export function ChatRoomView({
   const [now] = useState(today);
   const rooms = useChatRooms(now);
   const room = isBot ? BOT_ROOM : rooms.rooms.find((item) => item.id === roomId);
-  const locked = room ? renderLocked?.(room) ?? null : null;
-  const readable = Boolean(room) && !isBot && locked === null;
+  const readable = Boolean(room) && !isBot;
   const history = useChatMessages(roomId, myUserId, readable);
   const partnerBlocked = Boolean(room?.partnerId && blockedUserIds?.has(room.partnerId));
   // 차단한 방의 읽음 처리는 서버가 거절한다(403). 차단 목록을 알기 전에는 보내지 않는다.
   useMarkRoomRead(roomId, !readable || partnerBlocked || (room?.partnerId && blockedUserIds === null) ? null : history.newestId);
-  const bot = useChatbot(BOT_ROOM.id, [BOT_GREETING]);
+  const bot = useChatbot(myUserId);
+  const [consentChecked, setConsentChecked] = useState(false);
   const socket = useChatSocket();
   // 확인을 기다리는 내 메시지는 서버 메시지 뒤에 붙인다. 확인을 받으면 서버 메시지로 바뀐다.
   const pending = useMemo<ChatMessage[]>(() => (socket?.pending ?? [])
@@ -100,6 +102,12 @@ export function ChatRoomView({
       return message;
     }), [socket?.pending, roomId]);
   const messages: ChatMessage[] = isBot ? bot.messages : [...history.messages, ...pending];
+  // 지난 이룸봇 대화가 있으면 마지막 대화가 보이는 곳에서 연다.
+  const endRef = useRef<HTMLDivElement>(null);
+  const restored = isBot && bot.restoredIds.size > 0;
+  useLayoutEffect(() => {
+    if (restored) endRef.current?.scrollIntoView?.({ block: 'end' });
+  }, [restored]);
   const [draft, setDraft] = useState('');
   const [toast, setToast] = useState('');
   const [pressed, setPressed] = useState<(PressedMessage & { message: ChatMessage }) | null>(null);
@@ -160,7 +168,6 @@ export function ChatRoomView({
     );
   }
 
-  if (locked !== null) return locked;
 
   const banner = renderBanner?.(room, () => void rooms.refetch());
   const showNames = Boolean(room.group) || room.category === 'admin' || room.category === 'bot';
@@ -196,11 +203,17 @@ export function ChatRoomView({
       setDraft('');
       return;
     }
-    void bot.send(text, clockNow(), () => setDraft(''));
+    void bot.send(text, () => setDraft(''));
   };
 
+  // 동의를 저장하지 못하면(409 등) 내용을 다시 확인하고 직접 체크하게 한다.
+  const agreeConsent = () => {
+    setConsentChecked(false);
+    void bot.agree(() => setDraft(''));
+  };
   // 취소하면 동의도 질문도 보내지 않고, 쓴 질문은 입력창에 남긴다.
   const cancelConsent = () => {
+    setConsentChecked(false);
     const text = bot.cancel();
     if (text) setDraft(text);
   };
@@ -239,7 +252,7 @@ export function ChatRoomView({
           </div>
         ) : null}
         <p className="m-0 mb-2.5 self-center rounded-pill bg-glass-soft px-2.5 py-1 text-micro font-semibold text-fg-subtle glass-bubble">
-          {dayLabel(today)}
+          {dayLabel(isBot && messages[1]?.createdAt ? new Date(messages[1].createdAt) : today)}
         </p>
         {!isBot && history.isError ? (
           <p role="alert" className="m-0 self-center text-caption text-fg-muted">
@@ -250,32 +263,51 @@ export function ChatRoomView({
           const previous = messages[index - 1];
           const firstOfRun = !previous || previous.sender !== message.sender || previous.from !== message.from || previous.fromId !== message.fromId;
           const gap = firstOfRun && index ? 'mt-2.5' : '';
+          const day = startsNewDay(message, previous) && message.createdAt ? (
+            <p className="m-0 mb-1 mt-4 self-center rounded-pill bg-glass-soft px-2.5 py-1 text-micro font-semibold text-fg-subtle glass-bubble">
+              {dayLabel(new Date(message.createdAt))}
+            </p>
+          ) : null;
+          // 이룸봇의 새 답만 움직이며 나타난다. 첫인사와 지난 대화는 처음부터 있다.
+          const arriving = isBot && index > 0 && !bot.restoredIds.has(message.id);
 
           if (message.sender === 'system') {
-            return <p key={message.id} className={['m-0 self-center rounded-lg bg-primary-soft px-4 py-2 text-center text-caption text-fg-brand', gap].join(' ')}>{message.text}</p>;
+            return (
+              <Fragment key={message.id}>
+                {day}
+                <p className={['m-0 self-center whitespace-pre-line rounded-lg bg-primary-soft px-4 py-2 text-center text-caption text-fg-brand', gap].join(' ')}>{message.text}</p>
+              </Fragment>
+            );
           }
 
           if (message.sender === 'me') {
-            return <MyMessageBubble key={message.id} message={message} className={gap} onRetry={socket?.retry} onDiscard={socket?.discard} />;
+            return (
+              <Fragment key={message.id}>
+                {day}
+                <MyMessageBubble message={message} className={gap} onRetry={socket?.retry} onDiscard={socket?.discard} />
+              </Fragment>
+            );
           }
 
           const bubble = (
             <Fragment key={message.id}>
+              {day}
               <div className={['flex items-start gap-2', gap].join(' ')}>
                 {/* 서버 메시지에는 보낸 사람 이름이 없다. 단체방에서 이름을 모르면 방 이름 대신 '참여자'로 두고 이름 줄은 숨긴다. */}
                 {firstOfRun ? <Avatar name={message.from ?? (room.group ? '참여자' : room.name)} seed={message.fromId ?? room.peerId} size={32} decorative={showNames} /> : <span className="w-8 shrink-0" />}
                 <div className="flex max-w-[72%] flex-col gap-1">
                   {showNames && firstOfRun && (message.from || !room.group) ? <span className="text-caption font-semibold text-fg-muted">{message.from ?? room.name}</span> : null}
-                  <div className="flex items-end gap-1.5">
-                    <OtherMessageBubble
+                  <div className="flex scroll-mb-24 items-end gap-1.5">
+                    {/* 이룸봇의 답은 기다리던 점 말풍선에서 커지며 열린다. */}
+                    {arriving ? <BotAnswerReveal><OtherMessageBubble message={message} /></BotAnswerReveal> : <OtherMessageBubble
                       message={message}
                       demo={reportDemo && message.id === hintMessageId}
                       onLongPress={!isBot && onReportMessage && message.senderId ? (target, rect) => {
                         setPressed({ message: target, text: target.text, rect });
                         setMenuOpen(true);
                       } : undefined}
-                    />
-                    <span className="shrink-0 text-[10px] text-fg-subtle">{message.sentAt}</span>
+                    />}
+                    <span className={['shrink-0 text-[10px] text-fg-subtle', arriving ? 'animate-irum-fade-in [animation-delay:320ms]' : ''].join(' ')}>{message.sentAt}</span>
                   </div>
                 </div>
               </div>
@@ -285,6 +317,9 @@ export function ChatRoomView({
           const collapsed = room.group && message.senderId && blockedUserIds?.has(message.senderId);
           return collapsed ? <BlockedMessage key={message.id}>{bubble}</BlockedMessage> : bubble;
         })}
+        {/* 동의를 확인하는 동안에는 아직 질문이 나가지 않았으므로, 내 질문이 붙은 뒤에만 보인다. */}
+        {isBot && bot.answering && messages.at(-1)?.sender === 'me' ? <BotTyping room={room} /> : null}
+        <div ref={endRef} className="scroll-mb-24" />
       </div>
 
       {partnerBlocked ? (
@@ -315,21 +350,20 @@ export function ChatRoomView({
           </button>
         </div>
       </form>}
-      {isBot ? (
+      {isBot && botConsent ? (
         <BottomSheet
           open={bot.consentOpen}
-          title="질문을 전송할까요?"
-          description={FAQ_CONSENT_NOTICE}
+          title={botConsent.title}
           onClose={cancelConsent}
           footer={(
             <div className="flex flex-col gap-2">
               {bot.consentError ? <p role="alert" className="m-0 text-caption font-medium text-danger">{bot.consentError}</p> : null}
-              <Button size="lg" fullWidth loading={bot.agreeing} onClick={() => void bot.agree(() => setDraft(''))}>동의하고 보내기</Button>
+              <Button size="lg" fullWidth disabled={!consentChecked} loading={bot.agreeing} onClick={agreeConsent}>동의하고 보내기</Button>
               <Button variant="ghost" size="lg" fullWidth disabled={bot.agreeing} onClick={cancelConsent}>취소</Button>
             </div>
           )}
         >
-          <p className="m-0 text-caption text-fg-muted">동의는 이룸봇 질문에만 쓰여요. 한 번 동의하면 다음 질문부터는 묻지 않아요.</p>
+          {botConsent.render(consentChecked, () => setConsentChecked((value) => !value))}
         </BottomSheet>
       ) : null}
       <MessageMenu

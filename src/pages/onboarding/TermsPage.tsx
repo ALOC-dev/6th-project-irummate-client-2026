@@ -1,6 +1,7 @@
 import { findConsentItem, TermsChecklist, TermsSheet, useTermsAgreement } from '@features/terms';
 import { Button, StepFormLayout } from '@shared/ui';
 
+import { OnboardingWithdraw } from './OnboardingWithdraw';
 import { useAdvanceStage } from './useAdvanceStage';
 import { useQueryOverlay } from '../useQueryOverlay';
 
@@ -14,6 +15,7 @@ export default function TermsPage() {
   return (
     <>
       <StepFormLayout
+        headerAction={<OnboardingWithdraw disabled={terms.isSubmitting} />}
         title={
           <>
             서비스 이용을 위해

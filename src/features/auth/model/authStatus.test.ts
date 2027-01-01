@@ -21,6 +21,7 @@ const expected: AuthStatusUser = {
   detailsCompleted: true,
   surveyCompleted: false,
   termsAgreed: null,
+  serverStage: null,
 };
 
 describe('readAuthStatus', () => {
@@ -49,6 +50,8 @@ describe('readAuthStatus', () => {
     ['닉네임 빠짐 → null(아직 정하지 않음)', { nickname: undefined }, { nickname: null }],
     ['닉네임 null → null(아직 정하지 않음)', { nickname: null }, { nickname: null }],
     ['약관 동의는 인증 상태 응답에서 읽지 않음 → null(동의 기록에서 채움)', { termsAgreed: true }, { termsAgreed: null }],
+    ['서버 가입 단계 → 그대로 읽음', { onboardingStage: 'TERMS_CONSENT' }, { serverStage: 'TERMS_CONSENT' }],
+    ['모르는 서버 가입 단계 → null', { onboardingStage: 'SOMETHING' }, { serverStage: null }],
   ])('%s', (_name, userOverride, expectedOverride) => {
     const raw = { authenticated: true, user: { ...serverUser, ...userOverride } };
     expect(readAuthStatus(raw)).toEqual({ ...expected, ...expectedOverride });

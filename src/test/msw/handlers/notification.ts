@@ -129,7 +129,20 @@ function sorted(): ServerNotificationItem[] {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);
 }
 
+// 기기 토큰 등록·해제(PushDeviceController). 서버처럼 본문 없이 성공만 돌려준다.
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const notificationHandlers: HttpHandler[] = [
+  http.put('*/api/push-tokens/:installationId', async ({ params, request }) => {
+    const body = (await request.json()) as { token?: unknown; platform?: unknown } | null;
+    if (!UUID_PATTERN.test(String(params.installationId))) return fail(400, 'INVALID_INPUT', '설치 번호가 올바르지 않습니다.');
+    if (typeof body?.token !== 'string' || !body.token || (body.platform !== 'ANDROID' && body.platform !== 'IOS')) {
+      return fail(400, 'INVALID_INPUT', '기기 토큰이 올바르지 않습니다.');
+    }
+    return ok(null);
+  }),
+  http.delete('*/api/push-tokens/:installationId', () => ok(null)),
+
   http.get('*/api/notifications/unread-count', () =>
     ok({ totalUnreadCount: store().filter((item) => item.readAt === null).length })),
 

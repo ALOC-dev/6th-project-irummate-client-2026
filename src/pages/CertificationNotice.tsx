@@ -13,20 +13,16 @@ export interface CertificationNoticeProps {
   /** 화면 ID와 이름. 안내를 띄워도 숨은 제목은 원래 화면 것을 둔다(라우트 테스트가 이 제목을 찾는다). */
   screenId: string;
   name: string;
-  /** 막는 기능 이름. 머리글 제목과 안내 문구에 쓴다. */
-  feature: '매칭' | '매칭 채팅';
   access: Exclude<ServiceAccess, 'open'>;
   /** 탭 화면이 아니면 뒤로 버튼을 두고, 하단 탭 대신 기기 아래 여백만 둔다. */
   back?: boolean;
-  /** 주소로 바로 열어 앞 화면이 없을 때 뒤로 버튼이 갈 곳 */
-  backFallback?: string;
 }
 
 // 인증이 필요한 기능을 열었을 때 원래 화면 대신 띄우는 안내.
 // 심사 중이면 진행 상태를, 인증하지 않았으면(건너뜀·반려·만료) 인증하기 버튼을 보인다.
-export function CertificationNotice({ screenId, name, feature, access, back = false, backFallback = paths.home }: CertificationNoticeProps) {
+export function CertificationNotice({ screenId, name, access, back = false }: CertificationNoticeProps) {
   const navigate = useNavigate();
-  const goBack = useGoBack(backFallback);
+  const goBack = useGoBack(paths.home);
   const reviewing = access === 'reviewing';
 
   return (
@@ -39,10 +35,7 @@ export function CertificationNotice({ screenId, name, feature, access, back = fa
         {screenId} {name}
       </h2>
       <PageHeader
-        // 매칭 탭은 MY·매이트 탭처럼 워드마크 이미지를 쓴다. 매칭 채팅은 글자 제목 그대로 둔다.
-        title={feature === '매칭'
-          ? <img src="/brand/match-wordmark-blue.png" alt="매칭" className="block h-[var(--wordmark-height)] w-auto" />
-          : feature}
+        title={<img src="/brand/match-wordmark-blue.png" alt="매칭" className="block h-[var(--wordmark-height)] w-auto" />}
         titleSize="page"
         leading={back ? (
           <IconButton label="뒤로" variant="ghost" size="sm" onClick={goBack}>
@@ -72,7 +65,7 @@ export function CertificationNotice({ screenId, name, feature, access, back = fa
             {reviewing ? '기숙사 인증을 확인하고 있어요' : '기숙사 인증이 필요해요'}
           </h3>
           <p className={['m-0 break-keep text-fg-muted', reviewing ? 'mt-2 text-body' : 'mt-1.5 text-body-sm'].join(' ')}>
-            {reviewing ? `인증이 끝나면 바로 ${feature}을 시작할 수 있어요.` : `인증을 마치면 ${feature}을 이용할 수 있어요.`}
+            {reviewing ? '인증이 끝나면 바로 매칭을 시작할 수 있어요.' : '인증을 마치면 매칭을 이용할 수 있어요.'}
           </p>
           {reviewing ? <ReviewStatus /> : null}
         </section>

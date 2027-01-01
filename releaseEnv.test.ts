@@ -185,7 +185,7 @@ describe('findReleaseEnvProblems', () => {
 describe('findReleaseEnvWarnings', () => {
   const baseFileText = [
     'VITE_API_BASE_URL=https://test-api.example.com',
-    'VITE_INQUIRY_OPENCHAT_URL=https://open.example.com/test',
+    'VITE_OPTIONAL_URL=https://optional.example.com/test',
     'VITE_SOCKET_URL=wss://test-api.example.com',
     'OPENAPI_URL=https://test-api.example.com/v3/api-docs',
   ].join('\n');
@@ -193,13 +193,13 @@ describe('findReleaseEnvWarnings', () => {
   it('.env에는 있고 출시용 파일·셸에 없는 선택 VITE_ 키 이름을 알림(필수 키·VITE_ 아닌 키 제외)', () => {
     const warnings = findReleaseEnvWarnings({ releaseFileText: RELEASE_FILE, shellEnv: {}, baseFileText });
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toContain('VITE_INQUIRY_OPENCHAT_URL, VITE_SOCKET_URL');
+    expect(warnings[0]).toContain('VITE_OPTIONAL_URL, VITE_SOCKET_URL');
     expect(warnings[0]).not.toContain('VITE_API_BASE_URL');
     expect(warnings[0]).not.toContain('OPENAPI_URL');
   });
 
   it('빈 값으로 적었거나 셸로 넘긴 키는 알리지 않음', () => {
-    const text = `${RELEASE_FILE}\nVITE_INQUIRY_OPENCHAT_URL=`;
+    const text = `${RELEASE_FILE}\nVITE_OPTIONAL_URL=`;
     expect(
       findReleaseEnvWarnings({ releaseFileText: text, shellEnv: { VITE_SOCKET_URL: 'wss://api.example.com' }, baseFileText }),
     ).toEqual([]);
@@ -207,7 +207,7 @@ describe('findReleaseEnvWarnings', () => {
 
   it('알림 문구에 값을 담지 않음', () => {
     const warnings = findReleaseEnvWarnings({ releaseFileText: RELEASE_FILE, shellEnv: {}, baseFileText });
-    expect(warnings.join('\n')).not.toContain('open.example.com');
+    expect(warnings.join('\n')).not.toContain('optional.example.com');
   });
 });
 
@@ -240,12 +240,12 @@ describe('assertReleaseEnv', () => {
 
   it('release 모드에서 출시용 파일에 빠진 선택 키는 경고만 하고 계속함', () => {
     clearShellRequiredKeys();
-    vi.stubEnv('VITE_INQUIRY_OPENCHAT_URL', undefined);
+    vi.stubEnv('VITE_OPTIONAL_URL', undefined);
     const warn = vi.fn();
-    const envDir = makeDir(RELEASE_FILE, 'VITE_INQUIRY_OPENCHAT_URL=https://open.example.com/test');
+    const envDir = makeDir(RELEASE_FILE, 'VITE_OPTIONAL_URL=https://optional.example.com/test');
     expect(() => assertReleaseEnv({ mode: 'release', envDir, merged: MERGED_OK, warn })).not.toThrow();
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0]?.[0]).toContain('VITE_INQUIRY_OPENCHAT_URL');
+    expect(warn.mock.calls[0]?.[0]).toContain('VITE_OPTIONAL_URL');
   });
 
   it.each(['development', 'production', 'admin-web', 'test'])('%s 모드는 검사하지 않음', (mode) => {

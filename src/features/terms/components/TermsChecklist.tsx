@@ -38,7 +38,7 @@ export function TermsChecklist({ items, state, allAgreed, onToggleAll, onToggle,
           <span className="text-title-3 font-bold tracking-irum-tight text-fg-strong">약관 전체 동의</span>
         </button>
         <p id={allHintId} className="mt-1.5 ml-9.5 text-caption text-fg-muted">
-          선택 항목을 포함해 모든 약관에 동의해요
+          아래 약관에 모두 동의해요
         </p>
       </GlassCard>
 
