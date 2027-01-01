@@ -5,6 +5,7 @@ import { Button, PageDots, SnapCarousel } from '@shared/ui';
 
 import { IntroScene, type IntroSceneName } from './intro/IntroScene';
 import { prefersReducedMotion } from './intro/useTimeline';
+import { OnboardingWithdraw } from './OnboardingWithdraw';
 import { useAdvanceStage } from './useAdvanceStage';
 
 const SLIDES: ReadonlyArray<{ scene: IntroSceneName; title: string; body: string }> = [
@@ -46,7 +47,8 @@ export default function IntroPage() {
   return (
     <main className="mx-auto flex h-dvh w-full max-w-[480px] flex-col">
       <h1 className="sr-only">서비스 소개</h1>
-      <header className="flex min-h-[var(--topbar-height)] items-center justify-end px-4 pt-[var(--safe-area-top)]">
+      <header className="flex min-h-[var(--topbar-height)] items-center justify-between px-4 pt-[var(--safe-area-top)]">
+        <OnboardingWithdraw disabled={locked} />
         {last ? null : (
           <Button variant="ghost" size="sm" onClick={() => setIndex(SLIDES.length - 1)}>
             건너뛰기

@@ -12,6 +12,7 @@ import {
 } from '@features/profile';
 import { Button, StepFormLayout } from '@shared/ui';
 
+import { OnboardingWithdraw } from './OnboardingWithdraw';
 import { useAdvanceStage } from './useAdvanceStage';
 
 // ON-04 기본 정보(1/2). 처음이면 등록하고, 인증 단계에서 돌아왔으면 저장된 값을 채워 바뀐 칸만 고친다(ADR 0011).
@@ -37,6 +38,7 @@ function ProfileSetupForm({ initial, editing }: { initial: BasicInfoForm | null;
   return (
     <StepFormLayout
       step={{ current: 1, total: 2 }}
+      headerAction={<OnboardingWithdraw disabled={isSaving} />}
       eyebrow="기본 정보"
       descriptionInfo
       description={
