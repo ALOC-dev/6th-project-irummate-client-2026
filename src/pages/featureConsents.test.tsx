@@ -1,13 +1,14 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { paths } from '@app/router/paths';
 import { SURVEY_COPY, SURVEY_STEPS } from '@features/roommate';
+import { USER_INPUT_STORAGE_PREFIXES } from '@shared/config/deviceStorage';
 import { fail } from '@test/msw/handlers/envelope';
 import { getMswFeatureConsent, setMswFeatureConsent } from '@test/msw/handlers/featureConsents';
-import { getMswSurvey, setMswMatchingPhase } from '@test/msw/handlers/roommateSurvey';
+import { getMswSurvey, setMswHasSurvey, setMswMatchingPhase } from '@test/msw/handlers/roommateSurvey';
 import { setSessionScenario } from '@test/msw/scenarios/session';
 import { server } from '@test/msw/server';
 import { renderWithProviders } from '@test/renderWithProviders';
@@ -63,6 +64,19 @@ describe('설문 동의', () => {
   });
 });
 
+describe('설문 저장이 동의 없음으로 막히면', () => {
+  it('동의 상태를 다시 읽어 설문 대신 동의 화면을 연다', async () => {
+    setMswMatchingPhase('survey');
+    const { user } = open(`${paths.survey}?q=${SURVEY_STEPS.length}`);
+    const done = await screen.findByRole('button', { name: SURVEY_COPY.editDone }, slow);
+    setMswFeatureConsent('SURVEY_COLLECTION', 'WITHDRAWN');
+
+    await user.click(done);
+
+    expect(await screen.findByRole('checkbox', { name: /설문 필수 응답/ }, slow)).toBeInTheDocument();
+  });
+});
+
 describe('추천 동의', () => {
   it('빠진 동의를 하나씩 받은 뒤 추천 목록을 연다', async () => {
     setMswFeatureConsent('CERTIFICATION_COLLECTION', 'WITHDRAWN');
@@ -90,5 +104,51 @@ describe('추천 동의', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('동의 상태가 바뀌었어요');
     expect(getMswFeatureConsent('MATCH_PROFILE_PROVISION').status).toBe('WITHDRAWN');
+  });
+
+  it('동의 상태를 읽지 못했으면 추천 오류 대신 동의 상태를 다시 읽게 한다', async () => {
+    setMswFeatureConsent('MATCH_PROFILE_PROVISION', 'WITHDRAWN');
+    let broken = true;
+    server.use(http.get('*/api/privacy/consents/me', () => (broken ? fail(500, 'INTERNAL_SERVER_ERROR', '') : undefined)));
+    const { user } = open(paths.match);
+
+    expect(await screen.findByText('동의 상태를 불러오지 못했어요', {}, slow)).toBeInTheDocument();
+    broken = false;
+    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+
+    expect(await screen.findByRole('checkbox', { name: /프로필과 설문 답변/ }, slow)).toBeInTheDocument();
+  });
+});
+
+describe('동의 철회와 기기에 남은 설문', () => {
+  const draftKeys = () => Object.keys(window.localStorage).filter((key) => key.startsWith(USER_INPUT_STORAGE_PREFIXES.surveyDraft));
+
+  // 설문을 쓰다 만 상태를 만든 뒤 MY에서 철회한다.
+  async function withdrawWithDraft(name: string) {
+    setMswMatchingPhase('survey');
+    setMswHasSurvey(false);
+    const view = open(`${paths.survey}?q=1`);
+    await view.user.click(await screen.findByRole('radio', { name: '11시~12시' }, slow));
+    const key = draftKeys()[0]!;
+    const stored = JSON.parse(window.localStorage.getItem(key)!) as { survey: object };
+    window.localStorage.setItem(key, JSON.stringify({ survey: { ...stored.survey, introduce: '조용한 편이에요' } }));
+    await act(() => view.router.navigate(`${paths.my}?settings=privacy`));
+    const row = await screen.findByRole('group', { name }, slow);
+    await view.user.click(within(row).getByRole('button', { name: '철회' }));
+    await view.user.click(within(row).getByRole('button', { name: '철회하기' }));
+    await waitFor(() => expect(row).not.toBeInTheDocument(), slow);
+    return key;
+  }
+
+  it('설문 동의를 철회하면 쓰다 만 설문도 기기에서 지운다', async () => {
+    await withdrawWithDraft('생활 성향 설문 수집·이용');
+    expect(draftKeys()).toEqual([]);
+  });
+
+  it('자기소개 동의만 철회하면 쓰다 만 자기소개만 지우고 다른 답은 남긴다', async () => {
+    const key = await withdrawWithDraft('자기소개 수집·이용');
+    const stored = window.localStorage.getItem(key);
+    expect(stored).not.toContain('조용한 편이에요');
+    expect(stored).toContain('bedtime');
   });
 });

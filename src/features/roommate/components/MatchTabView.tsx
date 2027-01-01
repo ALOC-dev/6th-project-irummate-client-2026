@@ -24,8 +24,10 @@ export interface MatchTabViewProps {
   onFilterChange(filter: LikeFilter): void;
   onOpenMate(mateId: string): void;
   onOpenSurvey(): void;
-  // 추천에 필요한 동의가 빠졌을 때 추천 자리에 보일 동의 화면. 모두 동의했으면 null. 페이지가 terms의 것을 넘긴다.
+  // 서버가 동의 없음으로 막았을 때 추천 자리에 보일 동의 화면. 모두 동의했으면 null. 페이지가 terms의 것을 넘긴다.
   consentPanel?: ReactNode;
+  // 빠진 동의가 있는 것이 확인됐는지(동의 상태를 읽기 전·실패면 false)
+  needsConsent?: boolean;
   now?: Date;
 }
 
@@ -113,7 +115,7 @@ function BlockNotice({ block, onRetry, onOpenSurvey }: { block: MatchingBlock; o
 
 // 매칭 탭 본문(v1.6 MC-01). 일정 단계로 설문 안내·매칭 화면·종료 안내를 나눈다(ADR 0014).
 // 일정이 정해지지 않았으면 매칭 기간이 아닌 것으로 보고 안내만 보이며, 추천 목록·설문을 부르지 않는다.
-export function MatchTabView({ userId, filter, onFilterChange, onOpenMate, onOpenSurvey, consentPanel = null, now }: MatchTabViewProps) {
+export function MatchTabView({ userId, filter, onFilterChange, onOpenMate, onOpenSurvey, consentPanel = null, needsConsent = false, now }: MatchTabViewProps) {
   // 일정 단계·오늘의 추천·공개 기록·D-day·날짜 문구가 모두 이 시각 하나를 쓴다(자정·앱 복귀 때 새로 고침).
   const clock = useKstNow();
   const at = now ?? clock;
@@ -166,7 +168,7 @@ export function MatchTabView({ userId, filter, onFilterChange, onOpenMate, onOpe
         </h2>
         {today.length === 0 ? (
           // 확정한 상대가 있으면 동의가 없어도 목록은 온다. 그때는 추천 받기 대신 동의를 먼저 받는다.
-          (consentPanel ?? <TodayRequestCard />)
+          ((needsConsent ? consentPanel : null) ?? <TodayRequestCard />)
         ) : (
           <>
             <TodayRecommendations cards={today} revealedIds={revealedIds} onReveal={reveal} onOpen={onOpenMate} />
