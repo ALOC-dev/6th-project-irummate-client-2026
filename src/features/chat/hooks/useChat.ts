@@ -100,7 +100,16 @@ const itemOf = (sender: BotHistoryItem['sender'], text: string): BotHistoryItem 
   const now = new Date();
   return { id: `${sender}-${now.getTime()}`, sender, text, createdAt: now.toISOString() };
 };
-const failureItem = () => itemOf('system', '답변을 받지 못했어요. 잠시 후 다시 물어봐 주세요.');
+
+const ANSWER_FAILED = '답변을 받지 못했어요. 잠시 후 다시 물어봐 주세요.';
+// 이용 한도에 걸린 까닭(서버 429). 하루 한도는 한국 시간 자정에 풀려, 잠시 뒤가 아니라 내일 다시 묻게 한다.
+const LIMIT_MESSAGES: Readonly<Record<string, string>> = {
+  FAQ_USER_DAILY_LIMIT_EXCEEDED: '오늘 물어볼 수 있는 횟수를 다 썼어요. 내일 다시 물어봐 주세요.',
+  FAQ_RATE_LIMIT_EXCEEDED: '질문이 너무 빨라요. 잠시 후 다시 물어봐 주세요.',
+  FAQ_DAILY_LIMIT_EXCEEDED: '오늘은 이룸봇이 답할 수 있는 횟수가 끝났어요. 내일 다시 물어봐 주세요.',
+};
+const failureItem = (error: unknown) =>
+  itemOf('system', (isAppError(error) && error.code && LIMIT_MESSAGES[error.code]) || ANSWER_FAILED);
 
 const CONSENT_SAVE_FAILED = '동의를 저장하지 못했어요. 잠시 후 다시 시도해 주세요';
 const CONSENT_STATE_CHANGED = '동의 상태가 바뀌었어요. 내용을 확인한 뒤 다시 눌러 주세요';
@@ -167,7 +176,7 @@ export function useChatbot(userId: string | null) {
         setPending(text);
         return;
       }
-      appendReply(question.id, failureItem());
+      appendReply(question.id, failureItem(error));
     }
   };
 
@@ -179,8 +188,8 @@ export function useChatbot(userId: string | null) {
       let agreed: boolean;
       try {
         agreed = await hasConsent();
-      } catch {
-        append(failureItem());
+      } catch (error) {
+        append(failureItem(error));
         return;
       }
       if (!agreed) {

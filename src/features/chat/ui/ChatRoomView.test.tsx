@@ -283,6 +283,20 @@ describe('ChatRoomView', () => {
     expect(await screen.findByText('답변을 받지 못했어요. 잠시 후 다시 물어봐 주세요.')).toBeInTheDocument();
   });
 
+  it.each([
+    ['FAQ_USER_DAILY_LIMIT_EXCEEDED', '오늘 물어볼 수 있는 횟수를 다 썼어요. 내일 다시 물어봐 주세요.'],
+    ['FAQ_RATE_LIMIT_EXCEEDED', '질문이 너무 빨라요. 잠시 후 다시 물어봐 주세요.'],
+    ['FAQ_DAILY_LIMIT_EXCEEDED', '오늘은 이룸봇이 답할 수 있는 횟수가 끝났어요. 내일 다시 물어봐 주세요.'],
+  ])('이룸봇: 이용 한도(%s)에 걸리면 언제 다시 물어볼 수 있는지 알린다', async (code, message) => {
+    mockFaqConsentRecord(true);
+    server.use(http.post('*/api/chatbot/ask', () => fail(429, code, '한도 초과')));
+    const user = userEvent.setup();
+    renderRoom('bot');
+    await user.type(screen.getByLabelText('메시지'), '안녕{Enter}');
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByText('안녕')).toBeInTheDocument();
+  });
+
   it('없는 채팅방은 안내하고 임의의 방을 열지 않는다', async () => {
     renderRoom('999');
     expect(await screen.findByRole('heading', { name: '채팅방을 찾을 수 없어요' })).toBeInTheDocument();
