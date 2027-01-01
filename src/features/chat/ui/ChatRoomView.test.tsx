@@ -8,8 +8,10 @@ import { fail, ok } from '@test/msw/handlers/envelope';
 import { getChatMockReadCursor, resetChatMock, setMswFaqConsent } from '@test/msw/handlers/chat';
 import { mswUserId } from '@test/msw/fixtures/session';
 import { server } from '@test/msw/server';
+import { clearUserInputStorage } from '@shared/config/deviceStorage';
 import { renderWithQuery } from '@test/renderWithQuery';
 
+import { botHistory } from '../model/botHistory';
 import { ChatRoomView } from './ChatRoomView';
 
 // 서버 동의 기록 응답 흉내. 이룸봇 질문 전송 동의(FAQ_OPENAI_TRANSFER) 항목만 둔다.
@@ -35,7 +37,10 @@ function renderRoom(roomId: string) {
 }
 
 describe('ChatRoomView', () => {
-  beforeEach(() => resetChatMock());
+  beforeEach(() => {
+    resetChatMock();
+    window.localStorage.clear();
+  });
 
   it('방 정보와 서버 메시지를 오래된 것부터 보여준다', async () => {
     renderRoom('1');
@@ -189,6 +194,66 @@ describe('ChatRoomView', () => {
     release();
     expect(await screen.findByText(result)).toBeInTheDocument();
     expect(screen.queryByText('이룸봇이 답을 찾고 있어요')).not.toBeInTheDocument();
+  });
+
+  it('이룸봇: 방을 나갔다 다시 들어와도(앱을 다시 켜도) 지난 대화가 남는다', async () => {
+    mockFaqConsentRecord(true);
+    const user = userEvent.setup();
+    const first = renderRoom('bot');
+    await user.type(screen.getByLabelText('메시지'), '신청 마감 언제예요?{Enter}');
+    await screen.findByText(/10월 6일 23:59까지예요. 매칭이/);
+    first.unmount();
+
+    // renderRoom은 캐시를 새로 만든다(앱을 다시 켠 것과 같다).
+    renderRoom('bot');
+    expect(screen.getByText('신청 마감 언제예요?')).toBeInTheDocument();
+    expect(screen.getByText(/10월 6일 23:59까지예요. 매칭이/)).toBeInTheDocument();
+    expect(screen.getAllByText(/안녕하세요! 이룸봇이에요/)).toHaveLength(1);
+  });
+
+  it('이룸봇: 답을 기다리다 방을 나가도 답이 남고, 그 사이 로그아웃했으면 남기지 않는다', async () => {
+    mockFaqConsentRecord(true);
+    const user = userEvent.setup();
+    for (const loggedOut of [false, true]) {
+      let release = () => {};
+      let answered = false;
+      const waiting = new Promise<void>((resolve) => { release = resolve; });
+      server.use(http.post('*/api/chatbot/ask', async () => {
+        await waiting;
+        answered = true;
+        return ok({ answer: '늦게 온 답이에요' });
+      }));
+      const view = renderRoom('bot');
+      await user.type(screen.getByLabelText('메시지'), '안녕{Enter}');
+      await screen.findByText('이룸봇이 답을 찾고 있어요');
+      view.unmount();
+      if (loggedOut) {
+        view.queryClient.clear();
+        clearUserInputStorage();
+      }
+      release();
+      await waitFor(() => expect(answered).toBe(true));
+      if (loggedOut) {
+        await new Promise((resolve) => { setTimeout(resolve, 50); });
+        expect(botHistory.read(mswUserId)).toEqual([]);
+      } else {
+        await waitFor(() => expect(botHistory.read(mswUserId).map((item) => item.text)).toEqual(['안녕', '늦게 온 답이에요']));
+        clearUserInputStorage();
+      }
+    }
+  });
+
+  it('이룸봇: 날이 바뀐 대화 사이에 날짜를 두고, 다른 사용자의 대화는 보이지 않는다', () => {
+    botHistory.write(mswUserId, [
+      { id: 'a', sender: 'me', text: '어제 질문', createdAt: new Date(2026, 10, 17, 21, 5).toISOString() },
+      { id: 'b', sender: 'other', text: '어제 답', createdAt: new Date(2026, 10, 17, 21, 6).toISOString() },
+      { id: 'c', sender: 'me', text: '오늘 질문', createdAt: new Date(2026, 10, 18, 9, 0).toISOString() },
+    ]);
+    botHistory.write('other-user', [{ id: 'd', sender: 'me', text: '남의 질문', createdAt: new Date(2026, 10, 18).toISOString() }]);
+    renderRoom('bot');
+    expect(screen.getAllByText(/^11월 \d+일/).map((element) => element.textContent)).toEqual(['11월 17일 화요일', '11월 18일 수요일']);
+    expect(screen.getByText('21:06')).toBeInTheDocument();
+    expect(screen.queryByText('남의 질문')).not.toBeInTheDocument();
   });
 
   it('챗봇이 답하지 못하면 안내한다', async () => {

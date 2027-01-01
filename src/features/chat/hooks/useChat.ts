@@ -4,8 +4,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { isAppError } from '@shared/api';
 
 import { agreeFaqConsent, askChatbot, findFaqConsent, getChatRooms, getMessages, getTotalUnreadChatCount, markMessagesAsRead } from '../api/chatApi';
+import { BOT_HISTORY_LIMIT, botHistory, type BotHistoryItem } from '../model/botHistory';
 import { FAQ_CONSENT_REQUIRED_CODE } from '../model/faqConsent';
-import { findMatchRoomId, toChatMessage, toChatRoomSummary } from '../model/serverChat';
+import { BOT_GREETING, BOT_ROOM } from '../model/fixtures';
+import { findMatchRoomId, formatMessageTime, toChatMessage, toChatRoomSummary } from '../model/serverChat';
 import type { ChatMessage, ChatRoomSummary } from '../model/types';
 
 export const chatKeys = {
@@ -15,6 +17,8 @@ export const chatKeys = {
   unreadCount: () => [...chatKeys.all, 'unread-count'] as const,
   // 이룸봇 질문 전송 동의 여부(GET /api/privacy/consents/me의 FAQ_OPENAI_TRANSFER)
   faqConsent: () => [...chatKeys.all, 'faq-consent'] as const,
+  // 이 기기에 남긴 이룸봇 대화
+  botHistory: (userId: string | null) => [...chatKeys.all, 'bot-history', userId] as const,
 };
 
 export function useChatRooms(now: Date) {
@@ -79,10 +83,18 @@ export function useMarkRoomRead(roomId: string, newestId: number | null) {
   }, [newestId, mutate]);
 }
 
-interface PendingQuestion {
-  text: string;
-  sentAt: string;
+/** 저장한 대화 한 줄 → 화면 메시지 */
+function toBotMessage(item: BotHistoryItem): ChatMessage {
+  const message: ChatMessage = { ...item, roomId: BOT_ROOM.id, sentAt: formatMessageTime(item.createdAt) };
+  if (item.sender === 'other') message.from = BOT_ROOM.name;
+  return message;
 }
+
+const itemOf = (sender: BotHistoryItem['sender'], text: string): BotHistoryItem => {
+  const now = new Date();
+  return { id: `${sender}-${now.getTime()}`, sender, text, createdAt: now.toISOString() };
+};
+const failureItem = () => itemOf('system', '답변을 받지 못했어요. 잠시 후 다시 물어봐 주세요.');
 
 const CONSENT_SAVE_FAILED = '동의를 저장하지 못했어요. 잠시 후 다시 시도해 주세요';
 const CONSENT_STATE_CHANGED = '동의 상태가 바뀌었어요. 내용을 확인한 뒤 다시 눌러 주세요';
@@ -96,46 +108,64 @@ function consentErrorMessage(error: unknown): string {
 }
 
 /**
- * 이룸봇 대화. 서버에 기록이 없어 이 화면 안에서만 이어진다.
+ * 이룸봇 대화. 서버에 기록이 없어 사용자별로 이 기기에 남긴다(model/botHistory). 로그아웃·탈퇴하면 지워진다.
  * 질문은 OpenAI로 전송되므로, 동의가 없으면 질문을 보관하고 안내(consentOpen)를 띄운다(서버 docs/faq-chatbot-app-integration.md).
  * 동의하고 보내면(agree) 동의를 저장한 뒤 보관한 질문을 보낸다. 취소(cancel)하면 동의도 질문도 보내지 않는다.
  */
-export function useChatbot(roomId: string, greeting: ChatMessage[]) {
+export function useChatbot(userId: string | null) {
   const queryClient = useQueryClient();
-  const [messages, setMessages] = useState(greeting);
-  const [pending, setPending] = useState<PendingQuestion | null>(null);
+  const historyKey = chatKeys.botHistory(userId);
+  // 답을 기다리다 방을 나가도 답이 남게 화면 상태가 아니라 캐시에 두고, 바뀔 때마다 기기에 저장한다.
+  const { data: items } = useQuery({
+    queryKey: historyKey,
+    queryFn: () => botHistory.read(userId),
+    initialData: () => botHistory.read(userId),
+    staleTime: Infinity,
+  });
+  const messages = useMemo(() => [BOT_GREETING, ...items.map(toBotMessage)], [items]);
+  // 방에 들어올 때 이미 있던 대화. 나타나는 움직임 없이 그대로 보인다.
+  const [restoredIds] = useState<ReadonlySet<string>>(() => new Set(items.map((item) => item.id)));
+  const [pending, setPending] = useState<string | null>(null);
   const [answering, setAnswering] = useState(false);
   const [agreeing, setAgreeing] = useState(false);
   const [consentError, setConsentError] = useState<string | null>(null);
 
-  const append = (message: ChatMessage) => setMessages((current) => [...current, message]);
-  const appendFailure = (sentAt: string) =>
-    append({ id: `bot-${Date.now()}`, roomId, sender: 'system', text: '답변을 받지 못했어요. 잠시 후 다시 물어봐 주세요.', sentAt });
+  const readItems = () => queryClient.getQueryData<BotHistoryItem[]>(historyKey) ?? botHistory.read(userId);
+  const saveItems = (next: BotHistoryItem[]) => {
+    const recent = next.slice(-BOT_HISTORY_LIMIT);
+    queryClient.setQueryData(historyKey, recent);
+    botHistory.write(userId, recent);
+  };
+  const append = (item: BotHistoryItem) => saveItems([...readItems(), item]);
+  // 답을 기다리는 사이 로그아웃해 기록이 지워졌으면(질문이 없으면) 답을 다시 저장하지 않는다.
+  const appendReply = (questionId: string, item: BotHistoryItem) => {
+    if (readItems().some((saved) => saved.id === questionId)) append(item);
+  };
 
   // 동의 여부는 한 번 읽으면 이 실행 동안 기억한다. 다른 곳에서 철회했으면 질문 API가 403으로 알려 주고, 그때 다시 묻는다.
   const hasConsent = () => queryClient.fetchQuery({ queryKey: chatKeys.faqConsent(), queryFn: findFaqConsent, staleTime: Infinity });
 
   // 질문을 보내고 답을 붙인다. 동의가 없다는 403이면 내 말풍선을 거두고 질문을 다시 보관한다.
-  const ask = async ({ text, sentAt }: PendingQuestion, onSent: () => void) => {
-    const id = `me-${Date.now()}`;
-    append({ id, roomId, sender: 'me', text, sentAt });
+  const ask = async (text: string, onSent: () => void) => {
+    const question = itemOf('me', text);
+    append(question);
     onSent();
     try {
       const answer = await askChatbot(text);
-      append({ id: `bot-${Date.now()}`, roomId, sender: 'other', from: '이룸봇', text: answer || '답을 찾지 못했어요. 생활관 행정실에 문의해 주세요.', sentAt });
+      appendReply(question.id, itemOf('other', answer || '답을 찾지 못했어요. 생활관 행정실에 문의해 주세요.'));
     } catch (error) {
       if (isAppError(error) && error.code === FAQ_CONSENT_REQUIRED_CODE) {
         queryClient.setQueryData(chatKeys.faqConsent(), false);
-        setMessages((current) => current.filter((message) => message.id !== id));
-        setPending({ text, sentAt });
+        saveItems(readItems().filter((item) => item.id !== question.id));
+        setPending(text);
         return;
       }
-      appendFailure(sentAt);
+      appendReply(question.id, failureItem());
     }
   };
 
   /** 질문 보내기. 질문이 나가면 onSent를 부른다(입력창 비우기). 동의가 필요하면 부르지 않고 안내를 띄운다. */
-  const send = async (text: string, sentAt: string, onSent: () => void) => {
+  const send = async (text: string, onSent: () => void) => {
     if (answering || agreeing || pending) return;
     setAnswering(true);
     try {
@@ -143,15 +173,15 @@ export function useChatbot(roomId: string, greeting: ChatMessage[]) {
       try {
         agreed = await hasConsent();
       } catch {
-        appendFailure(sentAt);
+        append(failureItem());
         return;
       }
       if (!agreed) {
         setConsentError(null);
-        setPending({ text, sentAt });
+        setPending(text);
         return;
       }
-      await ask({ text, sentAt }, onSent);
+      await ask(text, onSent);
     } finally {
       setAnswering(false);
     }
@@ -186,11 +216,11 @@ export function useChatbot(roomId: string, greeting: ChatMessage[]) {
   /** 취소. 보관했던 질문 글을 돌려준다(입력창에 되돌리기). */
   const cancel = (): string | null => {
     if (agreeing) return null;
-    const text = pending?.text ?? null;
+    const text = pending;
     setPending(null);
     setConsentError(null);
     return text;
   };
 
-  return { messages, send, answering, consentOpen: pending !== null, agree, agreeing, consentError, cancel };
+  return { messages, restoredIds, send, answering, consentOpen: pending !== null, agree, agreeing, consentError, cancel };
 }
