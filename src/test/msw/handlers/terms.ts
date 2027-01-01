@@ -2,6 +2,7 @@ import { http, HttpResponse, type HttpHandler } from 'msw';
 
 import { mswAccessToken } from '../fixtures/session';
 import { getSessionScenario, setSessionScenario } from '../scenarios/session';
+import { getMswFaqConsent } from './chat';
 import { fail, ok } from './envelope';
 
 // terms 핸들러.
@@ -15,6 +16,18 @@ export const mswRequiredConsentDocumentVersion = '2.0';
 type ConsentStatus = 'NOT_DECIDED' | 'AGREED' | 'DECLINED' | 'WITHDRAWN';
 
 type ConsentType = 'TERMS_OF_SERVICE' | 'PROFILE_COLLECTION' | 'AI_CERT_TRAINING' | 'USAGE_ANALYTICS';
+
+// 이룸봇 FAQ 동의. 서버 현재 안내문 버전은 1.0이다.
+function faqConsentView(agreed: boolean) {
+  return {
+    type: 'FAQ_OPENAI_TRANSFER',
+    required: false,
+    status: agreed ? 'AGREED' : 'NOT_DECIDED',
+    documentVersion: agreed ? '1.0' : null,
+    currentDocumentVersion: '1.0',
+    updatedAt: agreed ? '2026-11-28T00:00:00Z' : null,
+  };
+}
 
 function consentView(type: ConsentType, status: ConsentStatus) {
   const decided = status !== 'NOT_DECIDED';
@@ -52,7 +65,7 @@ function termsConsentStatus(): ConsentStatus {
   return termsRecordMissing ? 'NOT_DECIDED' : profileConsentStatus();
 }
 
-// MY 개인정보 설정에서 바꾼 AI 학습 활용 동의(가짜 서버 기록). null이면 가입 때 값(거부)을 쓴다.
+// MY 개인정보 동의 관리에서 바꾼 AI 학습 활용 동의(가짜 서버 기록). null이면 가입 때 값(거부)을 쓴다.
 let aiConsentOverride: ConsentStatus | null = null;
 
 export function resetMswAiConsent(): void {
@@ -125,13 +138,14 @@ export const termsHandlers: HttpHandler[] = [
     }
     const profile = profileConsentStatus();
     const ai: ConsentStatus = profile === 'AGREED' ? (aiConsentOverride ?? 'DECLINED') : 'NOT_DECIDED';
-    // 서버는 동의 종류를 모두 돌려준다. 여기서는 terms가 쓰는 종류만 흉내 낸다(FAQ 동의는 없음).
+    // 서버는 동의 종류를 모두 돌려준다. 여기서는 앱이 쓰는 종류만 흉내 낸다(FAQ 동의 상태는 chat 핸들러가 가진다).
     return ok({
       consents: [
         consentView('TERMS_OF_SERVICE', termsConsentStatus()),
         consentView('PROFILE_COLLECTION', profile),
         consentView('AI_CERT_TRAINING', ai),
         consentView('USAGE_ANALYTICS', usageAnalyticsStatus),
+        faqConsentView(getMswFaqConsent()),
       ],
     });
   }),

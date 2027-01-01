@@ -31,7 +31,7 @@ function messageOf(error: AppError | Error | null, fallback: string): string | n
   return isAppError(error) && error.kind === 'network' ? error.message : fallback;
 }
 
-// MY 개인정보 설정의 선택 동의 스위치. 누르는 즉시 바뀌고, 서버가 거절하면 되돌린다.
+// MY 개인정보 동의 관리의 선택 동의 스위치. 누르는 즉시 바뀌고, 서버가 거절하면 되돌린다.
 export function useOptionalConsent({ queryKey, find, change }: OptionalConsentSource): OptionalConsent {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey, queryFn: find });

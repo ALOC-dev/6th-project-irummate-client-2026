@@ -37,7 +37,7 @@ export interface UseTermsAgreementOptions {
 
 // 가입 동의를 낸다. 이미 낸 사용자(409 ALREADY_SUBMITTED)가 약관 화면에 다시 왔다면
 // 필수 동의가 빠졌거나(서버가 이용약관을 기록하기 전 가입) 예전 버전이라는 뜻이라, 필수 동의만 다시 받는다(ADR 0009 결정 7).
-// 동의안 v2.0부터 가입 화면에서는 필수 항목만 받는다. 비활성이 된 선택 동의는 MY 개인정보 설정에서 철회만 한다.
+// 동의안 v2.0부터 가입 화면에서는 필수 항목만 받는다. 비활성이 된 선택 동의는 MY 개인정보 동의 관리에서 철회만 한다.
 async function submitConsents(state: AgreementState): Promise<void> {
   try {
     await submitOnboardingConsents(toOnboardingConsentRequest(state));

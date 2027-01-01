@@ -1,5 +1,6 @@
 // 가입 동의 항목과 약관 본문. 화면 컴포넌트는 이 데이터를 그리기만 한다.
 // 본문은 동의안 v2.0 원문(content/*.md, ADR 0023)이다. 항목은 필수 2 + 비활성 선택 2다(ADR 0010, 0022). 키 이름은 서버 동의 종류에 맞춘다.
+// AI FAQ 국외이전(서버 FAQ_OPENAI_TRANSFER)은 이룸봇 첫 질문 때 받고 MY 개인정보 동의 관리에서 철회만 해서 CONSENT_ITEMS에 넣지 않는다(아래 FAQ_TRANSFER_CONSENT).
 // - termsOfService: 서버 TERMS_OF_SERVICE(가입 동의 제출에 필수로 함께 보낸다)
 // - profileCollection: 서버 PROFILE_COLLECTION
 // - aiCertTraining: 서버 AI_CERT_TRAINING(v2.0부터 비활성, 철회만)
@@ -53,14 +54,14 @@ const PROFILE_COLLECTION_DOC: PolicyDoc = {
   body: profileCollectionV2,
 };
 
-// v2.0부터 비활성(새 동의 없음, 철회만). 기존 동의자의 MY 개인정보 설정에서 열람용으로 남긴다.
+// v2.0부터 비활성(새 동의 없음, 철회만). 기존 동의자의 MY 개인정보 동의 관리에서 열람용으로 남긴다.
 const AI_CERT_TRAINING_DOC: PolicyDoc = {
   title: '인증 사진 AI 학습 활용 동의',
   body: PLACEHOLDER_BODY,
   placeholder: true,
 };
 
-// v2.0부터 비활성(새 동의 없음, 철회만). 기존 동의자의 MY 개인정보 설정에서 열람용으로 남긴다.
+// v2.0부터 비활성(새 동의 없음, 철회만). 기존 동의자의 MY 개인정보 동의 관리에서 열람용으로 남긴다.
 const USAGE_ANALYTICS_DOC: PolicyDoc = {
   title: '서비스 이용 기록 분석 동의',
   body: [
@@ -71,7 +72,7 @@ const USAGE_ANALYTICS_DOC: PolicyDoc = {
     '### 보유 기간',
     '정해지면 이 자리에 표시돼요.',
     '### 동의 거부 권리',
-    '동의하지 않아도 서비스를 그대로 이용할 수 있어요. MY > 개인정보 설정에서 언제든 끌 수 있어요.',
+    '동의하지 않아도 서비스를 그대로 이용할 수 있어요. MY > 개인정보 동의 관리에서 언제든 끌 수 있어요.',
   ].join('\n\n'),
   placeholder: true,
 };
@@ -110,9 +111,28 @@ export const CONSENT_ITEMS: readonly ConsentItem[] = [
 ];
 
 // 필수 동의 항목. 동의안 v2.0부터 AI 학습·이용 기록 분석은 서버에서 비활성이라 새로 받지 않는다.
-// 두 항목은 기존에 동의한 사람의 철회(MY 개인정보 설정)와 동의서 열람을 위해 CONSENT_ITEMS에 남긴다.
+// 두 항목은 기존에 동의한 사람의 철회(MY 개인정보 동의 관리)와 동의서 열람을 위해 CONSENT_ITEMS에 남긴다.
 // 기존 회원의 약관 재동의 화면(/onboarding/terms)이 이 항목을 받는다.
 export const SIGNUP_CONSENT_ITEMS: readonly ConsentItem[] = CONSENT_ITEMS.filter((item) => item.required);
+
+// 처리방침 원문에서 한 절의 본문(제목 줄 다음부터 다음 절 제목 전까지)을 꺼낸다. 원문이 바뀌어 절을 못 찾으면 바로 알 수 있게 멈춘다.
+function policySection(markdown: string, heading: string, nextHeading: string): string {
+  const start = markdown.indexOf(heading);
+  const end = markdown.indexOf(nextHeading, start);
+  if (start < 0 || end < 0) throw new Error(`처리방침에서 "${heading}" 절을 찾지 못했습니다.`);
+  return markdown.slice(markdown.indexOf('\n', start) + 1, end).trim();
+}
+
+// AI FAQ 국외이전(서버 FAQ_OPENAI_TRANSFER). 처리방침 원문이 철회 경로를 "마이페이지 → 개인정보 동의 관리 → AI FAQ 국외이전"으로 적으므로 이름을 그대로 쓴다.
+// 본문은 처리방침 제4항 2. ①의 원문이다. 버전은 서버 현재 안내문 버전이고 chat의 FAQ_CONSENT_DOCUMENT_VERSION과 같다.
+export const FAQ_TRANSFER_CONSENT = {
+  label: 'AI FAQ 국외이전',
+  doc: {
+    title: 'AI FAQ 국외이전',
+    body: policySection(privacyPolicyV2, '#### ① AI FAQ 챗봇 국외 이전', '#### ②'),
+  } satisfies PolicyDoc,
+  documentVersion: '1.0',
+} as const;
 
 // 만 14세 이상 확인(동의안 A). 본문은 원문 그대로이고 체크 문장은 원문의 ☐ 줄에서 앞머리 "[가입 필수]"만 뺐다.
 export const AGE_CONFIRMATION_TEXT = '저는 만 14세 이상입니다.';
@@ -142,7 +162,7 @@ export function findConsentItem(key: string | null | undefined): ConsentItem | n
 
 // MY 약관 메뉴(MY-03)에서 모두에게 공개하는 문서 3종(ADR 0010 결정 6).
 // 키는 화면 주소 키(app/router/paths.ts의 PolicyKey)와 같은 값이다. feature는 app을 import할 수 없어 여기서 따로 둔다.
-// 선택 동의서(AI 학습 활용, 이용 기록 분석)는 여기 넣지 않고, MY 개인정보 설정에서 보여 준다.
+// 선택 동의서(AI 학습 활용, 이용 기록 분석, AI FAQ 국외이전)는 여기 넣지 않고, MY 개인정보 동의 관리에서 보여 준다.
 export type PublicPolicyKey = 'tos' | 'privacy' | 'operation';
 
 // 공개 주소 /privacy와 MY 약관 메뉴가 함께 보여 준다. 제5항 제목 앞에 책갈피(#delete-account)가 있다(구글 플레이 계정 삭제 주소).

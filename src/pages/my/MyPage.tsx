@@ -30,7 +30,7 @@ function MenuCard({ children }: { children: ReactNode }) {
   );
 }
 
-// MY-01. 학생증 카드와 메뉴를 조립한다. 시트는 ?settings=privacy(개인정보 설정)·?confirm=withdraw(회원탈퇴)·?guide=report(신고 방법)·
+// MY-01. 학생증 카드와 메뉴를 조립한다. 시트는 ?settings=privacy(개인정보 동의 관리)·?confirm=withdraw(회원탈퇴)·?guide=report(신고 방법)·
 // ?edit=avatar(프로필 사진)로 연다.
 // 로그아웃·탈퇴 뒤 화면 이동은 가드가 한다(비로그인 → 로그인 화면).
 export default function MyPage() {
@@ -107,7 +107,7 @@ export default function MyPage() {
         </MenuCard>
 
         <MenuCard>
-          <ListItem title="개인정보 설정" onClick={() => settings.open('privacy')} />
+          <ListItem title="개인정보 동의 관리" onClick={() => settings.open('privacy')} />
           {PUBLIC_POLICY_KEYS.map((key) => (
             <ListItem key={key} title={PUBLIC_POLICIES[key].title} onClick={() => void navigate(paths.policy(key))} />
           ))}

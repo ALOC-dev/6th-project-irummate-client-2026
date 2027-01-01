@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { registerAuthHandlers } from '@shared/api';
 import { mswAccessToken } from '@test/msw/fixtures/session';
+import { getMswFaqConsent, setMswFaqConsent } from '@test/msw/handlers/chat';
 import { fail } from '@test/msw/handlers/envelope';
 import { getMswUsageAnalyticsConsent, resetMswAiConsent, setMswAiConsent, setMswUsageAnalyticsConsent } from '@test/msw/handlers/terms';
 import { setSessionScenario } from '@test/msw/scenarios/session';
@@ -41,9 +42,39 @@ beforeEach(() => {
 
 afterEach(() => {
   resetMswAiConsent();
+  setMswFaqConsent(false);
 });
 
 describe('PrivacySettingsSheet', () => {
+  it('처리방침의 철회 경로와 같은 이름으로 열린다', async () => {
+    renderSheet();
+
+    expect(await screen.findByRole('dialog', { name: '개인정보 동의 관리' })).toBeInTheDocument();
+  });
+
+  it('이룸봇에서 AI FAQ 국외이전에 동의했으면 보이고, 끄면 철회(현재 안내문 버전)가 서버에 남는다', async () => {
+    setMswFaqConsent(true);
+    const bodies: unknown[] = [];
+    server.events.on('request:start', async ({ request }) => {
+      if (request.method === 'PUT') bodies.push({ url: new URL(request.url).pathname, ...((await request.clone().json()) as object) });
+    });
+    const { user } = renderSheet();
+
+    const faqSwitch = await screen.findByRole('switch', { name: 'AI FAQ 국외이전' });
+    expect(faqSwitch).toBeChecked();
+    expect(screen.queryByRole('switch', { name: LABEL })).not.toBeInTheDocument();
+
+    await user.click(within(faqSwitch.closest('div.flex-col') as HTMLElement).getByRole('button', { name: '보기' }));
+    expect(screen.getByText(/OpenAI OpCo/)).toBeInTheDocument();
+
+    await user.click(faqSwitch);
+
+    await waitFor(() => expect(getMswFaqConsent()).toBe(false));
+    expect(bodies).toEqual([
+      { url: '/api/privacy/consents/FAQ_OPENAI_TRANSFER', action: 'WITHDRAW', documentVersion: '1.0' },
+    ]);
+  });
+
   it('동의한 선택 항목이 없으면 항목 없이 안내만 보인다', async () => {
     renderSheet();
 
