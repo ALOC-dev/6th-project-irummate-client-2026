@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { useSession } from '@features/auth';
 import {
@@ -6,6 +6,7 @@ import {
   EMPTY_BASIC_INFO,
   isBasicInfoComplete,
   useMyProfile,
+  usePhoneVerification,
   useSaveBasicInfo,
   validateBasicInfo,
   type BasicInfoForm,
@@ -30,7 +31,25 @@ export default function ProfileSetupPage() {
 function ProfileSetupForm({ initial, editing }: { initial: BasicInfoForm | null; editing: boolean }) {
   const advance = useAdvanceStage();
   const [form, setForm] = useState<BasicInfoForm>(initial ?? EMPTY_BASIC_INFO);
-  const { save, isSaving, error, fieldErrors } = useSaveBasicInfo({ initial, onSaved: advance });
+  // 고치러 왔는데 저장된 번호 그대로면 다시 인증하지 않는다.
+  const phoneVerification = usePhoneVerification({
+    phoneNumber: form.phoneNumber,
+    savedPhoneNumber: initial?.phoneNumber ?? null,
+  });
+  const { clear: clearPhoneVerification, invalidate: invalidatePhoneVerification } = phoneVerification;
+  const { save, isSaving, error, fieldErrors } = useSaveBasicInfo({
+    initial,
+    onSaved: useCallback(async () => {
+      await advance();
+      // 인증 ID는 서버에서 한 번만 쓰이므로 저장에 성공하면 지운다(다음 화면으로 넘어간 뒤라 깜박이지 않는다).
+      clearPhoneVerification();
+    }, [advance, clearPhoneVerification]),
+    onPhoneVerificationRequired: invalidatePhoneVerification,
+    // 인증한 뒤 다른 계정이 같은 번호를 먼저 저장함: 완료 표시를 지우고 번호를 바꾸라고 안내한다.
+    onPhoneNumberInUse: useCallback(() => invalidatePhoneVerification('phoneInUse'), [invalidatePhoneVerification]),
+  });
+  // 전화번호 인증을 마쳐야 다음 단계로 간다.
+  const canSubmit = isBasicInfoComplete(form) && phoneVerification.view.ready;
   const errors = { ...fieldErrors, ...validateBasicInfo(form) };
   // 서버 오류가 칸에 묶이지 않았을 때만 아래에 문구를 보인다.
   const formError = error && Object.keys(fieldErrors).length === 0 ? error.message : null;
@@ -52,7 +71,7 @@ function ProfileSetupForm({ initial, editing }: { initial: BasicInfoForm | null;
       // 인증에서 온 경우에 뒤로가기가 다음 단계(인증)로 가는 것처럼 보여 헷갈렸기 때문이다. Android 뒤로가기 버튼은 기록대로 동작한다.
       onSubmit={(event) => {
         event.preventDefault();
-        void save(form);
+        if (canSubmit) void save(form, phoneVerification.view.verificationId);
       }}
       footer={
         <div className="flex flex-col gap-2">
@@ -61,13 +80,19 @@ function ProfileSetupForm({ initial, editing }: { initial: BasicInfoForm | null;
               {formError}
             </p>
           ) : null}
-          <Button type="submit" size="lg" fullWidth disabled={!isBasicInfoComplete(form)} loading={isSaving}>
+          <Button type="submit" size="lg" fullWidth disabled={!canSubmit} loading={isSaving}>
             {editing ? '저장' : '다음'}
           </Button>
         </div>
       }
     >
-      <BasicInfoFields value={form} onChange={setForm} errors={errors} disabled={isSaving} />
+      <BasicInfoFields
+        value={form}
+        onChange={setForm}
+        errors={errors}
+        phoneVerification={phoneVerification}
+        disabled={isSaving}
+      />
     </StepFormLayout>
   );
 }

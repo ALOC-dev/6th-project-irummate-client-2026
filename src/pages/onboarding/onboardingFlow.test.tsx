@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { paths } from '@app/router/paths';
-import { photoPicker } from '@shared/platform';
+import { photoPicker, smsComposer } from '@shared/platform';
 import { getMswFeatureConsent } from '@test/msw/handlers/featureConsents';
 import { mswUserDetail } from '@test/msw/handlers/profile';
 import { setSessionScenario, type OnboardingStep } from '@test/msw/scenarios/session';
@@ -95,7 +95,7 @@ describe('가입 흐름', () => {
     expect(reopened.router.state.location.pathname).toBe(paths.onboarding.profile);
   });
 
-  it('기본 정보: 모두 채우고 다음을 누르면 기숙사 인증으로 간다', async () => {
+  it('기본 정보: 모두 채우고 전화번호 인증을 마쳐야 다음이 켜지고, 누르면 기숙사 인증으로 간다', async () => {
     const { user, router } = startAt('profile');
     await expectScreen('ON-04');
     const next = screen.getByRole('button', { name: '다음' });
@@ -110,7 +110,14 @@ describe('가입 흐름', () => {
     await user.type(screen.getByLabelText('학번'), '2026920000');
     await user.selectOptions(screen.getByLabelText('학과'), '컴퓨터과학부');
     expect(screen.getByLabelText('전화번호')).toHaveValue('010-1234-5678');
-    await user.click(next);
+    expect(next).toBeDisabled(); // 전화번호 인증 전에는 다음으로 갈 수 없다.
+    // 문자 앱을 여는 대신 기록만 하고, 돌아온 것처럼 화면 표시 이벤트를 보낸다(가짜 서버는 문자가 도착한 것으로 본다).
+    const openSms = vi.spyOn(smsComposer, 'open').mockImplementation(() => {});
+    await user.click(screen.getByRole('button', { name: '문자로 인증' }));
+    await waitFor(() => expect(openSms).toHaveBeenCalledTimes(1));
+    document.dispatchEvent(new Event('visibilitychange'));
+    await screen.findByText('전화번호 인증을 마쳤습니다.');
+    await user.click(next); // 꺼져 있으면 다음 화면으로 가지 않아 아래 확인이 실패한다.
 
     await expectScreen('ON-05');
     expect(router.state.location.pathname).toBe(paths.onboarding.certification);

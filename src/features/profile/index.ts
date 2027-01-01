@@ -4,6 +4,11 @@ export { StudentIdCard, type StudentIdCardProps } from './components/StudentIdCa
 export { ProfileAvatarSheet, type ProfileAvatarSheetProps } from './components/ProfileAvatarSheet';
 export { DEPARTMENTS, type Department } from './config/departments';
 export { useMyProfile, profileQueryKeys } from './hooks/useMyProfile';
+export {
+  usePhoneVerification,
+  type PhoneVerification,
+  type UsePhoneVerificationOptions,
+} from './hooks/usePhoneVerification';
 export { useSaveBasicInfo, type SaveBasicInfo, type UseSaveBasicInfoOptions } from './hooks/useSaveBasicInfo';
 export type { MyProfile } from './api/profileApi';
 export {

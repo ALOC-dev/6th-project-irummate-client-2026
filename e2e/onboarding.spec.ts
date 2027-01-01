@@ -26,6 +26,12 @@ test('약관 → 소개 → 기본 정보 → 기숙사 인증 → 닉네임 →
   // 선택지는 라디오 입력이 가려진 모양이라 글자를 누른다.
   await page.getByText('여', { exact: true }).click();
   await page.getByLabel('전화번호').fill('01012345678');
+  // 전화번호 문자 인증: 문자 앱은 열리지 않는 환경이라 안내 카드의 인증 확인을 누른다(MSW는 문자가 도착한 것으로 본다).
+  await page.getByRole('button', { name: '문자로 인증' }).click();
+  const smsCard = page.getByRole('region', { name: '인증 문자 보내기' });
+  await expect(smsCard.getByRole('button', { name: '문자 보내기' })).toBeVisible();
+  await smsCard.getByRole('button', { name: '인증 확인' }).click();
+  await expect(page.getByText('전화번호 인증을 마쳤습니다.')).toBeVisible();
   await page.getByLabel('학번').fill('2026920000');
   await page.getByLabel('학과').selectOption('컴퓨터과학부');
   await page.getByRole('button', { name: '다음' }).click();
