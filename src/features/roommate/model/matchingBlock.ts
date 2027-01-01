@@ -24,12 +24,14 @@ export function toMatchingBlock(error: unknown): MatchingBlock {
 }
 
 // 좋아요·거절·확정이 409로 거절됨: 다른 사람(또는 다른 기기)이 먼저 상태를 바꿨다. 목록을 다시 받는다.
+// 403 CONSENT_REQUIRED도 같다. 서버는 나와 상대 중 누구의 동의가 빠졌는지 구분하지 않으며, 내 동의가 빠졌으면 다시 받은 목록이 동의를 안내한다.
 const STALE_CODES: readonly string[] = [
   MATCHING_ERROR_CODES.heartAlreadySent,
   MATCHING_ERROR_CODES.notHeartable,
   MATCHING_ERROR_CODES.notRejectable,
   MATCHING_ERROR_CODES.notConfirmable,
   MATCHING_ERROR_CODES.alreadyConfirmed,
+  MATCHING_ERROR_CODES.consentRequired,
 ];
 
 export function isStaleReaction(error: unknown): boolean {

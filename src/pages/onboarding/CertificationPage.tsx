@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
@@ -45,13 +45,37 @@ export default function CertificationPage() {
   const consents = useFeatureConsents();
   const consentSheet = useQueryOverlay('consent');
   const [sendAfterConsent, setSendAfterConsent] = useState(false);
+  const consentAgreed = consents.states?.CERTIFICATION_COLLECTION.agreed ?? false;
   const request = () => {
     if (!file) return;
-    if (consents.states?.CERTIFICATION_COLLECTION.agreed) void proof.submit(file);
+    if (consentAgreed) void proof.submit(file);
     else consentSheet.open('1');
   };
   // 시트의 주소 기록을 먼저 닫고 나서 보낸다. 보낸 뒤에는 화면이 넘어가므로 기록이 남으면 뒤로가기가 어긋난다.
   const consentSheetOpen = consentSheet.value === '1';
+  const closeConsentSheet = consentSheet.close;
+  // 시트가 아직 열려 있는지. 동의를 저장하는 중에 사용자가 시트를 닫았으면 또 닫거나(앞 화면으로 나감) 사진을 보내지 않는다.
+  const consentWaiting = useRef(false);
+  useEffect(() => {
+    consentWaiting.current = consentSheetOpen;
+  }, [consentSheetOpen]);
+  const continueWithConsent = useCallback(() => {
+    if (!consentWaiting.current) return;
+    consentWaiting.current = false;
+    // 사진 없이 열린 시트(주소로 바로 엶)였으면 닫기만 한다. 나중에 고른 사진이 저절로 보내지면 안 된다.
+    if (file) setSendAfterConsent(true);
+    closeConsentSheet();
+  }, [file, closeConsentSheet]);
+  // 동의 상태를 읽기 전에 눌러 시트가 열렸는데 이미 동의한 상태였으면 받을 것이 없으므로 이어서 보낸다.
+  useEffect(() => {
+    if (consentSheetOpen && consentAgreed) continueWithConsent();
+  }, [consentSheetOpen, consentAgreed, continueWithConsent]);
+  // 다른 기기에서 철회해 서버가 막았으면 동의 상태를 다시 읽는다. 다시 누르면 동의 시트가 열린다.
+  const consentRejected = proof.error?.code === 'CONSENT_REQUIRED';
+  const refreshConsents = consents.retry;
+  useEffect(() => {
+    if (consentRejected) refreshConsents();
+  }, [consentRejected, refreshConsents]);
   const submitProof = proof.submit;
   useEffect(() => {
     if (!sendAfterConsent || consentSheetOpen || !file) return;
@@ -135,10 +159,7 @@ export default function CertificationPage() {
       <BottomSheet open={consentSheetOpen} title="기숙사 인증 동의" onClose={consentSheet.close}>
         <FeatureConsentPanel
           types={['CERTIFICATION_COLLECTION']}
-          onAgreed={() => {
-            setSendAfterConsent(true);
-            consentSheet.close();
-          }}
+          onAgreed={continueWithConsent}
         />
       </BottomSheet>
       <SkipCertificationSheet open={skipSheetOpen} onClose={skipSheet.close} onSkip={skip} />

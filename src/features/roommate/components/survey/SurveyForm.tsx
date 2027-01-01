@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { isAppError } from '@shared/api';
 import { Button, ChoiceGroup, EmptyState, Icon, IconButton, Skeleton, StepFormLayout } from '@shared/ui';
 
-import type { MySurvey } from '../../api/surveyApi';
+import { SURVEY_ERROR_CODES, type MySurvey } from '../../api/surveyApi';
 import { SURVEY_COPY } from '../../config/surveyCopy';
 import { SURVEY_STEPS, type SurveyStep } from '../../config/surveyQuestions';
 import { useMySurvey, useSaveSurvey } from '../../hooks/useSurvey';
@@ -38,6 +38,8 @@ export interface SurveyFormProps {
   // 자기소개 수집·이용 동의. 동의 전에는 입력칸을 막고 content(동의 체크)를 보이며, 자기소개를 보내지 않는다.
   // feature끼리 import하지 않으므로 페이지가 terms의 것을 넘긴다.
   introduceConsent: { agreed: boolean; content: ReactNode };
+  // 저장할 때 서버가 동의 없음으로 막았다(다른 기기에서 철회함). 페이지가 동의 상태를 다시 읽는다.
+  onConsentRequired?(): void;
 }
 
 interface StepBodyProps extends Pick<SurveyFormProps, 'introduceConsent'> {
@@ -111,6 +113,7 @@ function LoadedSurveyForm({
   onExit,
   onDone,
   introduceConsent,
+  onConsentRequired,
 }: SurveyFormProps & { initial: MySurvey | null }) {
   const isEdit = initial !== null;
   // 첫 제출에는 임시 저장이 있으면 이어서 한다. 수정은 서버에 저장된 답으로 시작한다(임시 저장은 첫 제출에만 쓴다).
@@ -148,6 +151,9 @@ function LoadedSurveyForm({
         onSuccess: () => {
           surveyDraftStorage.clear(userId);
           onDone(isEdit ? 'edited' : 'submitted');
+        },
+        onError: (error) => {
+          if (isAppError(error) && error.code === SURVEY_ERROR_CODES.consentRequired) onConsentRequired?.();
         },
       },
     );

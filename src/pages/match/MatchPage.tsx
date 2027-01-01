@@ -29,6 +29,7 @@ export default function MatchPage() {
   const unread = useUnreadNotificationCount();
   const queryClient = useQueryClient();
   const { states } = useFeatureConsents();
+  // 상태를 읽지 못했으면(null) 동의가 빠졌는지 모른다. 서버가 동의 없음으로 막았을 때만 동의 화면이 다시 읽기를 안내한다.
   const needsConsent = states !== null && MATCH_CONSENTS.some((type) => !states[type].agreed);
   const [params, setParams] = useSearchParams();
   const filter = readFilter(params.get('filter'));
@@ -93,13 +94,14 @@ export default function MatchPage() {
                     <Button onClick={() => navigate(paths.onboarding.certification)}>기숙사 인증하기</Button>
                   )}
                 />
-              ) : needsConsent ? (
+              ) : states === null || needsConsent ? (
                 <FeatureConsentPanel
                   types={MATCH_CONSENTS}
                   onAgreed={() => queryClient.resetQueries({ queryKey: roommateQueryKeys.recommendations() })}
                 />
               ) : null
             }
+            needsConsent={needsConsent || access !== 'open'}
             onOpenSurvey={() => navigate(paths.survey, { state: { from: 'match' } })}
           />
         </div>

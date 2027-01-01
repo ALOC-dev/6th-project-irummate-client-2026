@@ -40,7 +40,7 @@ export default function SurveyEditPage() {
   const location = useLocation();
   const { user } = useSession();
   const queryClient = useQueryClient();
-  const { states } = useFeatureConsents();
+  const { states, retry: refreshConsents } = useFeatureConsents();
   const [params] = useSearchParams();
   const stepIndex = readStep(params.get('q'));
   const nav = readNavState(location.state, location.key === 'default');
@@ -91,6 +91,7 @@ export default function SurveyEditPage() {
           onExit={exit}
           onDone={done}
           introduceConsent={{ agreed: states.SURVEY_INTRO_COLLECTION.agreed, content: <SurveyIntroConsent /> }}
+          onConsentRequired={refreshConsents}
         />
       ) : null}
     </>

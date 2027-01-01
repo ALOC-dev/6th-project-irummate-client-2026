@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 import { isAppError } from '@shared/api';
 
@@ -14,15 +15,17 @@ import { findContactContext, type ContactContext } from '../model/contactConsent
 import { termsQueryKeys } from './useAiConsent';
 
 const SAVE_FAILED = '동의를 저장하지 못했어요. 잠시 후 다시 시도해 주세요';
+const WITHDRAW_FAILED = '동의를 철회하지 못했어요. 잠시 후 다시 시도해 주세요';
 const STATE_CHANGED = '동의 상태가 바뀌었어요. 내용을 확인한 뒤 다시 시도해 주세요';
 const VERSION_CHANGED = '동의서가 바뀌었어요. 앱을 업데이트한 뒤 다시 시도해 주세요';
 
-function messageOf(error: unknown): string | null {
+function messageOf(error: unknown, action: OptionalConsentAction | undefined): string | null {
   if (!error) return null;
-  if (!isAppError(error)) return SAVE_FAILED;
+  const failed = action === 'WITHDRAW' ? WITHDRAW_FAILED : SAVE_FAILED;
+  if (!isAppError(error)) return failed;
   if (error.code === 'CONSENT_STATE_CHANGED') return STATE_CHANGED;
   if (error.code === 'CONSENT_VERSION_CONFLICT') return VERSION_CHANGED;
-  return error.kind === 'network' ? error.message : SAVE_FAILED;
+  return error.kind === 'network' ? error.message : failed;
 }
 
 interface ChangeInput {
@@ -45,16 +48,18 @@ export function useFeatureConsents() {
     },
     onSettled: () => client.invalidateQueries({ queryKey }),
   });
+  const { refetch } = query;
+  const retry = useCallback(() => void refetch(), [refetch]);
 
   return {
     states: query.data ?? null,
     isLoadError: query.data === undefined && query.isError,
     isChanging: mutation.isPending,
-    errorMessage: messageOf(mutation.error),
+    errorMessage: messageOf(mutation.error, mutation.variables?.action),
     change: (input: ChangeInput) => {
       if (!mutation.isPending) mutation.mutate(input);
     },
-    retry: () => void query.refetch(),
+    retry,
   };
 }
 
@@ -80,6 +85,13 @@ export function useContactConsent(partnerId: string, enabled: boolean): ContactC
       if (!context) throw new Error('확정 건을 읽기 전입니다.');
       await changeContactConsent(action, context);
     },
+    // 철회가 저장되면 다시 읽기를 기다리지 않고 바로 연락처를 숨긴다(느린 연결·오프라인에서도 남지 않게).
+    onSuccess: (_data, action) => {
+      if (action !== 'WITHDRAW') return;
+      client.setQueryData<ContactContext[]>(queryKey, (contexts) =>
+        contexts?.map((item) => (item.partnerId === partnerId ? { ...item, agreed: false, available: false } : item)),
+      );
+    },
     onSettled: () => client.invalidateQueries({ queryKey }),
   });
 
@@ -88,7 +100,7 @@ export function useContactConsent(partnerId: string, enabled: boolean): ContactC
     isLoading: enabled && query.isPending,
     isLoadError: query.isError,
     isChanging: mutation.isPending,
-    errorMessage: messageOf(mutation.error),
+    errorMessage: messageOf(mutation.error, mutation.variables),
     change: (action) => {
       if (!mutation.isPending) mutation.mutate(action);
     },
