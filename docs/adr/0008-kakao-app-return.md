@@ -5,7 +5,7 @@
 - 상태: 결정됨(Android·iOS 실기기 확인)
 - 결정한 사람: iaruok (iOS 확인은 uukdo)
 - 관련: 0003 결정 1(redirect URI), 0006 결정 4(복귀 방식은 기기 시험으로 확인하고 별도 ADR로 남김)
-- 바뀜: iOS 방식은 [0017](0017-ios-kakao-web-auth.md)으로 바뀌었다.
+- 바뀜: iOS 방식은 [0017](0017-ios-kakao-web-auth.md)으로 바뀌었다. 결정 3의 앱 안 브라우저 닫기는 Android에서 하지 않는다([0033](0033-android-kakao-callback-no-browser-close.md)).
 
 ## 배경
 

@@ -42,6 +42,13 @@ export function PlatformBridge() {
     navigate: goTo,
   });
 
+  // 카카오 콜백 화면으로 보낸 뒤 그 화면을 떠날 때까지 true. 화면이 바뀌기 전에 연달아 온 콜백도 막도록 바로 표시한다.
+  const handlingKakaoCallbackRef = useRef(false);
+  const onKakaoCallback = location.pathname === paths.kakaoCallback;
+  useEffect(() => {
+    if (!onKakaoCallback) handlingKakaoCallbackRef.current = false;
+  }, [onKakaoCallback]);
+
   // 구독은 한 번만 하고, 처리할 때는 가장 최근 값을 읽는다.
   const latest = useRef({ location, navigate, queryClient, revalidateSession });
   useEffect(() => {
@@ -84,7 +91,11 @@ export function PlatformBridge() {
       if (!path) return;
       const { navigate: go } = latest.current;
       if (isKakaoCallback(path)) {
-        // 카카오 로그인을 띄운 앱 안 브라우저를 닫고, 콜백 화면이 로그인을 마친다.
+        // 콜백 화면이 앞의 콜백을 처리하는 동안 다시 온 콜백은 무시한다.
+        // 바꿔 끼우면 처리 중이던 로그인을 버리고, 이미 쓴 state로 다시 대조해 실패 안내를 띄운다.
+        if (handlingKakaoCallbackRef.current) return;
+        handlingKakaoCallbackRef.current = true;
+        // 카카오 로그인을 띄운 앱 안 브라우저를 닫고(iOS), 콜백 화면이 로그인을 마친다.
         // 로그인 화면 대신 콜백이 들어서도록 바꿔 끼워, 뒤로가기로 로그인 화면에 돌아오지 않게 한다.
         void externalBrowser.close();
         void go(path, { replace: true });

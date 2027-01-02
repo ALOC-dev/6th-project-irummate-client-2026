@@ -40,6 +40,7 @@ beforeEach(() => {
 afterEach(() => {
   Object.assign(env, { kakaoRedirectUri: originalRedirectUri });
   window.history.replaceState(null, '');
+  window.sessionStorage.removeItem('irummate.kakaoOAuthState');
 });
 
 async function renderAt(route: string, session: 'certified' | 'anonymous' = 'certified') {
@@ -145,6 +146,37 @@ describe('PlatformBridge 앱 연결 주소', () => {
     act(() => openUrl('https://test.example.com/oauth/kakao/callback?code=c&state=s'));
     expect(close).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith('/oauth/kakao/callback?code=c&state=s', expect.objectContaining({ replace: true }));
+  });
+
+  it('콜백을 처리하는 동안 다시 온 카카오 콜백은 무시한다', async () => {
+    const close = vi.spyOn(externalBrowser, 'close').mockResolvedValue();
+    // 코드 교환 응답을 붙잡아 콜백 화면이 처리 중인 상태로 둔다.
+    server.use(http.get('*/api/auth/kakao/callback', () => new Promise<never>(() => {})));
+    window.sessionStorage.setItem('irummate.kakaoOAuthState', 's1');
+    const { router } = await renderAt(paths.login, 'anonymous');
+    const navigate = vi.spyOn(router, 'navigate');
+
+    act(() => openUrl('https://test.example.com/oauth/kakao/callback?code=c1&state=s1'));
+    await waitFor(() => expect(router.state.location.pathname).toBe(paths.kakaoCallback), slow);
+    act(() => openUrl('https://test.example.com/oauth/kakao/callback?code=c2&state=s1'));
+    act(() => openUrl('https://test.example.com/oauth/kakao/callback?code=c3&state=s1'));
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(router.state.location.search).toBe('?code=c1&state=s1');
+  });
+
+  it('콜백 화면을 떠난 뒤에는 새 카카오 콜백을 다시 받는다', async () => {
+    vi.spyOn(externalBrowser, 'close').mockResolvedValue();
+    const { router } = await renderAt(paths.login, 'anonymous');
+
+    // 저장한 state가 없어 콜백 화면은 곧바로 로그인 화면으로 돌아간다.
+    act(() => openUrl('https://test.example.com/oauth/kakao/callback?code=c1&state=s1'));
+    await waitFor(() => expect(router.state.location.search).toContain('error=invalid'), slow);
+    const navigate = vi.spyOn(router, 'navigate');
+    act(() => openUrl('https://test.example.com/oauth/kakao/callback?code=c2&state=s2'));
+
+    expect(navigate).toHaveBeenCalledWith('/oauth/kakao/callback?code=c2&state=s2', expect.objectContaining({ replace: true }));
   });
 
   it('같은 도메인의 다른 주소면 그 화면으로 간다', async () => {
