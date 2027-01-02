@@ -43,7 +43,7 @@
 
    앱이 꺼져 있었으면 로그인 상태가 복구된 뒤에 옮긴다.
 8. 앱을 보고 있을 때 알림이 오면 알림 목록과 안 읽은 개수를 다시 받는다. 보고 있는 채팅방의 메시지는 건너뛴다(실시간 연결이 먼저 보여 줌). 화면 안 띠 알림은 시안이 나오면 더한다.
-9. 알림 설정 화면은 실제 기기 권한을 읽고, 앱에 돌아오면 다시 읽는다. "설정으로 이동"은 `push.openSettings()`를 부르고, 열지 못하면 지금처럼 "준비 중"을 보인다.
+9. 알림 설정 화면은 실제 기기 권한을 읽고, 앱에 돌아오면 다시 읽는다. "설정으로 이동"은 `push.openSettings()`를 부르고, 열지 못하면 휴대폰 설정에서 직접 열라고 안내한다.
 
 ## 계약 변경 (iaruok 리뷰)
 
@@ -59,7 +59,7 @@
 - 앱을 보고 있을 때 온 푸시는 iOS도 시스템 배너를 띄우지 않는다(`capacitor.config.ts`의 `FirebaseMessaging.presentationOptions: []`, Android 기본 동작과 같음). 권한 요청에는 영향이 없다(플러그인이 알림·배지·소리를 늘 요청).
 - iOS: `aps-environment` 권한(development, 배포 서명 때 Xcode가 production으로 바꿈), Background Modes의 remote-notification, `AppDelegate`에서 APNs 등록 결과를 플러그인에 넘김.
 - FCM 자동 초기화를 껐다(Android `firebase_messaging_auto_init_enabled`, iOS `FirebaseMessagingAutoInitEnabled`). 알림을 허용하기 전에는 메시징 토큰을 만들지 않고, 허용한 뒤 `push.getToken()`이 받는다(이슈 #163).
-- 기기 알림 설정 화면 열기(`push.openSettings`)는 여는 플러그인이 없어 그대로 `false`다.
+- 기기 알림 설정 화면 열기(`push.openSettings`)는 앱 안에 둔 작은 플러그인 `AppSettings`(iOS `AppSettingsPlugin.swift`, Android `AppSettingsPlugin.java`)가 한다. 화면 하나를 여는 일이라 패키지를 더하지 않았다. iOS 16·Android 8보다 낮으면 이 앱의 설정 화면을 연다(2027-01-02 추가).
 
 ## 선택형 신청과 해제 (이슈 #163, 2027-01-01 추가)
 

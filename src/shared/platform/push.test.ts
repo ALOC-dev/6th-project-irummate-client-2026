@@ -22,9 +22,11 @@ const FirebaseMessaging = vi.hoisted(() => ({
   addListener: vi.fn(),
 }));
 
+const AppSettings = vi.hoisted(() => ({ openNotifications: vi.fn() }));
+
 vi.mock('@capacitor/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@capacitor/core')>()),
-  registerPlugin: () => FirebaseMessaging,
+  registerPlugin: (name: string) => (name === 'AppSettings' ? AppSettings : FirebaseMessaging),
 }));
 
 let push: typeof import('./push').push;
@@ -104,6 +106,18 @@ describe('push 어댑터', () => {
 
     expect(handler).toHaveBeenNthCalledWith(1, { type: '' });
     expect(handler).toHaveBeenNthCalledWith(2, { type: '', targetType: undefined, targetId: undefined });
+  });
+
+  it('기기 알림 설정 화면을 열고, 웹이거나 열지 못하면 false로 답한다', async () => {
+    AppSettings.openNotifications.mockResolvedValueOnce({ opened: true });
+    expect(await push.openSettings()).toBe(true);
+
+    AppSettings.openNotifications.mockRejectedValueOnce(new Error('not implemented'));
+    expect(await push.openSettings()).toBe(false);
+
+    state.platform = 'web';
+    expect(await push.openSettings()).toBe(false);
+    expect(AppSettings.openNotifications).toHaveBeenCalledTimes(2);
   });
 
   it('토큰 갱신을 넘기고, 구독을 풀면 플러그인 구독도 지운다', async () => {
