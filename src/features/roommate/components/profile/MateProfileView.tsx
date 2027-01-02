@@ -15,7 +15,7 @@ import { isStaleReaction } from '../../model/matchingBlock';
 import type { MatchCardStatus, ReactionView } from '../../model/reactionState';
 import { ConfirmedMark } from '../ConfirmedMark';
 import { CountUp } from '../CountUp';
-import { GlassTag, TraitTag } from '../GlassTag';
+import { CardTagPill, TraitTag } from '../TraitTag';
 import { RelationMark, RoommateIcon } from '../RoommateIcon';
 import { ScoreBar } from '../ScoreBar';
 import { SmileFace } from '../SmileFace';
@@ -51,9 +51,9 @@ const TAB_ITEMS = [
 
 function Pill({ kind }: { kind: 'received' | 'sent' }) {
   return (
-    <GlassTag icon={<RelationMark kind={kind} size={16} />}>
+    <CardTagPill icon={<RelationMark kind={kind} size={16} />}>
       {kind === 'received' ? PROFILE_COPY.likedMe : PROFILE_COPY.likedByMe}
-    </GlassTag>
+    </CardTagPill>
   );
 }
 

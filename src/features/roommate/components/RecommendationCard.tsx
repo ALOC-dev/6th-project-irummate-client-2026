@@ -7,7 +7,7 @@ import { displayScore } from '../model/compatibility';
 import type { MatchCard } from '../model/matchCard';
 import { toReactionView } from '../model/reactionState';
 import { CountUp } from './CountUp';
-import { TraitTag } from './GlassTag';
+import { TraitTag } from './TraitTag';
 import { RelationMark } from './RoommateIcon';
 import { ScoreBar } from './ScoreBar';
 
