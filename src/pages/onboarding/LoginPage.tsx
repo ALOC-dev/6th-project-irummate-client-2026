@@ -32,7 +32,7 @@ const TEXT_LINK =
 // 소셜 로그인 시 안내 전문은 "로그인 전 안내 보기" 시트로 연다.
 // "심사용 계정 로그인"은 출시 앱 빌드에서만 보인다. 그 밖의 빌드는 주소에 ?sheet=review가 있어도 열지 않는다(ADR 0030).
 // 심사용 로그인의 진행 상태·닫기 규칙은 useReviewLoginSheet에 있다. 로그인은 한 번에 하나만 유효하다. 카카오·Apple을 시작하면 응답을 기다리던 심사용 요청은 취소한다(결과를 버림).
-// Apple 로그인 중에는 심사용 계정 로그인을 열지 못한다. Apple 서버 응답이 20초 넘게 걸리면 요청 취소를 보인다(ADR 0030).
+// Apple 로그인 중에는 심사용 계정 로그인을 열지 못한다. Apple 서버 응답(nonce, 로그인)이 20초 넘게 걸리면 요청 취소를 보인다(ADR 0030).
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();

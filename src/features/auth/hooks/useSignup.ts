@@ -39,8 +39,6 @@ export function useSignup(): Signup {
     // 가입 응답도 재발급 쿠키를 심는다. 로그인과 같이 시도를 받는다(ADR 0030).
     const attempt = beginLogin();
     try {
-      // 쿠키 정리가 진행 중이면 끝난 뒤 보낸다.
-      await attempt.ready();
       let accessToken: string;
       try {
         accessToken = await signupRequest({ ...consents, signupToken });

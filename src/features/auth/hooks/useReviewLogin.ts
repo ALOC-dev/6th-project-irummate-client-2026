@@ -43,12 +43,6 @@ export function useReviewLogin(): ReviewLogin {
         setError(next);
       };
       try {
-        // 쿠키 정리가 진행 중이면 끝난 뒤 보낸다. 그 사이 취소했으면 보내지 않는다.
-        await attempt.ready();
-        if (!attempt.isCurrent()) {
-          settle(null);
-          return null;
-        }
         const accessToken = await reviewLogin(request);
         // 그 사이 취소했거나 다른 로그인을 시작했으면 토큰을 쓰지 않는다. 임시 가입 토큰도 건드리지 않는다.
         if (!attempt.accept(accessToken)) {

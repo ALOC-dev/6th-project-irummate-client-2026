@@ -85,6 +85,16 @@ export async function logout(): Promise<void> {
   await apiClient.post('/api/auth/logout', undefined, { withCredentials: true });
 }
 
+// POST /api/auth/logout?scope=token (operationId: logout). 헤더의 접근 토큰이 가리키는 세션만 끊는다. 성공은 200이고 여러 번 보내도 같다.
+// 재발급 쿠키는 읽지도 지우지도 않는다(응답에 쿠키 없음). 늦게 온 로그인 응답이 만든 세션을 끊을 때 쓴다(ADR 0030).
+// 지금 로그인한 사용자의 토큰이 붙지 않게 공개 클라이언트에 토큰을 직접 붙여 보낸다. 401이어도 재발급하지 않는다.
+export async function logoutTokenScope(accessToken: string): Promise<void> {
+  await publicClient.post('/api/auth/logout', undefined, {
+    params: { scope: 'token' },
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+}
+
 // DELETE /api/users/me (operationId: withdraw)
 export async function withdraw(): Promise<void> {
   await apiClient.delete('/api/users/me');

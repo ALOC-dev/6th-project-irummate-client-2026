@@ -32,7 +32,7 @@ setupReleaseBuild();
 const credential = { identityToken: 'id-token', authorizationCode: 'auth-code' };
 
 describe('심사용 로그인과 다른 로그인의 충돌', () => {
-  it('늦어진 시트를 닫고 Apple(B)로 로그인한 뒤 심사용 응답(A)이 와도 A로 바뀌지 않는다. 쿠키를 정리하고 다시 로그인을 안내한다', async () => {
+  it('늦어진 시트를 닫고 Apple(B)로 로그인한 뒤 심사용 응답(A)이 와도 A로 바뀌지 않는다. A 세션을 끊고 다시 로그인을 안내한다', async () => {
     const { state, releaseReview } = twoAccountServer();
     vi.spyOn(appleSignIn, 'authorize').mockResolvedValue({ status: 'success', credential });
     const { user, router, sheet } = await openSheet({ platform: 'ios' });
@@ -49,8 +49,8 @@ describe('심사용 로그인과 다른 로그인의 충돌', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe(paths.login), slow);
     expect(await screen.findByText('로그인 정보가 바뀌어 로그아웃했어요. 다시 로그인해 주세요')).toBeInTheDocument();
     expect(state.statusAsA).toBe(0);
-    expect(state.logoutCalls).toBe(1);
-    expect(state.jar).toBeNull();
+    await waitFor(() => expect(state.tokenLogouts).toEqual(['a']));
+    expect(state.cookieLogouts).toBe(0);
   });
 
   it('Apple 로그인 중에는 심사용 계정 로그인을 열지 못한다', async () => {

@@ -49,10 +49,7 @@ export function useKakaoCallback(): KakaoCallbackResult {
 
     // 코드 교환 응답은 재발급 쿠키를 심는다. 이전에 시작한 로그인(예: 응답을 기다리던 심사용 로그인)은 무효가 된다(ADR 0030).
     const attempt = beginLogin();
-    // 쿠키 정리가 진행 중이면 끝난 뒤 코드를 교환한다.
-    attempt
-      .ready()
-      .then(() => kakaoCallback(code))
+    kakaoCallback(code)
       .then(async (outcome) => {
         if (outcome.status === 'signupRequired') {
           if (!attempt.isCurrent()) throw new StaleLoginError();

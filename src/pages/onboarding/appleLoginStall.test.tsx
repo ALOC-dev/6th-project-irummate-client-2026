@@ -62,6 +62,30 @@ describe('Apple 로그인: 서버 응답이 늦을 때', () => {
     expect(calls.count).toBe(2);
   });
 
+  it('nonce 응답이 늦어도 안내와 요청 취소를 보이고, 취소하면 Apple 로그인 창을 열지 않는다', async () => {
+    const authorize = vi.spyOn(appleSignIn, 'authorize').mockResolvedValue({ status: 'success', credential });
+    let releaseNonce: () => void = () => undefined;
+    const nonceGate = new Promise<void>((resolve) => {
+      releaseNonce = resolve;
+    });
+    server.use(
+      http.get('*/api/auth/apple/nonce', async () => {
+        await nonceGate;
+        return undefined;
+      }),
+    );
+    const { user, router } = await openLogin({ platform: 'ios' });
+
+    await user.click(screen.getByRole('button', { name: 'Apple로 등록' }));
+    await user.click(await screen.findByRole('button', { name: '요청 취소' }, slow));
+    expect(screen.getByRole('button', { name: 'Apple로 등록' })).toBeEnabled();
+    releaseNonce();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    expect(authorize).not.toHaveBeenCalled();
+    expect(router.state.location.pathname).toBe(paths.login);
+  });
+
   it('Apple 로그인 창이 오래 열려 있는 동안에는 안내하지 않는다', async () => {
     let finish: (result: AppleSignInResult) => void = () => undefined;
     vi.spyOn(appleSignIn, 'authorize').mockReturnValue(

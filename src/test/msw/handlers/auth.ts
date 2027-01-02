@@ -147,7 +147,12 @@ export function createAuthHandlers({ refresh = 'ok' }: AuthHandlerOptions = {}) 
       if (scenario.session === 'certified') setSessionScenario({ session: 'certified' });
       return new HttpResponse(null, { status: 204 });
     }),
-    http.post('*/api/auth/logout', () => {
+    http.post('*/api/auth/logout', ({ request }) => {
+      // scope=token: 헤더의 접근 토큰 세션만 끊고 재발급 쿠키는 건드리지 않는다. 이 가짜 서버의 세션은 하나라, 그 세션의 토큰일 때만 비로그인으로 돌린다.
+      if (new URL(request.url).searchParams.get('scope') === 'token') {
+        if (request.headers.get('Authorization') === `Bearer ${mswAccessToken}`) setSessionScenario({ session: 'anonymous' });
+        return ok(null);
+      }
       setSessionScenario({ session: 'anonymous' });
       return ok(null);
     }),

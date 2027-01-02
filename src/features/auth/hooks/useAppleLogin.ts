@@ -15,7 +15,7 @@ export interface AppleLogin {
   // 실패하면 오류를 던진다. 사용자가 Apple 로그인 창을 닫았거나, 이미 진행 중인데 다시 눌렀거나, 요청을 취소했으면 cancelled다(화면은 아무것도 하지 않음).
   login(): Promise<AppleLoginResult>;
   isLoggingIn: boolean;
-  // Apple 로그인 창을 닫은 뒤 서버 로그인 응답을 기다리는 중. 화면은 오래 걸리면 요청 취소를 보인다(ADR 0030).
+  // 서버 응답(nonce, 로그인)을 기다리는 중. Apple 로그인 창이 열려 있는 동안은 false다. 화면은 오래 걸리면 요청 취소를 보인다(ADR 0030).
   isWaitingForServer: boolean;
   // 요청 취소. 기다리던 서버 응답의 결과를 버리고 다시 누를 수 있게 한다. 네트워크 요청 자체는 취소하지 못한다.
   abandon(): void;
@@ -36,13 +36,16 @@ export function useAppleLogin(): AppleLogin {
     const attempt = beginLogin();
     attemptRef.current = attempt;
     setIsLoggingIn(true);
+    setIsWaitingForServer(true);
     try {
       const nonce = await appleNonce();
+      // nonce를 기다리다 취소했으면 Apple 로그인 창을 열지 않는다.
+      if (!attempt.isCurrent()) return { status: 'cancelled' };
+      setIsWaitingForServer(false);
       const result = await appleSignIn.authorize(nonce);
       if (result.status === 'cancelled') return result;
-      await attempt.ready();
       if (!attempt.isCurrent()) return { status: 'cancelled' };
-      if (attemptRef.current === attempt) setIsWaitingForServer(true);
+      setIsWaitingForServer(true);
       const outcome = await appleLogin({ ...result.credential, nonce });
       if (outcome.status === 'signupRequired') {
         if (!attempt.isCurrent()) return { status: 'cancelled' };

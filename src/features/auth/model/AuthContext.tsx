@@ -2,12 +2,14 @@ import { createContext, useCallback, useEffect, useMemo, useRef, useState, type 
 
 import { isAppError, refreshAccessToken } from '@shared/api';
 
-import { fetchAuthStatus, fetchRequiredConsentsAgreed, logout } from '../api/authApi';
+import { fetchAuthStatus, fetchRequiredConsentsAgreed, logoutTokenScope } from '../api/authApi';
 import { readAccessTokenSubject } from './accessTokenSubject';
 import { createAuthOperationCoordinator, type LoginAttempt } from './authOperationCoordinator';
 import { authEvents } from './authEvents';
 import { readOnboardingProgress } from './onboardingProgress';
 import { getOnboardingStage } from './onboardingStage';
+import { refreshedTokenGuard } from './refreshedTokenGuard';
+import { sessionCleanupMark } from './sessionCleanupMark';
 import { sessionResetNotice } from './sessionResetNotice';
 import { toSessionUser } from './sessionUser';
 import { tokenStorage } from './tokenStorage';
@@ -35,11 +37,42 @@ type SessionState = Pick<Session, 'status' | 'user' | 'startError'>;
 const loading: SessionState = { status: 'loading', user: null };
 const anonymous: SessionState = { status: 'anonymous', user: null };
 
+// 늦게 온 로그인 응답이 만든 세션을 그 접근 토큰으로 끊는다(ADR 0030). 응답을 기다리지 않는다.
+// 그 세션이 기기 재발급 쿠키의 주인이면 끊을 때까지 앱 시작 정리 표시를 남긴다. 실패하면 표시가 남아 다음 실행에서 정리한다.
+function revokeTokenSession(accessToken: string, ownsCookie: boolean): void {
+  const done = ownsCookie ? sessionCleanupMark.set() : undefined;
+  logoutTokenScope(accessToken).then(
+    () => done?.(),
+    () => {},
+  );
+}
+
+// 앱 시작 정리(ADR 0030). 지난 실행에서 끊지 못한 세션이 재발급 쿠키에 남아 있을 수 있어, 그 세션으로 들어가지 않고 끊는다.
+// 재발급 요청은 평소 시작과 같이 한 번이고, 끝날 때까지 시작 화면을 유지한다(그 사이 새 로그인이 시작되지 않는다).
+// 받은 토큰은 메모리에서 바로 지우고, 세션 끊기는 쿠키를 건드리지 않는 요청이라 이후의 로그인과 부딪히지 않는다.
+async function discardLeftoverSession(): Promise<null> {
+  let accessToken: string;
+  try {
+    accessToken = await refreshAccessToken();
+  } catch (error) {
+    // 401·403: 쿠키의 세션이 이미 끊겼다(통신 계층이 비로그인으로 바꾼다). 연결 끊김·서버 오류는 표시를 남기고 평소 시작 실패로 둔다.
+    if (isAppError(error) && (error.status === 401 || error.status === 403)) {
+      sessionCleanupMark.clear();
+      return null;
+    }
+    throw error;
+  }
+  tokenStorage.clear();
+  revokeTokenSession(accessToken, true);
+  return null;
+}
+
 // 서버 상태 → 판정 → 화면용 사용자. 판정 규칙은 onboardingStage 한 곳에만 있다.
 async function loadSessionUser(): Promise<SessionUser | null> {
   // 앱을 다시 열면 메모리의 접근 토큰이 비어 있다. 기기에서 불러오는 단계 없이 재발급으로 채운다.
   // 로그인 완료 중에는 새 토큰이 이미 들어 있어 재발급하지 않는다.
   const hadToken = Boolean(tokenStorage.get());
+  if (!hadToken && sessionCleanupMark.isSet()) return discardLeftoverSession();
   if (!hadToken) await refreshAccessToken();
   let status = await fetchAuthStatus();
   // 서버는 상태 확인에서 만료·폐기된 접근 토큰을 401로 막지 않고 200 + authenticated: false로 답한다(공개 경로라서).
@@ -88,10 +121,11 @@ export function AuthProvider({ children, onUserSwitch }: AuthProviderProps) {
     const switchUser = (nextUserId: SessionUser['id'] | null) => {
       const previous = userIdRef.current;
       userIdRef.current = nextUserId;
+      refreshedTokenGuard.expect(nextUserId);
       if (previous !== null && previous !== nextUserId) onUserSwitchRef.current?.();
     };
-    // 섞인 쿠키를 정리하기 시작할 때 로그인해 있던 사용자(ADR 0030).
-    let revokedUserId: SessionUser['id'] | null = null;
+    // 이전에 그린 AuthProvider가 남긴 사용자를 지운다. 새 Provider는 비로그인에서 시작한다.
+    refreshedTokenGuard.expect(null);
     const becomeAnonymous = () => {
       switchUser(null);
       setState(anonymous);
@@ -130,19 +164,18 @@ export function AuthProvider({ children, onUserSwitch }: AuthProviderProps) {
         tokenStorage.clear();
         becomeAnonymous();
       },
-      // 늦게 온 로그인 응답으로 재발급 쿠키가 섞였을 수 있다. 서버가 쿠키의 세션을 끊고 쿠키를 지운다(ADR 0030).
-      revokeSession: () => {
-        revokedUserId = userIdRef.current;
-        return logout();
-      },
-      // 로그인 중이던 사용자였으면 로그인 화면이 이유를 안내한다. 정리 중에 만료로 먼저 비로그인이 됐어도 안내한다.
+      // 늦게 온 로그인 응답의 세션을 끊는다(ADR 0030).
+      revokeTokenSession,
+      // 재발급 쿠키가 다른 계정의 것으로 바뀌었다. 로그인 중이던 사용자였으면 로그인 화면이 이유를 안내한다.
       commitSessionRevoked: () => {
-        if (revokedUserId !== null || userIdRef.current !== null) sessionResetNotice.raise();
-        revokedUserId = null;
+        if (userIdRef.current !== null) sessionResetNotice.raise();
         tokenStorage.clear();
         becomeAnonymous();
       },
+      // 새 로그인이 재발급 쿠키를 덮었으니 앱 시작 정리도 필요 없다.
+      commitCookieReplaced: () => sessionCleanupMark.clear(),
       isCurrentUserToken: (accessToken) => userIdRef.current !== null && readAccessTokenSubject(accessToken) === userIdRef.current,
+      getAccessToken: () => tokenStorage.get(),
       loadCurrentUser: loadSessionUser,
       removeAccessToken: () => tokenStorage.clear(),
       setAccessToken: (accessToken) => tokenStorage.set(accessToken),
@@ -163,9 +196,11 @@ export function AuthProvider({ children, onUserSwitch }: AuthProviderProps) {
     start();
     const unsubscribeExpired = authEvents.subscribe('expired', coordinator.handleAuthExpired);
     const unsubscribeRefreshed = authEvents.subscribe('tokenRefreshed', coordinator.handleTokenRefreshed);
+    const unsubscribeMismatch = refreshedTokenGuard.listen(coordinator.handleRefreshedTokenMismatch);
     return () => {
       unsubscribeExpired();
       unsubscribeRefreshed();
+      unsubscribeMismatch();
     };
   }, [coordinator, start]);
 
