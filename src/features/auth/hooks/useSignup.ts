@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { toAppError } from '@shared/api';
 
 import { cancelSignup, signup as signupRequest } from '../api/authApi';
+import { StaleLoginError } from '../model/authOperationCoordinator';
 import { signupTokenStorage } from '../model/signupToken';
 import { isSignupTokenRejected, type SignupConsents } from '../model/socialLogin';
 import type { SessionUser } from '../model/types';
@@ -24,7 +25,7 @@ export interface Signup {
 // 신규 회원 가입(이슈 #160). 소셜 로그인이 SIGNUP_REQUIRED를 주면 훅이 토큰을 메모리에 두고, 가입 화면이 이 훅으로 가입한다.
 // 가입 전에는 계정도 로그인 상태도 없다. 화면 이동은 호출한 화면이 결과를 보고 한다.
 export function useSignup(): Signup {
-  const { completeLogin } = useAuthActions();
+  const { beginLogin, completeLogin } = useAuthActions();
   const [isSubmitting, setIsSubmitting] = useState(false);
   // 버튼을 빠르게 두 번 눌러도 가입 요청은 한 번만 보낸다.
   const runningRef = useRef(false);
@@ -35,7 +36,11 @@ export function useSignup(): Signup {
     if (runningRef.current) throw new Error('가입 요청이 이미 진행 중입니다.');
     runningRef.current = true;
     setIsSubmitting(true);
+    // 가입 응답도 재발급 쿠키를 심는다. 로그인과 같이 시도를 받는다(ADR 0030).
+    const attempt = beginLogin();
     try {
+      // 쿠키 정리가 진행 중이면 끝난 뒤 보낸다.
+      await attempt.ready();
       let accessToken: string;
       try {
         accessToken = await signupRequest({ ...consents, signupToken });
@@ -46,14 +51,16 @@ export function useSignup(): Signup {
         signupTokenStorage.clear();
         return { status: 'expired' };
       }
+      if (!attempt.accept(accessToken)) throw new StaleLoginError();
       // 계정이 생겼으니 임시 토큰은 더 쓰지 않는다. 로그인 완료(사용자 확인)가 실패하면 그 오류를 그대로 던진다.
       signupTokenStorage.clear();
-      return { status: 'success', user: await completeLogin(accessToken) };
+      return { status: 'success', user: await completeLogin(accessToken, attempt) };
     } finally {
+      attempt.finish();
       runningRef.current = false;
       setIsSubmitting(false);
     }
-  }, [completeLogin]);
+  }, [beginLogin, completeLogin]);
 
   const hasPendingSignup = useCallback(() => signupTokenStorage.get() !== null, []);
   const cancel = useCallback(() => {

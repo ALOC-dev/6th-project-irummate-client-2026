@@ -2,11 +2,13 @@ import { createContext, useCallback, useEffect, useMemo, useRef, useState, type 
 
 import { isAppError, refreshAccessToken } from '@shared/api';
 
-import { fetchAuthStatus, fetchRequiredConsentsAgreed } from '../api/authApi';
-import { createAuthOperationCoordinator } from './authOperationCoordinator';
+import { fetchAuthStatus, fetchRequiredConsentsAgreed, logout } from '../api/authApi';
+import { readAccessTokenSubject } from './accessTokenSubject';
+import { createAuthOperationCoordinator, type LoginAttempt } from './authOperationCoordinator';
 import { authEvents } from './authEvents';
 import { readOnboardingProgress } from './onboardingProgress';
 import { getOnboardingStage } from './onboardingStage';
+import { sessionResetNotice } from './sessionResetNotice';
 import { toSessionUser } from './sessionUser';
 import { tokenStorage } from './tokenStorage';
 import type { Session, SessionStartError, SessionUser } from './types';
@@ -15,8 +17,11 @@ export const AuthContext = createContext<Session | null>(null);
 
 // 세션을 바꾸는 동작. 같은 feature의 훅(로그인·콜백·로그아웃·탈퇴)만 쓰고 index.ts로 공개하지 않는다.
 export interface AuthActions {
-  // 카카오 코드 교환으로 받은 접근 토큰을 넣고 사용자를 확인한다. 확인한 사용자를 돌려준다.
-  completeLogin(accessToken: string): Promise<SessionUser>;
+  // 재발급 쿠키를 받을 수 있는 요청(로그인·가입)을 보내기 전에 시도를 받는다. 새 시도를 받으면 이전 시도는 무효다(ADR 0030).
+  beginLogin(): LoginAttempt;
+  // 로그인 응답으로 받은 접근 토큰을 넣고 사용자를 확인한다. 확인한 사용자를 돌려준다.
+  // attempt가 무효면 아무것도 바꾸지 않고 StaleLoginError를 던진다.
+  completeLogin(accessToken: string, attempt?: LoginAttempt): Promise<SessionUser>;
   // 이 기기의 로그인 정보(메모리 토큰, 이번 실행의 약관 동의)를 지우고 비로그인으로 둔다. 서버 요청은 하지 않는다.
   signOut(): void;
   // 앱 복귀 때 사용자를 다시 확인한다. 세션이 유효하면 true. 실패해도 연결 문제면 지금 상태를 그대로 둔다.
@@ -85,6 +90,8 @@ export function AuthProvider({ children, onUserSwitch }: AuthProviderProps) {
       userIdRef.current = nextUserId;
       if (previous !== null && previous !== nextUserId) onUserSwitchRef.current?.();
     };
+    // 섞인 쿠키를 정리하기 시작할 때 로그인해 있던 사용자(ADR 0030).
+    let revokedUserId: SessionUser['id'] | null = null;
     const becomeAnonymous = () => {
       switchUser(null);
       setState(anonymous);
@@ -123,6 +130,19 @@ export function AuthProvider({ children, onUserSwitch }: AuthProviderProps) {
         tokenStorage.clear();
         becomeAnonymous();
       },
+      // 늦게 온 로그인 응답으로 재발급 쿠키가 섞였을 수 있다. 서버가 쿠키의 세션을 끊고 쿠키를 지운다(ADR 0030).
+      revokeSession: () => {
+        revokedUserId = userIdRef.current;
+        return logout();
+      },
+      // 로그인 중이던 사용자였으면 로그인 화면이 이유를 안내한다. 정리 중에 만료로 먼저 비로그인이 됐어도 안내한다.
+      commitSessionRevoked: () => {
+        if (revokedUserId !== null || userIdRef.current !== null) sessionResetNotice.raise();
+        revokedUserId = null;
+        tokenStorage.clear();
+        becomeAnonymous();
+      },
+      isCurrentUserToken: (accessToken) => userIdRef.current !== null && readAccessTokenSubject(accessToken) === userIdRef.current,
       loadCurrentUser: loadSessionUser,
       removeAccessToken: () => tokenStorage.clear(),
       setAccessToken: (accessToken) => tokenStorage.set(accessToken),
@@ -155,7 +175,8 @@ export function AuthProvider({ children, onUserSwitch }: AuthProviderProps) {
   );
   const actions = useMemo<AuthActions>(
     () => ({
-      completeLogin: (accessToken) => coordinator.completeLogin(accessToken),
+      beginLogin: () => coordinator.beginLogin(),
+      completeLogin: (accessToken, attempt) => coordinator.completeLogin(accessToken, attempt),
       signOut: () => {
         tokenStorage.clear();
         // 진행 중이던 상태 확인이 늦게 끝나도 로그인 상태로 되돌리지 못하게 한다.
