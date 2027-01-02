@@ -34,10 +34,10 @@ export function PageHeader({
 
   return (
     <header className={[
-      'z-20 bg-glass-bar pt-[var(--safe-area-top)] shadow-[inset_0_-1px_0_var(--color-glass-edge)] [backdrop-filter:var(--glass-filter)]',
-      sticky ? 'sticky top-0' : '',
+      'z-20 bg-glass-bar shadow-[inset_0_-1px_0_var(--color-glass-edge)] [backdrop-filter:var(--glass-filter)]',
+      sticky ? 'sticky-bar' : 'pt-[var(--safe-area-top)]',
     ].join(' ')}>
-      <div className="mx-auto flex min-h-[var(--topbar-height)] w-full max-w-[480px] items-center gap-1 px-2">
+      <div className="mx-auto flex min-h-[var(--topbar-height)] sticky-bar-row w-full max-w-[480px] items-center gap-1 px-2">
         {leading || centered ? <div className={['flex shrink-0 items-center gap-2', centered ? 'min-w-11' : ''].join(' ')}>{leading}</div> : null}
         <div className={['min-w-0 flex-1 px-2', centered ? 'text-center' : ''].join(' ')}>
           {eyebrow ? <p className="text-caption font-semibold text-fg-brand">{eyebrow}</p> : null}

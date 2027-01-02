@@ -1,0 +1,95 @@
+/* 눈과 입만 있는 표정 세 가지(features/roommate SmileFace). 모두 4초마다 되풀이한다. */
+@layer components {
+  .face { overflow: visible; }
+
+  .face-eyes { transform-origin: 12px 6.4px; }
+  .face-mouth { transform-origin: 12px 13px; }
+  .face-right-eye,
+  .face-closed-eye { transform-origin: 16.8px 6px; }
+
+  .face-smile .face-eyes { animation: face-blink 4s 900ms infinite both; }
+  .face-smile .face-mouth { animation: face-grin 4s 900ms infinite both; }
+
+  .face-wink {
+    transform-origin: 50% 60%;
+    animation: face-tilt 4s 500ms infinite both;
+  }
+
+  .face-wink .face-right-eye { animation: face-right-eye 4s 500ms infinite both; }
+  .face-wink .face-closed-eye { animation: face-closed-eye 4s 500ms infinite both; }
+  .face-wink .face-mouth { animation: face-wink-grin 4s 500ms infinite both; }
+
+  .face-curious {
+    transform-origin: 50% 60%;
+    animation: face-wonder 4s 300ms infinite both;
+  }
+
+  .face-curious .face-eyes { animation: face-look 4s 300ms infinite both; }
+
+  .face-curious .face-mouth {
+    transform-origin: 12px 15px;
+    animation: face-gasp 4s 300ms infinite both;
+  }
+
+  @keyframes face-blink {
+    0%, 4.5%, 9%, 100% { transform: none; animation-timing-function: ease-in-out; }
+    2%, 6.5% { transform: scaleY(0.14); animation-timing-function: ease-in-out; }
+  }
+
+  @keyframes face-grin {
+    0%, 40%, 100% { transform: none; animation-timing-function: var(--ease-irum-out); }
+    9%, 26% { transform: scale(1.06, 1.18); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  }
+
+  /* 윙크: 0~10% 두 눈을 뜨고, 13%에 감아 86%까지 그대로 둔다. */
+  @keyframes face-right-eye {
+    0%, 10%, 90%, 100% { opacity: 1; transform: none; }
+    12.9%, 87.1% { opacity: 1; transform: scaleY(0.3); }
+    13%, 87% { opacity: 0; transform: scaleY(0.3); }
+  }
+
+  @keyframes face-closed-eye {
+    0%, 12.9%, 87.1%, 100% { opacity: 0; transform: scale(0.9, 0.5); }
+    13% { opacity: 1; transform: scale(0.9, 0.5); animation-timing-function: var(--ease-irum-spring); }
+    18%, 86% { opacity: 1; transform: none; }
+    87% { opacity: 1; transform: scale(0.9, 0.5); }
+  }
+
+  @keyframes face-tilt {
+    0%, 10%, 48%, 100% { transform: none; animation-timing-function: var(--ease-irum-spring); }
+    18%, 32% { transform: rotate(7deg) scale(1.05); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  }
+
+  @keyframes face-wink-grin {
+    0%, 10%, 48%, 100% { transform: none; animation-timing-function: var(--ease-irum-out); }
+    18%, 32% { transform: scale(1.06, 1.18); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  }
+
+  /* 궁금: 다문 입이 톡 벌어지며 갸웃하고, 눈은 위를 보다가 한 번 깜빡인다. */
+  @keyframes face-wonder {
+    0%, 8%, 88%, 100% { transform: none; animation-timing-function: var(--ease-irum-spring); }
+    18%, 72% { transform: rotate(-9deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  }
+
+  @keyframes face-look {
+    0%, 8%, 88%, 100% { transform: none; animation-timing-function: var(--ease-irum-out); }
+    18%, 46% { transform: translate(0.9px, -0.9px); animation-timing-function: ease-in-out; }
+    48.5% { transform: translate(0.9px, -0.6px) scaleY(0.14); animation-timing-function: ease-in-out; }
+    51%, 72% { transform: translate(0.9px, -0.9px); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  }
+
+  @keyframes face-gasp {
+    0%, 8%, 92%, 100% { transform: scale(0.62, 0.3); animation-timing-function: var(--ease-irum-spring); }
+    18%, 78% { transform: none; animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .face,
+    .face .face-eyes,
+    .face .face-mouth,
+    .face .face-right-eye,
+    .face .face-closed-eye { animation: none; }
+
+    .face-wink .face-right-eye { opacity: 0; }
+  }
+}

@@ -331,7 +331,7 @@ export function ChatRoomView({
       {partnerBlocked ? (
         <p className="sticky bottom-0 z-20 m-0 flex min-h-[66px] items-center justify-center bg-glass-bar px-5 pb-[var(--safe-area-bottom)] text-body-sm text-fg-muted [backdrop-filter:var(--glass-filter)]">차단한 사용자와는 대화할 수 없어요</p>
       ) : <form
-        className="sticky bottom-0 z-20 bg-glass-bar shadow-[inset_0_1px_0_var(--color-glass-edge)] [backdrop-filter:var(--glass-filter)]"
+        className="sticky bottom-0 z-20 bg-glass-bar shadow-[inset_0_1px_0_var(--color-glass-edge)] [backdrop-filter:var(--glass-filter)] [mask-image:linear-gradient(black_calc(100%-var(--safe-area-bottom)),transparent)]"
         onSubmit={send}
       >
         <div className="mx-auto flex w-full max-w-[480px] items-center gap-2 px-3 pb-[calc(12px+var(--safe-area-bottom))] pt-2.5">

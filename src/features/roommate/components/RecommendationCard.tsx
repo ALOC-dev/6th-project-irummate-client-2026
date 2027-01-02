@@ -35,14 +35,14 @@ export function RecommendationCardBody({ card, active }: { card: MatchCard; acti
         </div>
       </div>
       {score === null ? null : (
-        <div className="mt-3 rounded-[20px] bg-[linear-gradient(160deg,var(--color-blue-450)_0%,var(--color-primary)_60%,var(--color-blue-600)_100%)] px-4 py-3.5 text-fg-on-brand">
-          <div className="mb-2 flex items-baseline justify-between">
-            <span className="text-body font-bold opacity-90">{MATCH_COPY.compatibility}</span>
-            <span className="text-title-1 leading-none font-extrabold tracking-irum-tight text-sun-400">
+        <div className="mt-4 px-0.5 pb-1">
+          <div className="mb-3 flex items-baseline justify-between">
+            <span className="text-body font-bold text-fg-strong">{MATCH_COPY.compatibility}</span>
+            <span className="text-[26px] leading-7 font-extrabold tracking-irum-tight text-fg-brand">
               <CountUp value={score} active={active} suffix="%" />
             </span>
           </div>
-          <ScoreBar value={active ? score : 0} label={MATCH_COPY.compatibility} onBrand />
+          <ScoreBar value={active ? score : 0} label={MATCH_COPY.compatibility} />
         </div>
       )}
     </div>

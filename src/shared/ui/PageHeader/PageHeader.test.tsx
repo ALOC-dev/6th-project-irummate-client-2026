@@ -9,7 +9,7 @@ describe('PageHeader', () => {
     expect(screen.getByRole('heading', { name: '매이트' })).toBeInTheDocument();
     expect(screen.getByText('함께하면 더 즐거워요')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '알림' })).toBeInTheDocument();
-    expect(screen.getByRole('banner')).toHaveClass('pt-[var(--safe-area-top)]');
+    expect(screen.getByRole('banner')).toHaveClass('sticky-bar');
   });
 
   it('워드마크 이미지를 제목으로 쓰고 아래 설명 줄을 보여준다', () => {

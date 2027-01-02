@@ -1,0 +1,40 @@
+/* 머리글 봉투가 열리고 배경으로 퍼지며 채팅 목록이 되는 움직임(shared/lib/openMail). 닫힌 모습은 mail 아이콘과 같다. */
+@layer components {
+  .mail-open {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    overflow: hidden;
+  }
+
+  .mail-open-stage {
+    position: absolute;
+    transform-origin: 50% 50%;
+    will-change: transform;
+  }
+
+  .mail-open-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: var(--color-primary);
+  }
+
+  .mail-open-back,
+  .mail-open-flap-inside { fill: var(--color-primary-strong); }
+
+  /* 덮개는 봉투 윗변을 축으로 넘어간다. 바깥면은 48/256, 안쪽 면은 모서리가 둥글어지는 아래 56/256. */
+  .mail-open-flap { transform-origin: 50% 18.75%; }
+  .mail-open-flap-inside { transform-origin: 50% 21.875%; }
+
+  .mail-open-pocket-light { fill: var(--color-blue-50); }
+
+  .mail-open-sheet {
+    position: absolute;
+    background: var(--color-ink-50);
+    transform-origin: 0 0;
+    will-change: transform, opacity;
+  }
+}

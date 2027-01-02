@@ -142,12 +142,13 @@
 }
 
 :root {
+  --app-background-base: #f3f5fa;
   --app-background:
     radial-gradient(70% 38% at 92% -4%, rgb(0 97 254 / 26%) 0%, rgb(0 97 254 / 0%) 70%),
     radial-gradient(55% 30% at -6% 34%, rgb(64 150 255 / 20%) 0%, rgb(64 150 255 / 0%) 72%),
     radial-gradient(70% 34% at 104% 78%, rgb(0 97 254 / 16%) 0%, rgb(0 97 254 / 0%) 70%),
     radial-gradient(60% 30% at 10% 104%, rgb(120 190 255 / 20%) 0%, rgb(120 190 255 / 0%) 70%),
-    #f3f5fa;
+    var(--app-background-base);
   --glass-tone: saturate(190%) brightness(1.06);
   --glass-filter: blur(13px) var(--glass-tone);
   /* 떠 있는 창의 테두리 빛과 그림자. 선은 거의 보이지 않게 둔다. */
@@ -186,6 +187,8 @@
   --topbar-height: 58px;
   --bottom-nav-height: 64px;
   --bottom-nav-gap: 8px;
+  /* 머리글을 화면 위로 이어 두는 길이(sticky-bar). */
+  --bar-overscroll: 320px;
   --safe-area-top: env(safe-area-inset-top, 0px);
   --safe-area-right: env(safe-area-inset-right, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);

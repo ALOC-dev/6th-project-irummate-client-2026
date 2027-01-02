@@ -20,7 +20,9 @@ describe('scoreLabel', () => {
     [100, '찰떡궁합'],
     [90, '찰떡궁합'],
     [89, '잘 맞아요'],
-    [0, '잘 맞아요'],
+    [60, '잘 맞아요'],
+    [59, '궁금해요'],
+    [0, '궁금해요'],
   ])('%s → %s', (score, label) => {
     expect(scoreLabel(score)).toBe(label);
   });

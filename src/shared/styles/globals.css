@@ -2,7 +2,6 @@
   :root {
     font-family: var(--font-sans);
     color: var(--color-fg-strong);
-    background: var(--app-background);
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
@@ -18,7 +17,18 @@
   html {
     min-width: 320px;
     min-height: 100%;
+    background-color: var(--app-background-base);
+  }
+
+  /* 배경은 문서가 아니라 화면에 고정한다. 문서에 그리면 iOS에서 끝까지 내려 튕길 때 무늬가 잘려 보인다(ADR 0032). */
+  html::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    height: 100lvh;
     background: var(--app-background);
+    pointer-events: none;
   }
 
   body {
@@ -26,7 +36,6 @@
     min-height: 100dvh;
     margin: 0;
     color: var(--color-fg-strong);
-    background: var(--app-background);
   }
 
   button,
@@ -118,6 +127,11 @@
     box-shadow: 0 0 28px rgb(0 45 130 / 14%);
   }
 
+  /* sticky-bar의 음수 여백이 부모까지 밀어 올리지 않게 한다. */
+  :where(:has(> .sticky-bar)) {
+    display: flow-root;
+  }
+
   /* 한국어는 낱말(어절) 단위로 줄을 바꾸고, 제목은 줄 길이를 고르게, 본문은 마지막 줄에 한 글자만 남지 않게 한다. */
   body {
     word-break: keep-all;
@@ -135,6 +149,35 @@
   li,
   dd {
     text-wrap: pretty;
+  }
+}
+
+/*
+ * 위에 붙는 머리글. 화면 위쪽으로 보이지 않게 길게 이어 둔다.
+ * iOS에서 맨 위를 넘겨 당기면 머리글도 함께 내려오는데, 이어 둔 부분이 빈자리를 채워 위쪽 경계가 드러나지 않는다.
+ */
+@utility sticky-bar {
+  position: sticky;
+  top: calc(-1 * var(--bar-overscroll));
+  margin-top: calc(-1 * var(--bar-overscroll));
+  padding-top: calc(var(--bar-overscroll) + var(--safe-area-top));
+}
+
+/*
+ * 머리글의 글자·버튼 줄. iOS는 끝을 넘겨 당긴 거리가 머리글 높이를 넘으면 이 줄이 화면 밖에 있다고 보고 그리지 않는다.
+ * 따로 합성하고, 보이지 않는 영역을 아래로 이어 늘 화면 안에 걸치게 한다.
+ */
+@utility sticky-bar-row {
+  position: relative;
+  will-change: transform;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: var(--bar-overscroll);
+    pointer-events: none;
   }
 }
 

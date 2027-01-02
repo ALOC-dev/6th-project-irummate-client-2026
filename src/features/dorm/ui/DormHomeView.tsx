@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
 import { toDateKey } from '@shared/lib';
-import { IconButton, PageHeader, Toast } from '@shared/ui';
+import { IconButton, MailButton, PageHeader, PullToRefresh, Toast } from '@shared/ui';
 
 import { dormKeys, useDormNotices } from '../hooks/useDormNotices';
 import { useDormSchedules } from '../hooks/useDormSchedules';
@@ -12,7 +12,6 @@ import { useOpenNotice } from '../hooks/useOpenNotice';
 import { DormIcon } from './DormIcon';
 import { LatestNoticeCard } from './LatestNoticeCard';
 import { NoticeSection } from './NoticeSection';
-import { PullToRefresh } from './PullToRefresh';
 import { ScheduleSection } from './ScheduleSection';
 
 const NOTICE_EMPTY_TEXT = {
@@ -70,9 +69,7 @@ export function DormHomeView({ roomLabel, today: todayProp, hasUnreadNotificatio
         title={<img src="/brand/irummate-wordmark-blue.png" alt="이룸매이트" className="block h-[var(--wordmark-height)] w-auto" />}
         actions={(
           <>
-            <IconButton label="채팅" variant="ghost" size="sm" onClick={() => navigate(paths.chats)}>
-              <DormIcon name="mail" className="size-[22px] text-fg-brand" />
-            </IconButton>
+            <MailButton label="채팅" onOpen={() => void navigate(paths.chats)} />
             <IconButton label="알림" variant="ghost" size="sm" className="relative" onClick={() => navigate(paths.notifications)}>
               <DormIcon name="bell" className="size-[22px] text-fg-brand" />
               {hasUnreadNotifications ? (

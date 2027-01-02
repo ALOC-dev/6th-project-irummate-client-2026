@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { DormIcon } from './DormIcon';
+import { Icon } from '../Icon/Icon';
 
 // 손가락의 절반만큼 따라 내려오고, 이 거리를 넘겨 놓으면 새로고침한다.
 const RESISTANCE = 0.5;
@@ -10,7 +10,7 @@ const LOCK_PX = 4;
 // 응답이 아주 빨라도 새로고침했다는 것이 보이게 잠깐 머문다.
 const MIN_SPIN_MS = 500;
 
-interface PullToRefreshProps {
+export interface PullToRefreshProps {
   /** 새로 불러오기. 끝날 때까지 표시가 돈다. */
   onRefresh: () => Promise<unknown>;
   children: ReactNode;
@@ -112,7 +112,7 @@ export function PullToRefresh({ onRefresh, children }: PullToRefreshProps) {
     <div className="relative">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 flex h-14 items-center justify-center overflow-visible">
         <div ref={markRef} className="flex size-9 items-center justify-center rounded-pill bg-surface-card text-fg-brand opacity-0 shadow-sm">
-          <DormIcon name="refresh" className={['size-4.5', refreshing ? 'animate-spin motion-reduce:animate-none' : ''].join(' ')} />
+          <Icon name="refresh" className={['size-4.5', refreshing ? 'animate-spin motion-reduce:animate-none' : ''].join(' ')} />
         </div>
       </div>
       <div ref={contentRef} aria-busy={refreshing || undefined}>{children}</div>

@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 
+import { isMailOpening } from '@shared/lib';
+
 import { fadeOutLeavingPage, isHandingOff, restoreTabScroll } from './previousPage';
 import { prefersReducedMotion } from './reducedMotion';
 
@@ -68,6 +70,8 @@ export function PageTransition({ variant, children, pageRef, kept }: PageTransit
     }
     // 밀어서 뒤로 온 화면은 이미 제자리에 보이고 있다.
     if (isHandingOff()) return undefined;
+    // 봉투에서 퍼진 배경이 덮고 있다가 걷힌다(openMail).
+    if (isMailOpening()) return undefined;
     if (kept === 'tab') restoreTabScroll(pathname);
     const element = ref.current;
     if (!element || typeof element.animate !== 'function' || prefersReducedMotion()) return undefined;

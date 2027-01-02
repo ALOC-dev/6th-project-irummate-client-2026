@@ -1,12 +1,11 @@
 import { Icon, type IconName } from '@shared/ui';
 
-export type RoommateIconName = 'chevron-left' | 'chevron-right' | 'check' | 'mail' | 'bell' | 'heart' | 'sparkles';
+export type RoommateIconName = 'chevron-left' | 'chevron-right' | 'check' | 'bell' | 'heart' | 'sparkles';
 
 const ICON: Record<RoommateIconName, IconName> = {
   'chevron-left': 'caret-left',
   'chevron-right': 'caret-right',
   check: 'check',
-  mail: 'mail',
   bell: 'bell',
   heart: 'heart',
   sparkles: 'sparkle',

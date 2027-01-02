@@ -6,5 +6,7 @@ export function preloadTabPages(): void {
     import('@pages/match/MatchPage'),
     import('@pages/mate/MatePage'),
     import('@pages/my/MyPage'),
+    // 머리글 봉투가 열리는 동안 기다리지 않게 채팅 목록도 받아 둔다.
+    import('@pages/chat/ChatListPage'),
   ]);
 }
