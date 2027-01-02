@@ -1,4 +1,4 @@
-import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { isAppError, refreshAccessToken } from '@shared/api';
 
@@ -61,44 +61,73 @@ function startErrorOf(error: unknown): SessionStartError | null {
   return null;
 }
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+export interface AuthProviderProps {
+  children: ReactNode;
+  // 로그인한 사용자가 바뀌기 직전(다른 계정으로 로그인, 비로그인으로 바뀜)에 한 번 부른다. 화면이 새 상태로 그려지기 전이다.
+  // 앱은 여기서 이전 사용자의 쿼리 캐시를 비운다(AppProviders, ADR 0031). 같은 사용자의 재발급·복귀 확인, 연결 끊김에는 부르지 않는다.
+  onUserSwitch?: () => void;
+}
+
+export function AuthProvider({ children, onUserSwitch }: AuthProviderProps) {
   const [state, setState] = useState<SessionState>(loading);
+  // 마지막으로 로그인 상태였던 사용자 id. 사용자가 바뀌었는지 판단한다.
+  const userIdRef = useRef<SessionUser['id'] | null>(null);
+  const onUserSwitchRef = useRef(onUserSwitch);
+  useEffect(() => {
+    onUserSwitchRef.current = onUserSwitch;
+  });
 
   // 렌더마다 새로 만들지 않도록 처음 한 번만 만든다(StrictMode의 이중 실행에서도 같은 것을 쓴다).
-  const [coordinator] = useState(() =>
-    createAuthOperationCoordinator<SessionUser>({
+  const [coordinator] = useState(() => {
+    // 상태를 바꾸기 전에 부른다. 새 사용자의 화면이 이전 사용자의 캐시로 한 번이라도 그려지지 않게 하기 위해서다.
+    const switchUser = (nextUserId: SessionUser['id'] | null) => {
+      const previous = userIdRef.current;
+      userIdRef.current = nextUserId;
+      if (previous !== null && previous !== nextUserId) onUserSwitchRef.current?.();
+    };
+    const becomeAnonymous = () => {
+      switchUser(null);
+      setState(anonymous);
+    };
+
+    return createAuthOperationCoordinator<SessionUser>({
       commitAuthenticated: (user) => {
         if (user) {
+          switchUser(user.id);
           setState({ status: 'authenticated', user });
           return;
         }
         // 재발급은 됐는데 서버가 비로그인이라고 하면(탈퇴 직후 등) 토큰을 버린다.
         tokenStorage.clear();
-        setState(anonymous);
+        becomeAnonymous();
       },
       // 토큰만 바뀌었고 사용자는 그대로다.
       commitTokenRefreshed: () => {},
       // 비로그인으로 바꿀 때는 접근 토큰도 항상 비운다. 상태 확인이 401이 아닌 4xx(예: 403)로 실패해도 토큰이 남지 않는다.
       commitUnauthenticated: () => {
         tokenStorage.clear();
-        setState(anonymous);
+        becomeAnonymous();
       },
       commitBootstrapFailed: (error) => {
         const startError = startErrorOf(error);
-        setState(startError ? { ...loading, startError } : anonymous);
+        if (startError) {
+          setState({ ...loading, startError });
+          return;
+        }
+        becomeAnonymous();
       },
       // 복귀 확인은 지금 화면을 두고 하는 확인이라, 연결 끊김·서버 오류·429면 아무것도 바꾸지 않는다(스플래시도 띄우지 않음).
       // 그 밖의 실패는 시작 확인과 같이 비로그인으로 둔다. 401·403은 만료 이벤트가 먼저 처리한다.
       commitRevalidateFailed: (error) => {
         if (startErrorOf(error)) return;
         tokenStorage.clear();
-        setState(anonymous);
+        becomeAnonymous();
       },
       loadCurrentUser: loadSessionUser,
       removeAccessToken: () => tokenStorage.clear(),
       setAccessToken: (accessToken) => tokenStorage.set(accessToken),
-    }),
-  );
+    });
+  });
 
   const start = useCallback(() => {
     // 실패는 commitBootstrapFailed가 상태로 남긴다. 여기서는 처리하지 않은 거부만 막는다.

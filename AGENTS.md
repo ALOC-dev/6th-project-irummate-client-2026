@@ -67,6 +67,7 @@ React · TypeScript(strict) · Vite · TanStack Query · React Router(데이터 
   - `OnboardingGate`: 가입 단계
   - `CertifiedGate`: certified·pending·uncertified 단계 통과
   - `AdminGate`: admin 단계만 통과
+  - `GuestGate`: 로그인 화면. 로그인한 사용자는 첫 화면으로 보냄(관리자 웹의 일반 계정은 제외, ADR 0031)
 - 기숙사 인증이 필요한 기능(매칭, 매칭 채팅방)은 `features/auth`의 `getServiceAccess` 표로만 막는다. 이용 범위는 확정 전 임시 기준이다(ADR 0004 결정 5).
 - 가드는 화면을 나누는 용도다. 실제 권한은 서버가 검사한다.
 
