@@ -5,7 +5,7 @@
 - 상태: 결정됨(Android·iOS 실기기 확인)
 - 결정한 사람: iaruok (iOS 확인은 uukdo)
 - 관련: 0003 결정 1(redirect URI), 0006 결정 4(복귀 방식은 기기 시험으로 확인하고 별도 ADR로 남김)
-- 바뀜: iOS 방식은 [0017](0017-ios-kakao-web-auth.md)으로 바뀌었다. [0033](0033-android-kakao-callback-no-browser-close.md)에 따라 앱은 현재 로그인 시도의 첫 유효 응답에만 화면을 옮기고, Android에서는 브라우저를 직접 닫지 않는다.
+- 바뀜: iOS 방식은 [0017](0017-ios-kakao-web-auth.md)으로 바뀌었다. [0033](0033-android-kakao-callback-no-browser-close.md)에 따라 앱은 현재 로그인 시도의 첫 유효 응답에만 화면을 옮기고, Android에서는 브라우저를 직접 닫지 않는다. Android 방식은 [0034](0034-android-kakao-auth-tab.md)(Chrome 인증 탭)으로 바뀌었고, 이 문서의 App Links는 인증 탭을 못 쓸 때의 대체 경로로 남는다.
 
 ## 배경
 

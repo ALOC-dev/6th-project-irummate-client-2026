@@ -6,6 +6,7 @@
 - 결정한 사람: iaruok
 - 관련: [0008](0008-kakao-app-return.md) 결정 3을 Android에서 바꿈, `shared/platform/externalBrowser.ts`, `app/providers/PlatformBridge.tsx`
 - 바꿈: 0008 결정 3의 "카카오 콜백 주소를 받으면 앱 안 브라우저를 닫고"는 iOS에만 적용한다.
+- 바뀜: 이 수정으로는 재로그인 실패가 해결되지 않았다(`1.0 (4)` 실기기). Android 카카오 로그인은 [0034](0034-android-kakao-auth-tab.md)의 인증 탭으로 바뀌었다. 이 결정들은 인증 탭을 못 쓸 때의 대체 경로(앱 안 브라우저 + App Links)에 그대로 적용한다.
 
 ## 배경
 

@@ -31,8 +31,10 @@ describe('PlatformBridge 카카오 로그인 재시도', () => {
   setupReleaseBuild();
 
   // 로그인 버튼이 실제로 발급한 state를 앱 연결 주소로 돌려준다.
+  // 인증 창(iOS 인증 세션·Android 인증 탭)을 못 쓰는 기기의 대체 경로(앱 안 브라우저 + 앱 연결)를 시험한다.
   async function startKakao(user: Awaited<ReturnType<typeof openLogin>>['user']) {
     vi.spyOn(runtime, 'isNative').mockReturnValue(true);
+    vi.spyOn(webAuth, 'start').mockResolvedValue({ status: 'unsupported' });
     const open = vi.spyOn(externalBrowser, 'open').mockResolvedValue().mockClear();
     setSessionScenario({ session: 'anonymous', newMember: true });
     await user.click(screen.getByRole('button', { name: '카카오 로그인' }));
@@ -124,6 +126,26 @@ describe('PlatformBridge 카카오 로그인 재시도', () => {
     expect(navigate).not.toHaveBeenCalled();
     expect(router.state.location.pathname).toBe(paths.signup);
     expect(cancel).not.toHaveBeenCalled();
+  });
+
+  it('Android 인증 탭의 연결 확인 시간이 지나면 안내하고, 다시 누르면 약관까지 간다', async () => {
+    const { user } = await openLogin({ platform: 'android' });
+    vi.spyOn(runtime, 'isNative').mockReturnValue(true);
+    setSessionScenario({ session: 'anonymous', newMember: true });
+    const open = vi.spyOn(externalBrowser, 'open').mockResolvedValue();
+    const start = vi.spyOn(webAuth, 'start')
+      .mockRejectedValueOnce(Object.assign(new Error('timed out'), { code: 'VERIFICATION_TIMED_OUT' }))
+      .mockImplementationOnce(async ({ url }) => {
+        const state = new URL(url).searchParams.get('state') ?? '';
+        return { status: 'success', url: `${env.kakaoRedirectUri}?code=member&state=${state}` };
+      });
+    await user.click(screen.getByRole('button', { name: '카카오 로그인' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('다시 시도해 주세요');
+    // 대체 경로(카카오 로그인 다시 하기)로 보내지 않는다.
+    expect(open).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: '카카오 로그인' }));
+    await expectSignup();
+    expect(start).toHaveBeenCalledTimes(2);
   });
 
   it('코드 교환에 실패해도 이전 응답은 버리고 새 로그인으로 가입한다', async () => {
