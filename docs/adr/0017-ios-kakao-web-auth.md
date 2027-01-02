@@ -5,6 +5,7 @@
 - 상태: 결정됨 (iOS 실기기 미확인)
 - 결정한 사람: uukdo
 - 관련: 0008(카카오 로그인 후 앱 복귀). 이 결정은 0008 결정 1 중 iOS 부분을 바꾼다. Android는 0008 그대로다.
+- 바뀜: 결정 4(Android는 바꾸지 않음)는 [0034](0034-android-kakao-auth-tab.md)로 바뀌었다. Android도 같은 플러그인 이름(`WebAuth`)으로 Chrome 인증 탭을 쓴다.
 
 ## 배경
 

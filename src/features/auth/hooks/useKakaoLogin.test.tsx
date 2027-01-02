@@ -37,6 +37,12 @@ function mockPlatform(platform: 'ios' | 'android') {
   vi.spyOn(runtime, 'platform').mockReturnValue(platform);
 }
 
+// 로그인 화면에 남고, 다시 누를 수 있다.
+function expectBackOnLogin(current: ReturnType<typeof renderLogin>['result']['current']) {
+  expect(current.location.pathname).toBe(paths.login);
+  expect(current.kakao.isStarting).toBe(false);
+}
+
 describe('buildKakaoAuthorizeUrl', () => {
   it('카카오 인증 주소에 코드 방식과 state를 붙이고, prompt는 기본으로 붙이지 않는다', () => {
     const url = new URL(buildKakaoAuthorizeUrl('state-123'));
@@ -71,10 +77,11 @@ describe('useKakaoLogin: 웹', () => {
   });
 });
 
-describe('useKakaoLogin: Android', () => {
-  it('state를 저장할 수 없으면 브라우저를 열지 않고 다시 시도할 수 있다', async () => {
+
+describe('useKakaoLogin: Android 인증 탭 미지원', () => {
+  it('state를 저장할 수 없으면 인증 창을 열지 않고 다시 시도할 수 있다', async () => {
     mockPlatform('android');
-    const open = vi.spyOn(externalBrowser, 'open').mockResolvedValue();
+    const start = vi.spyOn(webAuth, 'start').mockResolvedValue({ status: 'cancelled' });
     const { result } = renderLogin();
     vi.stubGlobal('sessionStorage', {
       setItem() {
@@ -88,31 +95,15 @@ describe('useKakaoLogin: Android', () => {
     } finally {
       vi.unstubAllGlobals();
     }
-    expect(open).not.toHaveBeenCalled();
-    expect(result.current.kakao.isStarting).toBe(false);
-    await act(() => result.current.kakao.login());
-    expect(open).toHaveBeenCalledTimes(1);
-  });
-
-  it('prompt 없이 외부 브라우저로 열고, 화면이 남으므로 진행 중 표시를 푼다', async () => {
-    mockPlatform('android');
-    const start = vi.spyOn(webAuth, 'start');
-    const open = vi.spyOn(externalBrowser, 'open').mockResolvedValue();
-    const { result, redirect } = renderLogin();
-
-    await act(() => result.current.kakao.login());
-
     expect(start).not.toHaveBeenCalled();
-    expect(redirect).not.toHaveBeenCalled();
-    expect(open).toHaveBeenCalledTimes(1);
-    const url = new URL(open.mock.calls[0]?.[0] as string);
-    expect(url.hostname).toBe('kauth.kakao.com');
-    expect(url.searchParams.has('prompt')).toBe(false);
     expect(result.current.kakao.isStarting).toBe(false);
+    await act(() => result.current.kakao.login());
+    expect(start).toHaveBeenCalledTimes(1);
   });
 
-  it('외부 브라우저를 열지 못하면 오류를 던지고 진행 중 표시를 푼다', async () => {
+  it('앱 안 브라우저를 열지 못하면 오류를 던지고, state를 지우고, 진행 중 표시를 푼다', async () => {
     mockPlatform('android');
+    const start = vi.spyOn(webAuth, 'start').mockResolvedValue({ status: 'unsupported' });
     vi.spyOn(externalBrowser, 'open').mockRejectedValue(new Error('cannot open'));
     const { result } = renderLogin();
 
@@ -120,14 +111,16 @@ describe('useKakaoLogin: Android', () => {
       await expect(result.current.kakao.login()).rejects.toThrow('cannot open');
     });
 
+    const state = new URL(start.mock.calls[0]?.[0].url ?? '').searchParams.get('state');
+    expect(kakaoOAuthState.consume(state)).toBe(false);
     expect(result.current.kakao.isStarting).toBe(false);
   });
-
 });
 
-describe('useKakaoLogin: iOS', () => {
+// iOS: ASWebAuthenticationSession(ADR 0017), Android: Chrome 인증 탭(ADR 0034). 흐름은 같다.
+describe.each(['ios', 'android'] as const)('useKakaoLogin: 앱 인증 창(%s)', (platform) => {
   it('인증 창에 redirect URI의 host·path를 넘기고, 받은 콜백 주소로 콜백 화면에 간다', async () => {
-    mockPlatform('ios');
+    mockPlatform(platform);
     const open = vi.spyOn(externalBrowser, 'open');
     const start = vi.spyOn(webAuth, 'start').mockImplementation(async ({ url }) => {
       const state = new URL(url).searchParams.get('state') ?? '';
@@ -141,6 +134,7 @@ describe('useKakaoLogin: iOS', () => {
     const options = start.mock.calls[0]?.[0];
     expect(options?.callbackHost).toBe('test.example.com');
     expect(options?.callbackPath).toBe('/oauth/kakao/callback');
+    // 인증 창은 카카오 로그인 기록을 그대로 쓴다(매번 로그인 화면을 띄우지 않음).
     expect(new URL(options?.url ?? '').searchParams.has('prompt')).toBe(false);
     const { pathname, search } = result.current.location;
     expect(pathname).toBe(paths.kakaoCallback);
@@ -151,8 +145,8 @@ describe('useKakaoLogin: iOS', () => {
     expect(kakaoOAuthState.consume(params.get('state'))).toBe(true);
   });
 
-  it('인증 세션보다 앱 연결이 먼저 도착하면 같은 콜백으로 두 번 이동하지 않는다', async () => {
-    mockPlatform('ios');
+  it('인증 창보다 앱 연결이 먼저 도착하면 같은 콜백으로 두 번 이동하지 않는다', async () => {
+    mockPlatform(platform);
     vi.spyOn(webAuth, 'start').mockImplementation(async ({ url }) => {
       const state = new URL(url).searchParams.get('state') ?? '';
       const params = new URLSearchParams({ state, code: 'c' });
@@ -161,23 +155,21 @@ describe('useKakaoLogin: iOS', () => {
     });
     const { result } = renderLogin();
     await act(() => result.current.kakao.login());
-    expect(result.current.location.pathname).toBe(paths.login);
-    expect(result.current.kakao.isStarting).toBe(false);
+    expectBackOnLogin(result.current);
   });
 
-  it('이전 시도의 응답이 인증 세션에 도착해도 현재 state를 삭제하지 않는다', async () => {
-    mockPlatform('ios');
+  it('이전 시도의 응답이 인증 창에 도착해도 현재 state를 삭제하지 않는다', async () => {
+    mockPlatform(platform);
     const start = vi.spyOn(webAuth, 'start').mockResolvedValue({ status: 'success', url: `${REDIRECT_URI}?state=old&code=old` });
     const { result } = renderLogin();
     await act(() => result.current.kakao.login());
     const state = new URL(start.mock.calls[0]?.[0].url ?? '').searchParams.get('state');
-    expect(result.current.location.pathname).toBe(paths.login);
-    expect(result.current.kakao.isStarting).toBe(false);
+    expectBackOnLogin(result.current);
     expect(kakaoOAuthState.consume(state)).toBe(true);
   });
 
   it('인증 창을 닫으면 안내 없이 진행 중 표시만 푼다', async () => {
-    mockPlatform('ios');
+    mockPlatform(platform);
     const start = vi.spyOn(webAuth, 'start').mockResolvedValue({ status: 'cancelled' });
     const open = vi.spyOn(externalBrowser, 'open');
     const { result } = renderLogin();
@@ -187,13 +179,13 @@ describe('useKakaoLogin: iOS', () => {
     expect(open).not.toHaveBeenCalled();
     const state = new URL(start.mock.calls[0]?.[0].url ?? '').searchParams.get('state');
     expect(kakaoOAuthState.consume(state)).toBe(false);
-    expect(result.current.location.pathname).toBe(paths.login);
-    expect(result.current.kakao.isStarting).toBe(false);
+    expectBackOnLogin(result.current);
   });
 
-  it('17.4 미만(미지원)은 prompt=login을 붙여 외부 브라우저로 연다', async () => {
-    mockPlatform('ios');
-    vi.spyOn(webAuth, 'start').mockResolvedValue({ status: 'unsupported' });
+  // 미지원: iOS 17.4 미만, Android 인증 탭 미지원 브라우저·콜백 도메인 확인 실패
+  it('인증 창을 못 쓰면 prompt=login을 붙여 같은 state로 앱 안 브라우저를 연다', async () => {
+    mockPlatform(platform);
+    const start = vi.spyOn(webAuth, 'start').mockResolvedValue({ status: 'unsupported' });
     const open = vi.spyOn(externalBrowser, 'open').mockResolvedValue();
     const { result } = renderLogin();
 
@@ -203,21 +195,28 @@ describe('useKakaoLogin: iOS', () => {
     const url = new URL(open.mock.calls[0]?.[0] as string);
     expect(url.hostname).toBe('kauth.kakao.com');
     expect(url.searchParams.get('prompt')).toBe('login');
-    expect(result.current.location.pathname).toBe(paths.login);
-    expect(result.current.kakao.isStarting).toBe(false);
+    const state = new URL(start.mock.calls[0]?.[0].url ?? '').searchParams.get('state');
+    expect(url.searchParams.get('state')).toBe(state);
+    // 앱 연결로 돌아올 응답을 기다려야 하므로 state를 남긴다.
+    expect(kakaoOAuthState.matches(state)).toBe(true);
+    expectBackOnLogin(result.current);
   });
 
-  it('인증 창이 실패하면 오류를 던지고 진행 중 표시를 푼다', async () => {
-    mockPlatform('ios');
-    vi.spyOn(webAuth, 'start').mockRejectedValue(new Error('failed'));
+  // Android 인증 탭의 연결 확인 시간 초과도 여기에 온다. 로그인 화면이 안내하고, 다시 누르면 새 state로 시작한다.
+  it('인증 창이 실패하면 앱 안 브라우저를 열지 않고 오류를 던지며, state를 지우고 진행 중 표시를 푼다', async () => {
+    mockPlatform(platform);
+    const start = vi.spyOn(webAuth, 'start').mockRejectedValue(new Error('failed'));
+    const open = vi.spyOn(externalBrowser, 'open');
     const { result } = renderLogin();
 
     await act(async () => {
       await expect(result.current.kakao.login()).rejects.toThrow('failed');
     });
 
-    expect(result.current.location.pathname).toBe(paths.login);
-    expect(result.current.kakao.isStarting).toBe(false);
+    expect(open).not.toHaveBeenCalled();
+    const state = new URL(start.mock.calls[0]?.[0].url ?? '').searchParams.get('state');
+    expect(kakaoOAuthState.matches(state)).toBe(false);
+    expectBackOnLogin(result.current);
   });
 
   it.each([
@@ -225,7 +224,7 @@ describe('useKakaoLogin: iOS', () => {
     ['다른 경로', 'https://test.example.com/other?code=c&state=s'],
     ['http', 'http://test.example.com/oauth/kakao/callback?code=c&state=s'],
   ])('받은 주소가 redirect URI와 다르면(%s) 콜백 화면에 가지 않고 실패한다', async (_, returnedUrl) => {
-    mockPlatform('ios');
+    mockPlatform(platform);
     vi.spyOn(webAuth, 'start').mockResolvedValue({ status: 'success', url: returnedUrl });
     const { result } = renderLogin();
 
@@ -233,7 +232,6 @@ describe('useKakaoLogin: iOS', () => {
       await expect(result.current.kakao.login()).rejects.toThrow();
     });
 
-    expect(result.current.location.pathname).toBe(paths.login);
-    expect(result.current.kakao.isStarting).toBe(false);
+    expectBackOnLogin(result.current);
   });
 });
