@@ -222,6 +222,18 @@ describe('externalBrowser', () => {
     await expect(externalBrowser.close()).resolves.toBeUndefined();
   });
 
+  it('iOS에서 close는 앱 안 브라우저를 닫는다', async () => {
+    plugin.platform = 'ios';
+    await externalBrowser.close();
+    expect(Browser.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('Android에서 close는 플러그인을 부르지 않는다(닫히는 중인 창에 보내면 직전 주소를 다시 엶)', async () => {
+    plugin.platform = 'android';
+    await externalBrowser.close();
+    expect(Browser.close).not.toHaveBeenCalled();
+  });
+
   it('웹에서 close는 아무것도 하지 않는다', async () => {
     await externalBrowser.close();
     expect(Browser.close).not.toHaveBeenCalled();
