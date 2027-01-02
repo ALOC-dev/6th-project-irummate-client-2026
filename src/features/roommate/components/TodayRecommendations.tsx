@@ -48,7 +48,7 @@ export function TodayRecommendations({ cards, revealedIds, onReveal, onOpen }: T
   return (
     <div>
       <div className="relative">
-        <SnapCarousel index={index} onIndexChange={go} label={LABEL} className="-mx-5 gap-3 px-5 pb-10 pt-6" slideClassName="py-0">
+        <SnapCarousel index={index} onIndexChange={go} label={LABEL} className="-mx-5 scroll-px-5 gap-3 px-5 pb-10 pt-6" slideClassName="py-0">
           {cards.map((card, position) => {
             const revealed = revealedIds.has(card.userId);
             const { notice } = toReactionView(card.matchStatus);

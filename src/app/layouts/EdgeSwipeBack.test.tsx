@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { createMemoryRouter, Outlet, RouterProvider, useLocation } from 'react-router';
+import { createMemoryRouter, Outlet, RouterProvider, useLocation, useNavigationType } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { runtime, type PlatformName } from '@shared/platform';
@@ -104,7 +104,7 @@ describe('EdgeSwipeBack', () => {
 describe('EdgeSwipeBack: 뒤에 비치는 이전 화면', () => {
   function Root() {
     const location = useLocation();
-    return <PageKeeper locationKey={location.key} pathname={location.pathname}><Outlet /></PageKeeper>;
+    return <PageKeeper locationKey={location.key} pathname={location.pathname} navigationType={useNavigationType()}><Outlet /></PageKeeper>;
   }
 
   const underlay = () => document.querySelector<HTMLElement>('.page-underlay');
@@ -169,6 +169,14 @@ describe('EdgeSwipeBack: 뒤에 비치는 이전 화면', () => {
     expect(router.state.location.pathname).toBe(paths.chats);
     expect(underlay()).toBeNull();
     expect(screen.getAllByText('채팅 목록')).toHaveLength(1);
+  });
+
+  it('새로 들어간 화면은 맨 위에서 시작하고, 뒤로 오면 건드리지 않는다', async () => {
+    const { go } = await openNotices();
+    expect(window.scrollTo).toHaveBeenLastCalledWith(0, 0);
+    vi.mocked(window.scrollTo).mockClear();
+    await go(-1, 0);
+    expect(window.scrollTo).not.toHaveBeenCalled();
   });
 
   it('로그인 화면으로 나가면 보관한 화면을 버린다', async () => {

@@ -45,7 +45,7 @@ export function MatePostSheet({ post, joining = false, onClose, onBookmark, onJo
         <Button variant="secondary" size="lg" fullWidth loading={joining} onClick={onJoin}>참여 취소</Button>
       ) : (
         <Button size="lg" fullWidth disabled={isMine || isFull} loading={joining} onClick={onJoin}>
-          {isMine ? '내가 만든 모집이에요' : isFull ? '모집이 끝났어요' : <><MateIcon name="hand-heart" className="size-5" />참여하기</>}
+          {isMine ? '내가 만든 모집이에요' : isFull ? '모집이 끝났어요' : <><MateIcon name="mate" className="size-5" />참여하기</>}
         </Button>
       )}
     >

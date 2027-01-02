@@ -43,7 +43,8 @@ export function RecommendationList({ cards, filter, onFilterChange, onOpen }: Re
         {MATCH_COPY.allTitle}
         <span className="font-semibold text-fg-subtle">{cards.length}</span>
       </h2>
-      <div className="-mx-5 mb-1 flex gap-2 overflow-x-auto px-5 pb-2.5 pt-2 [scrollbar-width:none]">
+      {/* 아래 여백을 넉넉히 두어 고른 칩의 그림자가 스크롤 영역에서 잘리지 않게 한다. */}
+      <div className="-mx-5 -mb-[22px] flex gap-2 overflow-x-auto px-5 pb-9 pt-2 [scrollbar-width:none]">
         {FILTERS.map((key) => (
           <FilterChip key={key} selected={filter === key} onClick={() => onFilterChange(key)}>
             {MATCH_COPY.filters[key]}

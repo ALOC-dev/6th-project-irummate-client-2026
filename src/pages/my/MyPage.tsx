@@ -104,23 +104,23 @@ export default function MyPage() {
         />
 
         <MenuCard>
-          <ListItem icon={<MyMenuIcon name="survey" />} title="생활 패턴 설문 수정" onClick={() => void navigate(paths.survey, { state: { from: 'my' } })} />
+          <ListItem icon={<MyMenuIcon name="survey" />} iconTone="plain" title="생활 패턴 설문 수정" onClick={() => void navigate(paths.survey, { state: { from: 'my' } })} />
           <ListItem
             icon={<MyMenuIcon name="inquiry" />}
-            iconTone="sky"
+            iconTone="plain"
             title="문의 및 신고"
             subtitle="카카오톡 채널 채팅으로 연결됩니다"
             onClick={() => void openInquiry()}
           />
           <ListItem
             icon={<MyMenuIcon name="notification" />}
-            iconTone="mint"
+            iconTone="plain"
             title="알림 설정"
             onClick={() => void navigate(paths.notificationSettings)}
           />
           <ListItem
             icon={<MyMenuIcon name="blocked" />}
-            iconTone="ink"
+            iconTone="plain"
             title="차단한 사용자"
             onClick={() => void navigate(paths.blockedUsers)}
           />

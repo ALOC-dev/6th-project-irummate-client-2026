@@ -13,12 +13,16 @@ describe('cardTags', () => {
           { field: 'SNORING', value: 1 },
         ],
       }),
-    ).toEqual(['비흡연', '취침 11시~12시', '코골이 없음']);
+    ).toEqual([
+      { kind: 'NON_SMOKING', label: '비흡연' },
+      { kind: 'BEDTIME', label: '취침 11시~12시' },
+      { kind: 'SNORING', label: '코골이 없음' },
+    ]);
   });
 
   it('흡연 여부가 없거나 모르는 값이면 그 태그를 뺀다', () => {
     expect(cardTags({ smokingStatus: null, preferredAnswers: [{ field: 'CALL_IN_ROOM', value: 9 }] })).toEqual([]);
-    expect(cardTags({ smokingStatus: 1, preferredAnswers: [] })).toEqual(['흡연']);
+    expect(cardTags({ smokingStatus: 1, preferredAnswers: [] })).toEqual([{ kind: 'SMOKING', label: '흡연' }]);
   });
 });
 

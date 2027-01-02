@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, Outlet, RouterProvider, useLocation } from 'react-router';
+import { createMemoryRouter, Outlet, RouterProvider, useLocation, useNavigationType } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { paths } from '../router/paths';
@@ -33,7 +33,7 @@ afterEach(() => {
 
 function Root() {
   const location = useLocation();
-  return <PageKeeper locationKey={location.key} pathname={location.pathname}><Outlet /></PageKeeper>;
+  return <PageKeeper locationKey={location.key} pathname={location.pathname} navigationType={useNavigationType()}><Outlet /></PageKeeper>;
 }
 
 function renderTabs() {

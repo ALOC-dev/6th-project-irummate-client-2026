@@ -15,8 +15,10 @@ import { isStaleReaction } from '../../model/matchingBlock';
 import type { MatchCardStatus, ReactionView } from '../../model/reactionState';
 import { ConfirmedMark } from '../ConfirmedMark';
 import { CountUp } from '../CountUp';
+import { CardTagPill, TraitTag } from '../TraitTag';
 import { RelationMark, RoommateIcon } from '../RoommateIcon';
 import { ScoreBar } from '../ScoreBar';
+import { SmileFace } from '../SmileFace';
 import { ProfileTabs, type ProfileTab } from './ProfileTabs';
 import { TraitComparison } from './TraitComparison';
 
@@ -49,10 +51,9 @@ const TAB_ITEMS = [
 
 function Pill({ kind }: { kind: 'received' | 'sent' }) {
   return (
-    <span className="inline-flex h-[26px] items-center gap-1 rounded-pill bg-danger-soft pl-[7px] pr-2.5 text-caption font-bold whitespace-nowrap text-coral-550">
-      <RelationMark kind={kind} size={18} />
+    <CardTagPill icon={<RelationMark kind={kind} size={16} />}>
       {kind === 'received' ? PROFILE_COPY.likedMe : PROFILE_COPY.likedByMe}
-    </span>
+    </CardTagPill>
   );
 }
 
@@ -88,7 +89,7 @@ function Actions({ reaction, busy, onLike, onOpenConfirm }: ActionsProps) {
   return (
     <div className="flex gap-2">
       {reaction.reject === 'exclude' ? (
-        <Button size="lg" variant="secondary" className="w-[104px] shrink-0" disabled={busy} onClick={() => onOpenConfirm('exclude')}>
+        <Button size="lg" variant="secondary" className="shrink-0 whitespace-nowrap" disabled={busy} onClick={() => onOpenConfirm('exclude')}>
           {PROFILE_COPY.exclude}
         </Button>
       ) : null}
@@ -107,7 +108,7 @@ export function MateProfileView(props: MateProfileViewProps) {
   const [error, setError] = useState<string | null>(null);
 
   const header = (
-    <header className="sticky top-0 z-10 flex h-[var(--topbar-height)] items-center bg-glass-bar px-2 [backdrop-filter:var(--glass-filter)]">
+    <header className="sticky top-0 z-10 flex min-h-[calc(var(--topbar-height)+var(--safe-area-top))] items-center bg-glass-bar px-2 pt-[var(--safe-area-top)] [backdrop-filter:var(--glass-filter)]">
       <IconButton label={PROFILE_COPY.back} variant="ghost" size="sm" onClick={onBack}>
         <RoommateIcon name="chevron-left" className="size-6 text-fg-strong" />
       </IconButton>
@@ -212,11 +213,7 @@ export function MateProfileView(props: MateProfileViewProps) {
           <div className="flex flex-wrap justify-center gap-1.5">
             {reaction.likedMe ? <Pill kind="received" /> : null}
             {reaction.likedByMe ? <Pill kind="sent" /> : null}
-            {cardTags(card).map((tag) => (
-              <span key={tag} className="inline-flex h-6 items-center rounded-pill bg-primary-soft px-2.5 text-caption font-semibold text-fg-brand">
-                {tag}
-              </span>
-            ))}
+            {cardTags(card).map((tag) => <TraitTag key={tag.kind} tag={tag} />)}
           </div>
         </section>
 
@@ -229,8 +226,8 @@ export function MateProfileView(props: MateProfileViewProps) {
                   <CountUp value={score} active suffix="%" />
                 </p>
               </div>
-              <span className="inline-flex h-6 items-center gap-1 rounded-pill bg-sun-100 px-2.5 text-caption font-bold text-sun-600">
-                <RoommateIcon name="sparkles" className="size-3.5" />
+              <span className="inline-flex flex-col items-center gap-1 text-title-3 font-bold text-sun-400">
+                <SmileFace className="h-9 w-[42px] text-fg-on-brand" />
                 {scoreLabel(score)}
               </span>
             </div>
@@ -251,7 +248,8 @@ export function MateProfileView(props: MateProfileViewProps) {
       </div>
 
       <div className="flex-1" />
-      <div className="sticky bottom-0 px-5 pb-[calc(20px+var(--safe-area-bottom))] pt-4">
+      {/* 버튼 뒤로 지나가는 글자가 비쳐 겹치지 않게 아래쪽을 흐린다. */}
+      <div className="sticky bottom-0 isolate px-5 pb-[calc(20px+var(--safe-area-bottom))] pt-4 before:absolute before:inset-0 before:-z-10 before:bg-glass-bar before:[backdrop-filter:var(--glass-filter)] before:[mask-image:linear-gradient(transparent,black_20px)]">
         {error ? (
           <p role="alert" className="m-0 mb-2 text-center text-body-sm text-danger">
             {error}

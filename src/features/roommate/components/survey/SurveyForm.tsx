@@ -216,7 +216,7 @@ export function SurveyForm(props: SurveyFormProps) {
   if (mine.isError) {
     return (
       <div className="flex min-h-dvh flex-col">
-        <div className="flex h-[var(--topbar-height)] items-center justify-end px-4">
+        <div className="flex min-h-[calc(var(--topbar-height)+var(--safe-area-top))] items-center justify-end px-4 pt-[var(--safe-area-top)]">
           <CloseButton onExit={props.onExit} />
         </div>
         <EmptyState
