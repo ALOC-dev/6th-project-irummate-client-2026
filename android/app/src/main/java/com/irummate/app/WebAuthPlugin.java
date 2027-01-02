@@ -26,6 +26,12 @@ public class WebAuthPlugin extends Plugin {
 
     // 인증 탭이 열려 있는 동안 true. 한 번에 하나만 연다.
     private boolean inProgress = false;
+    // 연결 확인 시간 초과 때 같은 인증 탭을 한 번 더 열기 위한 값(ADR 0034 결정 4). 인가 코드가 아니라 인증 시작 주소다.
+    private Uri authUri;
+    private String redirectHost;
+    private String redirectPath;
+    private String browserPackage;
+    private boolean retriedAfterTimeout = false;
 
     @PluginMethod
     public void start(PluginCall call) {
@@ -49,20 +55,29 @@ public class WebAuthPlugin extends Plugin {
             return;
         }
 
-        // AuthTabIntent.launch()가 하는 일(주소·콜백 host·path 넣기)을 그대로 하고,
-        // 결과는 Capacitor의 startActivityForResult로 받는다(화면이 다시 만들어져도 호출을 이어 받음).
-        Intent intent = new AuthTabIntent.Builder().build().intent;
-        intent.setPackage(browser);
-        intent.setData(uri);
-        intent.putExtra(AuthTabIntent.EXTRA_HTTPS_REDIRECT_HOST, host);
-        intent.putExtra(AuthTabIntent.EXTRA_HTTPS_REDIRECT_PATH, path);
+        authUri = uri;
+        redirectHost = host;
+        redirectPath = path;
+        browserPackage = browser;
+        retriedAfterTimeout = false;
         try {
             inProgress = true;
-            startActivityForResult(call, intent, "onAuthTabResult");
+            launchAuthTab(call);
         } catch (ActivityNotFoundException e) {
             inProgress = false;
             call.reject("인증 탭을 열지 못했습니다.", "UNSUPPORTED");
         }
+    }
+
+    // AuthTabIntent.launch()가 하는 일(주소·콜백 host·path 넣기)을 그대로 하고,
+    // 결과는 Capacitor의 startActivityForResult로 받는다(화면이 다시 만들어져도 호출을 이어 받음).
+    private void launchAuthTab(PluginCall call) {
+        Intent intent = new AuthTabIntent.Builder().build().intent;
+        intent.setPackage(browserPackage);
+        intent.setData(authUri);
+        intent.putExtra(AuthTabIntent.EXTRA_HTTPS_REDIRECT_HOST, redirectHost);
+        intent.putExtra(AuthTabIntent.EXTRA_HTTPS_REDIRECT_PATH, redirectPath);
+        startActivityForResult(call, intent, "onAuthTabResult");
     }
 
     @ActivityCallback
@@ -84,7 +99,20 @@ public class WebAuthPlugin extends Plugin {
             // 브라우저가 콜백 도메인과 앱의 연결(assetlinks.json)이 맞지 않다고 판단했다.
             call.reject("콜백 도메인 연결을 확인하지 못했습니다.", "VERIFICATION_FAILED");
         } else if (code == AuthTabIntent.RESULT_VERIFICATION_TIMED_OUT) {
-            // 연결 확인이 제한 시간(약 10초) 안에 끝나지 않았다. 네트워크가 느릴 때 생기고, 다시 시도하면 대개 된다.
+            // 연결 확인이 제한 시간(약 10초, Chrome이 정함) 안에 끝나지 않았다. 실기기에서 약 7번에 1번 생겼고,
+            // 바로 다시 연 시도는 모두 성공했다. 사용자가 다시 누르지 않아도 되게 같은 인증 탭을 한 번만 더 연다.
+            // 카카오는 다시 열 때 새 인가 코드를 준다. state는 그대로라 앱의 콜백 대조도 그대로 통과한다.
+            if (!retriedAfterTimeout && authUri != null) {
+                retriedAfterTimeout = true;
+                try {
+                    inProgress = true;
+                    launchAuthTab(call);
+                    return;
+                } catch (ActivityNotFoundException e) {
+                    inProgress = false;
+                }
+            }
+            // 두 번째도 시간 초과면 로그인 화면에서 안내하고 다시 누르게 한다.
             call.reject("콜백 도메인 연결 확인 시간이 지났습니다.", "VERIFICATION_TIMED_OUT");
         } else {
             call.reject("인증을 마치지 못했습니다.", "FAILED");
