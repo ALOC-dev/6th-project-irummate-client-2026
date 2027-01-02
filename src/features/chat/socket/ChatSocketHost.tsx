@@ -111,6 +111,7 @@ export function ChatSocketHost({ createConnection, myUserId, children }: ChatSoc
           senderId: me ?? '',
           message: sent.text,
           createdAt: sent.createdAt,
+          clientMessageId: sent.clientMessageId,
         }));
         dispatch({ type: 'remove', clientMessageId: sent.clientMessageId });
         return;

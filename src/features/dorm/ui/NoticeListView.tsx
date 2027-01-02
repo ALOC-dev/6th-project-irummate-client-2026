@@ -6,7 +6,7 @@ import { Button, EmptyState, GlassCard, IconButton, PageHeader, SkeletonList, To
 
 import { useDormNoticeList } from '../hooks/useDormNotices';
 import { useOpenNotice } from '../hooks/useOpenNotice';
-import { NewBadge } from './NoticeBadge';
+import { NoticeRows } from './NoticeRows';
 
 interface NoticeListViewProps {
   /** 뒤로 아이콘. 다른 feature의 아이콘이라 페이지가 골라 넘긴다. */
@@ -14,7 +14,7 @@ interface NoticeListViewProps {
   today?: Date;
 }
 
-/** 전체 공지(홈의 "전체보기"). 홈과 달리 제목을 흘리지 않고 모두 보여 주고, 지난해 공지도 있어 날짜에 연도를 넣는다. */
+/** 전체 공지(홈의 "전체보기"). 홈의 공지 카드와 같은 한 줄 형식이고, 오래된 공지만 날짜에 연도를 붙인다. */
 export function NoticeListView({ backIcon, today: todayProp }: NoticeListViewProps) {
   const goBack = useGoBack(paths.home);
   const [today] = useState(() => todayProp ?? new Date());
@@ -50,23 +50,7 @@ export function NoticeListView({ backIcon, today: todayProp }: NoticeListViewPro
           <EmptyState art="sleep" title="올라온 공지가 없어요" description="새 공지가 올라오면 여기에서 볼 수 있어요." />
         ) : (
           <GlassCard padding="none" className="px-4 py-1">
-            <ul aria-label="기숙사 공지 목록" className="m-0 list-none divide-y divide-border-subtle p-0">
-              {notices.map((notice) => (
-                <li key={notice.id}>
-                  <button
-                    type="button"
-                    className="w-full py-3 text-left focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
-                    onClick={() => openNotice(notice)}
-                  >
-                    <span className="block text-body font-semibold leading-[22px] text-fg-strong">{notice.title}</span>
-                    <span className="mt-1 flex items-center gap-1.5 text-caption text-fg-subtle">
-                      {notice.isNew ? <NewBadge /> : null}
-                      {notice.postedAt}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <NoticeRows label="기숙사 공지 목록" notices={notices} onOpen={openNotice} />
           </GlassCard>
         )}
         {hasNextPage && notices.length > 0 ? (

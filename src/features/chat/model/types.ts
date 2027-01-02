@@ -46,6 +46,11 @@ export interface ChatMessage {
   senderId?: string;
   /** 보낸 사람의 사람 번호. 프로필 색을 정한다. */
   fromId?: number;
+  /**
+   * 화면에서 같은 말풍선으로 이어 그릴 값. 이 기기에서 보낸 메시지에만 있다.
+   * 서버 확인을 받아 번호가 바뀌어도 말풍선을 새로 만들지 않아, 올라오던 움직임이 끊기지 않는다.
+   */
+  renderKey?: string;
   /** 아직 서버 확인(SEND_ACK)을 받지 못한 내 메시지. sending: 보내는 중, failed: 실패(다시 보낼 수 있음) */
   status?: 'sending' | 'failed';
   /** 실패 안내 문구 */

@@ -31,7 +31,7 @@ export function TextField({
   const errorId = errorMessage ? `${inputId}-error` : undefined;
   const describedBy = [ariaDescribedBy, errorId, helperId].filter(Boolean).join(' ') || undefined;
   const inputClasses = [
-    'h-12 w-full rounded-control bg-glass-input px-4 text-body text-fg-strong shadow-xs',
+    'h-12 w-full rounded-control bg-glass-input px-4 text-input text-fg-strong shadow-xs',
     'ring-1 ring-inset placeholder:text-fg-subtle focus:outline-none focus:shadow-[var(--focus-ring)]',
     'transition-[box-shadow] duration-[var(--duration-fast)] ease-irum-out',
     errorMessage ? 'ring-danger' : 'ring-glass-edge',

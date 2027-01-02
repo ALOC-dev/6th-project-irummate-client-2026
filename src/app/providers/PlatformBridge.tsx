@@ -8,19 +8,12 @@ import { env } from '@shared/config/env';
 import { appLifecycle, backButton, deepLink, externalBrowser } from '@shared/platform';
 import { Toast } from '@shared/ui';
 
-import { backActionFor } from '../router/backAction';
+import { backActionFor, canGoBack } from '../router/backAction';
 import { deepLinkPath, hostOf } from '../router/deepLinkPath';
 import { paths } from '../router/paths';
 
 // 뒤로가기를 한 번 더 눌러 앱을 끄는 시간(ms). 안내 문구도 이 시간만큼 보인다.
 const EXIT_WINDOW_MS = 2000;
-
-// 데이터 라우터는 기록마다 idx를 남긴다. 0이면 이 앱에서 처음 연 화면이라 뒤로 갈 곳이 없다.
-function canGoBack(): boolean {
-  const state: unknown = window.history.state;
-  if (typeof state !== 'object' || state === null || !('idx' in state)) return false;
-  return typeof state.idx === 'number' && state.idx > 0;
-}
 
 function isKakaoCallback(path: string): boolean {
   return path === paths.kakaoCallback || path.startsWith(`${paths.kakaoCallback}?`);
