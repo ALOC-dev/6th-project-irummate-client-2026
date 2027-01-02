@@ -10,7 +10,8 @@ import { kakaoOAuthState, tryClaimKakaoCallback } from '../model/kakaoOAuthState
 const KAKAO_AUTHORIZE_URL = 'https://kauth.kakao.com/oauth/authorize';
 
 // 카카오 인증 주소. redirect_uri는 서버가 코드 교환에 쓰는 값과 같아야 한다(ADR 0003 결정 1).
-// prompt=login은 카카오 로그인 기록이 있어도 로그인 화면을 띄운다(iOS 17.4 미만 대체 경로, ADR 0017).
+// prompt=login은 카카오 로그인 기록이 있어도 로그인 화면을 띄운다(인증 창을 못 쓸 때의 대체 경로, ADR 0017·0034).
+// 사용자가 로그인 화면을 누르게 해서, 앱 안 브라우저가 콜백 주소를 앱 연결로 넘기게 한다.
 export function buildKakaoAuthorizeUrl(state: string, options: { prompt?: 'login' } = {}): string {
   const query = new URLSearchParams({
     client_id: env.kakaoClientId,
@@ -38,8 +39,10 @@ export interface KakaoLogin {
 }
 
 // 카카오 인증 시작. 웹은 현재 창을 카카오로 이동한다.
-// iOS는 ASWebAuthenticationSession으로 콜백 주소를 직접 받는다(ADR 0017). 17.4 미만은 앱 안 브라우저 + Universal Link다.
-// Android는 앱 안 브라우저 + App Links이고, 받은 주소는 PlatformBridge가 콜백 화면으로 보낸다(ADR 0008).
+// 앱은 인증 창으로 콜백 주소를 직접 받는다: iOS ASWebAuthenticationSession(ADR 0017), Android Chrome 인증 탭(ADR 0034).
+// 카카오 로그인 기록이 있으면 사용자 조작 없이 콜백으로 자동 이동하는데, 앱 안 브라우저는 이 이동을 앱 연결로 넘기지 않기 때문이다.
+// 인증 창을 못 쓰면(iOS 17.4 미만, 인증 탭 미지원 브라우저 등) 앱 안 브라우저 + 앱 연결 + prompt=login이고,
+// 받은 주소는 PlatformBridge가 콜백 화면으로 보낸다(ADR 0008).
 export function useKakaoLogin({ redirect = assignLocation }: UseKakaoLoginOptions = {}): KakaoLogin {
   const [isStarting, setIsStarting] = useState(false);
   const navigate = useNavigate();
@@ -55,7 +58,7 @@ export function useKakaoLogin({ redirect = assignLocation }: UseKakaoLoginOption
         return;
       }
       const url = buildKakaoAuthorizeUrl(state);
-      if (runtime.platform() === 'ios') {
+      if (runtime.isNative()) {
         const callback = new URL(env.kakaoRedirectUri);
         const result = await webAuth.start({ url, callbackHost: callback.hostname, callbackPath: callback.pathname });
         // 이미 다른 로그인을 시작했거나 앱 연결로 처리가 끝난 응답이다.
@@ -77,13 +80,7 @@ export function useKakaoLogin({ redirect = assignLocation }: UseKakaoLoginOption
         } else {
           kakaoOAuthState.abandon(state);
         }
-        // 이동이 막혀 로그인 화면에 남은 경우에도 다시 누를 수 있다.
-        setIsStarting(false);
-        return;
-      }
-      if (runtime.isNative()) {
-        await externalBrowser.open(url);
-        // 앱은 화면이 그대로 남는다. 사용자가 브라우저를 닫고 돌아와도 다시 누를 수 있게 한다.
+        // 이동이 막혀 로그인 화면에 남거나, 앱 안 브라우저를 닫고 돌아와도 다시 누를 수 있다.
         setIsStarting(false);
         return;
       }
