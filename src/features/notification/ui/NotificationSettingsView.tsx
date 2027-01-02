@@ -20,7 +20,7 @@ export interface NotificationSettingsViewProps {
   icons: NotificationSettingsIcons;
   /** 휴대폰 설정에서 이 앱의 알림을 허용했는지. 기기 권한을 읽기 전까지는 페이지가 정한다. */
   deviceNotificationsEnabled?: boolean;
-  /** "설정으로 이동": 기기 설정의 알림 화면을 연다. 열지 못하면 false(준비 중 안내). */
+  /** "설정으로 이동": 기기 설정의 알림 화면을 연다. 열지 못하면 false(직접 열라고 안내). */
   onOpenDeviceSettings?: () => Promise<boolean>;
   /** 앱에서만: 이 기기에서 푸시를 받을지. 꺼도 서버의 일시 중단·분류별 설정과 앱 안 알림함은 그대로다. */
   deviceOptIn?: { checked: boolean; isChanging: boolean; onChange: (checked: boolean) => Promise<string | null> };
@@ -94,7 +94,7 @@ export function NotificationSettingsView({
               알림을 받으려면 기기 알림을 허용해 주세요.<br />
               <button type="button" className="font-bold text-fg-link underline" onClick={() => {
                   void (onOpenDeviceSettings?.() ?? Promise.resolve(false)).then((opened) => {
-                    if (!opened) setToast('기기 설정 열기는 준비 중이에요');
+                    if (!opened) setToast('설정을 열지 못했어요. 휴대폰 설정에서 직접 열어 주세요');
                   });
                 }}>
                 설정으로 이동

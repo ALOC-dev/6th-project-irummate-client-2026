@@ -39,6 +39,7 @@ final class AppBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(WebAuthPlugin())
+        bridge?.registerPluginInstance(AppSettingsPlugin())
         useNativeScrolling()
     }
 

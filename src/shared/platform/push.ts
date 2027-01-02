@@ -8,6 +8,9 @@ import type { Unsubscribe } from './types';
 // 네이티브 플러그인만 연결한다. 패키지의 웹 구현은 firebase 웹 SDK가 있어야 해서 불러오지 않는다(웹은 아래에서 먼저 돌려보냄).
 const FirebaseMessaging = registerPlugin<FirebaseMessagingPlugin>('FirebaseMessaging');
 
+// 앱 안에 둔 플러그인(iOS·Android AppSettingsPlugin).
+const AppSettings = registerPlugin<{ openNotifications(): Promise<{ opened: boolean }> }>('AppSettings');
+
 // 서버 FCM 데이터(data)의 모양. targetType·targetId는 알림을 눌렀을 때 갈 화면을 정한다(이슈 #161).
 export interface PushPayload {
   type: string;
@@ -86,8 +89,13 @@ export const push = {
       ),
     );
   },
-  // 기기의 이 앱 알림 설정 화면을 연다. 여는 플러그인이 아직 없어 false다.
+  // 기기 설정에서 이 앱의 알림 화면을 연다. 웹이거나 열지 못하면 false.
   async openSettings(): Promise<boolean> {
-    return false;
+    if (!runtime.isNative()) return false;
+    try {
+      return (await AppSettings.openNotifications()).opened;
+    } catch {
+      return false;
+    }
   },
 };
