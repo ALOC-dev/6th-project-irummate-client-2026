@@ -21,6 +21,7 @@ import {
   ListItem,
   PageDots,
   PageHeader,
+  PullToRefresh,
   SchoolLogo,
   SnapCarousel,
   StepFormLayout,
@@ -86,6 +87,7 @@ describe('계약', () => {
     expectTypeOf(GlassCard).toBeFunction();
     expectTypeOf(IconButton).toBeFunction();
     expectTypeOf(PageHeader).toBeFunction();
+    expectTypeOf(PullToRefresh).toBeFunction();
     expectTypeOf(Switch).toBeFunction();
     expectTypeOf(TextField).toBeFunction();
     expectTypeOf(Toast).toBeFunction();

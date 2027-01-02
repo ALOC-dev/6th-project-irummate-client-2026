@@ -7,7 +7,7 @@ import { getServiceAccess, useSession } from '@features/auth';
 import { useUnreadNotificationCount } from '@features/notification';
 import { MatchTabView, RoommateIcon, roommateQueryKeys, type LikeFilter } from '@features/roommate';
 import { FeatureConsentPanel, useFeatureConsents, type FeatureConsentType } from '@features/terms';
-import { Button, EmptyState, IconButton, PageHeader, Toast } from '@shared/ui';
+import { Button, EmptyState, IconButton, PageHeader, PullToRefresh, Toast } from '@shared/ui';
 
 import { oneTimeToast } from '../oneTimeToast';
 import { CertificationGate } from '../CertificationGate';
@@ -53,6 +53,11 @@ export default function MatchPage() {
     if (stateToast) void navigate({ search: location.search }, { replace: true, state: null });
   };
 
+  const refresh = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: roommateQueryKeys.all }),
+    unread.refetch(),
+  ]);
+
   return (
     <CertificationGate screenId="MC-01" name="매칭">
       {/* 오늘의 추천 이전·다음 버튼이 좁은 화면 밖으로 나가도 가로 스크롤이 생기지 않게 자른다(clip은 스크롤 영역을 만들지 않음). */}
@@ -77,34 +82,36 @@ export default function MatchPage() {
             </>
           )}
         />
-        <div className="mx-auto mt-5 w-full max-w-[480px] px-5">
-          <MatchTabView
-            userId={user?.id ?? ''}
-            filter={filter}
-            onFilterChange={changeFilter}
-            onOpenMate={(mateId) => navigate(paths.mateProfile(mateId))}
-            consentPanel={
-              // 확정한 상대가 있어 들어온 미인증 회원: 확정 관계는 보이고, 추천 자리에는 인증 안내를 둔다.
-              access !== 'open' ? (
-                <EmptyState
-                  art="clipboard"
-                  title={access === 'reviewing' ? '기숙사 인증을 확인하고 있어요' : '기숙사 인증이 필요해요'}
-                  description="인증을 마치면 새로운 추천을 받을 수 있어요."
-                  action={access === 'reviewing' ? undefined : (
-                    <Button onClick={() => navigate(paths.onboarding.certification)}>기숙사 인증하기</Button>
-                  )}
-                />
-              ) : states === null || needsConsent ? (
-                <FeatureConsentPanel
-                  types={MATCH_CONSENTS}
-                  onAgreed={() => queryClient.resetQueries({ queryKey: roommateQueryKeys.recommendations() })}
-                />
-              ) : null
-            }
-            needsConsent={needsConsent || access !== 'open'}
-            onOpenSurvey={() => navigate(paths.survey, { state: { from: 'match' } })}
-          />
-        </div>
+        <PullToRefresh onRefresh={refresh}>
+          <div className="mx-auto w-full max-w-[480px] px-5 pt-5">
+            <MatchTabView
+              userId={user?.id ?? ''}
+              filter={filter}
+              onFilterChange={changeFilter}
+              onOpenMate={(mateId) => navigate(paths.mateProfile(mateId))}
+              consentPanel={
+                // 확정한 상대가 있어 들어온 미인증 회원: 확정 관계는 보이고, 추천 자리에는 인증 안내를 둔다.
+                access !== 'open' ? (
+                  <EmptyState
+                    art="clipboard"
+                    title={access === 'reviewing' ? '기숙사 인증을 확인하고 있어요' : '기숙사 인증이 필요해요'}
+                    description="인증을 마치면 새로운 추천을 받을 수 있어요."
+                    action={access === 'reviewing' ? undefined : (
+                      <Button onClick={() => navigate(paths.onboarding.certification)}>기숙사 인증하기</Button>
+                    )}
+                  />
+                ) : states === null || needsConsent ? (
+                  <FeatureConsentPanel
+                    types={MATCH_CONSENTS}
+                    onAgreed={() => queryClient.resetQueries({ queryKey: roommateQueryKeys.recommendations() })}
+                  />
+                ) : null
+              }
+              needsConsent={needsConsent || access !== 'open'}
+              onOpenSurvey={() => navigate(paths.survey, { state: { from: 'match' } })}
+            />
+          </div>
+        </PullToRefresh>
         <Toast open={toast !== ''} position="above-nav" onDismiss={dismissToast}>
           {toast}
         </Toast>

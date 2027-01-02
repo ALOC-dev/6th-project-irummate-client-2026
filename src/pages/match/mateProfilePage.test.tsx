@@ -55,7 +55,7 @@ describe('하단 버튼', () => {
     expect(await screen.findByRole('button', { name: PROFILE_COPY.likeAndMatch })).toBeInTheDocument();
     expect(screen.getAllByText(PROFILE_COPY.likedMe).length).toBeGreaterThan(0);
     // 머리글이 상태 표시줄 아래에서 시작한다(뒤로 버튼이 가려지지 않게).
-    expect(screen.getByRole('banner')).toHaveClass('pt-[var(--safe-area-top)]');
+    expect(screen.getByRole('banner')).toHaveClass('sticky-bar');
   });
 
   it('내가 좋아함: 좋아요 보냄(꺼짐)', async () => {

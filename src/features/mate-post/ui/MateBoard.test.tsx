@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -60,6 +60,18 @@ describe('MateBoard', () => {
     const water = screen.getByRole('button', { name: '공동구매 모집: 생수 2L 24병 나눠 사요' }).parentElement as HTMLElement;
     expect(within(water).getByText('1인 3,200원')).toBeInTheDocument();
     expect(within(water).getByText('5/6명')).toBeInTheDocument();
+  });
+
+  it('맨 위에서 아래로 당겼다 놓으면 목록을 다시 받는다', async () => {
+    await renderBoard();
+    const title = '주말 한강 러닝 크루 모집';
+    expect(screen.getByText(title)).toBeInTheDocument();
+    server.use(http.get('*/api/recruitments', () => fail(500, 'INTERNAL_SERVER_ERROR', '서버 오류')));
+    const target = screen.getByText(title);
+    fireEvent.touchStart(target, { touches: [{ clientX: 200, clientY: 200 }] });
+    fireEvent.touchMove(target, { touches: [{ clientX: 200, clientY: 360 }] });
+    fireEvent.touchEnd(target, { touches: [] });
+    expect(await screen.findByText('모집 글을 불러오지 못했어요')).toBeInTheDocument();
   });
 
   it('북마크하면 즐겨찾기만 보기에 남는다', async () => {

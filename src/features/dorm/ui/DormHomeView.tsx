@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 
 import { paths } from '@app/router/paths';
 import { toDateKey } from '@shared/lib';
-import { IconButton, PageHeader, Toast } from '@shared/ui';
+import { IconButton, PageHeader, PullToRefresh, Toast } from '@shared/ui';
 
 import { dormKeys, useDormNotices } from '../hooks/useDormNotices';
 import { useDormSchedules } from '../hooks/useDormSchedules';
@@ -12,7 +12,6 @@ import { useOpenNotice } from '../hooks/useOpenNotice';
 import { DormIcon } from './DormIcon';
 import { LatestNoticeCard } from './LatestNoticeCard';
 import { NoticeSection } from './NoticeSection';
-import { PullToRefresh } from './PullToRefresh';
 import { ScheduleSection } from './ScheduleSection';
 
 const NOTICE_EMPTY_TEXT = {

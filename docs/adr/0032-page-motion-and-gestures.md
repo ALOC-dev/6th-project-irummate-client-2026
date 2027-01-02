@@ -4,7 +4,7 @@
 - 단계: 출시 준비
 - 상태: 제안됨 (iaruok 리뷰)
 - 결정한 사람: uukdo
-- 관련: `app/layouts/PageTransition.tsx`, `app/layouts/EdgeSwipeBack.tsx`, `features/dorm/ui/PullToRefresh.tsx`, `index.html`
+- 관련: `app/layouts/PageTransition.tsx`, `app/layouts/EdgeSwipeBack.tsx`, `shared/ui/PullToRefresh`, `index.html`
 
 ## 배경
 
@@ -20,8 +20,13 @@
    - 120Hz 화면에서 60Hz로 묶이지 않도록 `Info.plist`에 `CADisableMinimumFrameDurationOnPhone`을 켠다.
    - 하단 탭으로 옮길 때는 새 탭을 바로 깔고, 떠난 화면을 같은 방법으로 그 위에 덮어 160ms 동안 지운다. 투명도는 덮개 하나만 바뀐다. 탭마다 보던 스크롤 자리를 기억하고, 열린 탭을 다시 누르면 맨 위로 올린다. 나머지 탭의 화면 파일은 첫 화면이 뜬 뒤 미리 받는다.
    - 새로 들어간 화면은 맨 위에서 시작한다. 앞 화면의 스크롤이 남아 윗부분이 가려진 채 열리던 것을 막는다.
-3. 홈은 맨 위에서 아래로 당기면 공지·일정·안 읽은 알림 수를 다시 불러온다.
-4. 입력칸 글자는 `text-input`(16px)을 쓰고, viewport에 `maximum-scale=1`을 둔다. 터치 기기에서는 스크롤 막대를 숨긴다.
+3. 홈·매칭·매이트는 맨 위에서 아래로 당기면 새로 불러온다. 홈은 공지·일정·안 읽은 알림 수, 매칭은 추천 목록·매칭 일정·설문·안 읽은 알림 수, 매이트는 지금 고른 조건의 모집 글이다.
+4. iOS 앱은 위아래 스크롤에 iOS 기본 튕김과 감속을 쓴다(`SceneDelegate.swift`). Capacitor 기본값은 튕김이 꺼져 있어 끝에서 뚝 멈춘다.
+   - 배경 무늬는 문서가 아니라 화면에 고정한다(`html::before`). 문서에 그리면 끝을 넘겨 당길 때 무늬가 잘린다.
+   - 머리글은 화면 위로 길게 이어 둔다(`sticky-bar`). 맨 위를 넘겨 당겨도 위쪽 경계가 드러나지 않는다.
+   - 머리글의 글자 줄은 보이지 않는 영역을 아래로 이어 둔다(`sticky-bar-row`). 끝을 넘겨 당긴 거리가 머리글 높이를 넘으면 iOS가 글자를 그리지 않는다.
+   - 아래에 붙는 막대(채팅 입력칸, 상대 프로필 버튼)는 화면 맨 아래 여백에서 서서히 사라지게 해 끝 선이 보이지 않게 한다.
+5. 입력칸 글자는 `text-input`(16px)을 쓰고, viewport에 `maximum-scale=1`을 둔다. 터치 기기에서는 스크롤 막대를 숨긴다.
 
 ## 쓰지 않은 방법
 
