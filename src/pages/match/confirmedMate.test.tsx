@@ -1,10 +1,12 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { delay, http } from 'msw';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { paths } from '@app/router/paths';
 import { fail } from '@test/msw/handlers/envelope';
+import { createServerRecruitmentFixtures, resetMatePostMock } from '@test/msw/handlers/mate-post';
+import { resetMswReports } from '@test/msw/handlers/report';
 import { setMswConfirmedOnly } from '@test/msw/handlers/roommate';
 import { setSessionScenario } from '@test/msw/scenarios/session';
 import { server } from '@test/msw/server';
@@ -12,6 +14,9 @@ import { renderWithProviders } from '@test/renderWithProviders';
 
 // 이슈 #155: 추천 자격이 끝나도 확정 관계는 이름과 확정 상태만으로 계속 보인다.
 const MATE = 'mate-prev-3';
+
+// 차단하면 신고가 함께 남아, 같은 상대를 다시 신고하는 시험이 막히지 않게 비운다.
+beforeEach(resetMswReports);
 
 describe('확정 관계만 남은 상대', () => {
   it.each(['uncertified', 'pending'] as const)('%s 회원도 매칭 탭에서 확정 상대를 보고, 새 추천은 받을 수 없다', async (session) => {
@@ -63,6 +68,28 @@ describe('확정 관계만 남은 상대', () => {
     server.use(http.get('*/api/matching/status', () => fail(500, 'INTERNAL_SERVER_ERROR', '서버 오류')));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /^차단/ }));
 
+    await waitFor(() => expect(router.state.location.pathname).toBe(paths.match));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /확정상대/ })).not.toBeInTheDocument());
+  });
+
+  it('매이트 글을 신고하면서 글쓴이를 차단하면 새 목록을 기다리는 동안에도 확정 카드가 보이지 않는다', async () => {
+    const user = userEvent.setup();
+    setSessionScenario({ session: 'certified' });
+    setMswConfirmedOnly({ withdrawn: false });
+    resetMatePostMock(createServerRecruitmentFixtures().slice(0, 1).map((post) => ({ ...post, authorId: MATE })));
+    const { router } = renderWithProviders({ route: paths.match });
+    await screen.findByRole('button', { name: /확정상대/ });
+
+    await act(() => router.navigate(paths.mate));
+    await user.click(await screen.findByRole('button', { name: /^모집 글 신고:/ }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.type(within(dialog).getByLabelText('신고 사유'), '허위 모집');
+    await user.click(within(dialog).getByRole('checkbox'));
+    server.use(http.get('*/api/matching/status', () => delay('infinite')));
+    await user.click(within(dialog).getByRole('button', { name: '신고하기' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+
+    await act(() => router.navigate(paths.match));
     await waitFor(() => expect(router.state.location.pathname).toBe(paths.match));
     await waitFor(() => expect(screen.queryByRole('button', { name: /확정상대/ })).not.toBeInTheDocument());
   });
