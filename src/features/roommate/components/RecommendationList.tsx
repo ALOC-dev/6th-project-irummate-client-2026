@@ -28,10 +28,10 @@ interface RecommendationListProps {
 function RowMarks({ card }: { card: MatchCard }) {
   const { relation } = toReactionView(card.matchStatus);
   if (relation === 'matched' || relation === 'confirmed') {
-    return <span className="absolute -bottom-1 -right-1.5"><RelationMark kind="matched" /></span>;
+    return <span className="absolute -bottom-1 -right-1.5"><RelationMark kind="matched" outlined /></span>;
   }
-  if (relation === 'sent') return <span className="absolute -bottom-1 -right-1.5"><RelationMark kind="sent" /></span>;
-  if (relation === 'received') return <span className="absolute -bottom-1 -right-1.5"><RelationMark kind="received" /></span>;
+  if (relation === 'sent') return <span className="absolute -bottom-1 -right-1.5"><RelationMark kind="sent" outlined /></span>;
+  if (relation === 'received') return <span className="absolute -bottom-1 -right-1.5"><RelationMark kind="received" outlined /></span>;
   return null;
 }
 

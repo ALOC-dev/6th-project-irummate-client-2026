@@ -2,13 +2,13 @@ import type { ReactNode } from 'react';
 
 import { Icon } from '../Icon/Icon';
 
-export type ListItemIconTone = 'brand' | 'sky' | 'mint' | 'sun' | 'peach' | 'ink';
+export type ListItemIconTone = 'brand' | 'sky' | 'mint' | 'sun' | 'peach' | 'ink' | 'plain';
 
 export interface ListItemProps {
   title: ReactNode;
   /** 제목 아래 보조 문구. 예: '3일 전 수정' */
   subtitle?: ReactNode;
-  /** 아이콘 모양(svg 등). 넘기면 색 타일 안에 그린다. */
+  /** 아이콘 모양(svg 등). 넘기면 색 타일 안에 그린다. iconTone이 plain이면 타일 없이 아이콘만 둔다. */
   icon?: ReactNode;
   iconTone?: ListItemIconTone;
   /** icon 대신 왼쪽에 둘 요소(예: Avatar). */
@@ -22,6 +22,8 @@ export interface ListItemProps {
   className?: string;
 }
 
+const TILE = 'size-10.5 rounded-[15px] shadow-[var(--glass-highlight)] ring-1 ring-inset ring-glass-edge [&>svg]:size-5';
+
 const TONES: Record<ListItemIconTone, string> = {
   brand: 'bg-primary-soft text-primary',
   sky: 'bg-info-soft text-info',
@@ -29,6 +31,7 @@ const TONES: Record<ListItemIconTone, string> = {
   sun: 'bg-sun-100 text-sun-600',
   peach: 'bg-peach-100 text-coral-500',
   ink: 'bg-surface-icon text-ink-700',
+  plain: 'size-6 text-fg-strong [&>svg]:size-6',
 };
 
 /** 목록 한 줄(IrumGlass.ListItem). 줄 사이 구분선은 감싸는 쪽에서 divide-y divide-border-subtle로 그린다. */
@@ -48,7 +51,8 @@ export function ListItem({
     <span
       aria-hidden="true"
       className={[
-        'inline-flex size-10.5 shrink-0 items-center justify-center rounded-[15px] shadow-[var(--glass-highlight)] ring-1 ring-inset ring-glass-edge [&>svg]:size-5',
+        'inline-flex shrink-0 items-center justify-center',
+        iconTone === 'plain' ? '' : TILE,
         TONES[iconTone],
       ].join(' ')}
     >

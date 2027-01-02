@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router';
+import { Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 
 import { useRevalidateSession, useSession } from '@features/auth';
 import { PushOptInSheet, usePushNotifications } from '@features/notification';
@@ -25,6 +25,7 @@ function isKakaoCallback(path: string): boolean {
 export function PlatformBridge() {
   const navigate = useNavigate();
   const location = useLocation();
+  const navigationType = useNavigationType();
   const queryClient = useQueryClient();
   const revalidateSession = useRevalidateSession();
   const [exitToastOpen, setExitToastOpen] = useState(false);
@@ -101,7 +102,7 @@ export function PlatformBridge() {
 
   return (
     <>
-      <PageKeeper locationKey={location.key} pathname={location.pathname}>
+      <PageKeeper locationKey={location.key} pathname={location.pathname} navigationType={navigationType}>
         <Outlet />
       </PageKeeper>
       <PushOptInSheet active={inApp && location.pathname === paths.home} onOpenTransferNotice={() => goTo(`${paths.policy('privacy')}#device-push`)} />

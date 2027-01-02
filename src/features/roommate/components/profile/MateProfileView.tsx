@@ -17,6 +17,7 @@ import { ConfirmedMark } from '../ConfirmedMark';
 import { CountUp } from '../CountUp';
 import { RelationMark, RoommateIcon } from '../RoommateIcon';
 import { ScoreBar } from '../ScoreBar';
+import { SmileFace } from '../SmileFace';
 import { ProfileTabs, type ProfileTab } from './ProfileTabs';
 import { TraitComparison } from './TraitComparison';
 
@@ -49,8 +50,8 @@ const TAB_ITEMS = [
 
 function Pill({ kind }: { kind: 'received' | 'sent' }) {
   return (
-    <span className="inline-flex h-[26px] items-center gap-1 rounded-pill bg-danger-soft pl-[7px] pr-2.5 text-caption font-bold whitespace-nowrap text-coral-550">
-      <RelationMark kind={kind} size={18} />
+    <span className="inline-flex h-[26px] items-center gap-1 rounded-pill bg-coral-550 pl-2 pr-2.5 text-caption font-bold whitespace-nowrap text-fg-on-brand">
+      <RelationMark kind={kind} size={16} className="text-fg-on-brand" />
       {kind === 'received' ? PROFILE_COPY.likedMe : PROFILE_COPY.likedByMe}
     </span>
   );
@@ -88,7 +89,7 @@ function Actions({ reaction, busy, onLike, onOpenConfirm }: ActionsProps) {
   return (
     <div className="flex gap-2">
       {reaction.reject === 'exclude' ? (
-        <Button size="lg" variant="secondary" className="w-[104px] shrink-0" disabled={busy} onClick={() => onOpenConfirm('exclude')}>
+        <Button size="lg" variant="secondary" className="shrink-0 whitespace-nowrap" disabled={busy} onClick={() => onOpenConfirm('exclude')}>
           {PROFILE_COPY.exclude}
         </Button>
       ) : null}
@@ -107,7 +108,7 @@ export function MateProfileView(props: MateProfileViewProps) {
   const [error, setError] = useState<string | null>(null);
 
   const header = (
-    <header className="sticky top-0 z-10 flex h-[var(--topbar-height)] items-center bg-glass-bar px-2 [backdrop-filter:var(--glass-filter)]">
+    <header className="sticky top-0 z-10 flex min-h-[calc(var(--topbar-height)+var(--safe-area-top))] items-center bg-glass-bar px-2 pt-[var(--safe-area-top)] [backdrop-filter:var(--glass-filter)]">
       <IconButton label={PROFILE_COPY.back} variant="ghost" size="sm" onClick={onBack}>
         <RoommateIcon name="chevron-left" className="size-6 text-fg-strong" />
       </IconButton>
@@ -213,7 +214,7 @@ export function MateProfileView(props: MateProfileViewProps) {
             {reaction.likedMe ? <Pill kind="received" /> : null}
             {reaction.likedByMe ? <Pill kind="sent" /> : null}
             {cardTags(card).map((tag) => (
-              <span key={tag} className="inline-flex h-6 items-center rounded-pill bg-primary-soft px-2.5 text-caption font-semibold text-fg-brand">
+              <span key={tag} className="inline-flex h-[26px] items-center rounded-pill bg-ink-700 px-2.5 text-caption font-semibold text-fg-on-brand">
                 {tag}
               </span>
             ))}
@@ -229,8 +230,8 @@ export function MateProfileView(props: MateProfileViewProps) {
                   <CountUp value={score} active suffix="%" />
                 </p>
               </div>
-              <span className="inline-flex h-6 items-center gap-1 rounded-pill bg-sun-100 px-2.5 text-caption font-bold text-sun-600">
-                <RoommateIcon name="sparkles" className="size-3.5" />
+              <span className="inline-flex items-center gap-1.5 text-title-3 font-bold text-sun-400">
+                <SmileFace className="size-6" />
                 {scoreLabel(score)}
               </span>
             </div>
