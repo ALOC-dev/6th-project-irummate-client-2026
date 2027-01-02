@@ -13,7 +13,8 @@ import {
   renderAssetLinks,
 } from './assetLinks';
 
-const { debug, playAppSigning, upload } = ANDROID_CERT_FINGERPRINTS;
+const { debug, playAppSigningUpToAndroid16, playAppSigning, playAppSigningPqc, upload } = ANDROID_CERT_FINGERPRINTS;
+const playAppSigningKeys = [playAppSigningUpToAndroid16, playAppSigning, playAppSigningPqc] as const;
 
 describe('assetLinksTargetForMode', () => {
   it.each([
@@ -30,8 +31,8 @@ describe('assetLinksTargetForMode', () => {
 describe('buildAssetLinks', () => {
   it.each([
     // [대상, 믿는 지문, 믿지 않는 지문]
-    ['test', [debug], [playAppSigning, upload]],
-    ['production', [playAppSigning, upload], [debug]],
+    ['test', [debug], [...playAppSigningKeys, upload]],
+    ['production', [...playAppSigningKeys, upload], [debug]],
   ] as const)('%s 도메인은 정해진 인증서만 믿는다', (target, trusted, untrusted) => {
     const [statement] = buildAssetLinks(target);
     const fingerprints = statement?.target.sha256_cert_fingerprints ?? [];
