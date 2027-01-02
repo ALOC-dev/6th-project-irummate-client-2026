@@ -100,7 +100,7 @@ export function BasicInfoFields({ value, onChange, errors, phoneVerification, di
             aria-invalid={errors.department ? true : undefined}
             onChange={(event) => set('department', event.target.value)}
             className={[
-              'h-13 w-full appearance-none rounded-control border-[1.5px] border-border-subtle bg-surface-sunken pr-11 pl-4 text-body font-medium',
+              'h-13 w-full appearance-none rounded-control border-[1.5px] border-border-subtle bg-surface-sunken pr-11 pl-4 text-input font-medium',
               'focus-visible:outline-none focus-visible:border-border-focus disabled:opacity-50',
               value.department ? 'text-fg-strong' : 'text-fg-subtle',
             ].join(' ')}

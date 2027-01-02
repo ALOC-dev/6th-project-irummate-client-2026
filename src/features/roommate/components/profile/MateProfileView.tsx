@@ -9,14 +9,14 @@ import { useMatchReaction } from '../../hooks/useMatchActions';
 import { useMateProfile } from '../../hooks/useMateProfile';
 import { useMySurvey } from '../../hooks/useSurvey';
 import { cardTags } from '../../model/cardTags';
-import { displayScore, importantMatch, scoreLabel } from '../../model/compatibility';
+import { displayScore, importantMatch } from '../../model/compatibility';
 import { isConfirmedOnly } from '../../model/matchCard';
 import { isStaleReaction } from '../../model/matchingBlock';
 import type { MatchCardStatus, ReactionView } from '../../model/reactionState';
 import { ConfirmedMark } from '../ConfirmedMark';
-import { CountUp } from '../CountUp';
 import { RelationMark, RoommateIcon } from '../RoommateIcon';
-import { ScoreBar } from '../ScoreBar';
+import { CardTagPill, TraitTag } from '../TraitTag';
+import { CompatibilityCard } from './CompatibilityCard';
 import { ProfileTabs, type ProfileTab } from './ProfileTabs';
 import { TraitComparison } from './TraitComparison';
 
@@ -49,10 +49,9 @@ const TAB_ITEMS = [
 
 function Pill({ kind }: { kind: 'received' | 'sent' }) {
   return (
-    <span className="inline-flex h-[26px] items-center gap-1 rounded-pill bg-danger-soft pl-[7px] pr-2.5 text-caption font-bold whitespace-nowrap text-coral-550">
-      <RelationMark kind={kind} size={18} />
+    <CardTagPill icon={<RelationMark kind={kind} size={16} />}>
       {kind === 'received' ? PROFILE_COPY.likedMe : PROFILE_COPY.likedByMe}
-    </span>
+    </CardTagPill>
   );
 }
 
@@ -88,7 +87,7 @@ function Actions({ reaction, busy, onLike, onOpenConfirm }: ActionsProps) {
   return (
     <div className="flex gap-2">
       {reaction.reject === 'exclude' ? (
-        <Button size="lg" variant="secondary" className="w-[104px] shrink-0" disabled={busy} onClick={() => onOpenConfirm('exclude')}>
+        <Button size="lg" variant="secondary" className="shrink-0 whitespace-nowrap" disabled={busy} onClick={() => onOpenConfirm('exclude')}>
           {PROFILE_COPY.exclude}
         </Button>
       ) : null}
@@ -107,26 +106,28 @@ export function MateProfileView(props: MateProfileViewProps) {
   const [error, setError] = useState<string | null>(null);
 
   const header = (
-    <header className="sticky top-0 z-10 flex h-[var(--topbar-height)] items-center bg-glass-bar px-2 [backdrop-filter:var(--glass-filter)]">
-      <IconButton label={PROFILE_COPY.back} variant="ghost" size="sm" onClick={onBack}>
-        <RoommateIcon name="chevron-left" className="size-6 text-fg-strong" />
-      </IconButton>
-      {onReport && profile.status === 'found' && !profile.card.withdrawn ? (
-        <span className="ml-auto flex items-center">
-          {onBlock ? (
-            <button
-              type="button"
-              className="h-11 rounded-pill px-2 text-body-sm font-semibold text-danger active:opacity-60 focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
-              onClick={() => onBlock(profile.card.displayName)}
-            >
-              차단하기
-            </button>
-          ) : null}
-          <IconButton label="프로필 신고" variant="ghost" size="sm" onClick={() => onReport(profile.card.displayName)}>
-            <Icon name="report" className="size-[22px] text-fg-strong" />
-          </IconButton>
-        </span>
-      ) : null}
+    <header className="sticky-bar z-10 bg-glass-bar [backdrop-filter:var(--glass-filter)]">
+      <div className="sticky-bar-row flex min-h-[var(--topbar-height)] items-center px-2">
+        <IconButton label={PROFILE_COPY.back} variant="ghost" size="sm" onClick={onBack}>
+          <RoommateIcon name="chevron-left" className="size-6 text-fg-strong" />
+        </IconButton>
+        {onReport && profile.status === 'found' && !profile.card.withdrawn ? (
+          <span className="ml-auto flex items-center">
+            {onBlock ? (
+              <button
+                type="button"
+                className="h-11 rounded-pill px-2 text-body-sm font-semibold text-danger active:opacity-60 focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
+                onClick={() => onBlock(profile.card.displayName)}
+              >
+                차단하기
+              </button>
+            ) : null}
+            <IconButton label="프로필 신고" variant="ghost" size="sm" onClick={() => onReport(profile.card.displayName)}>
+              <Icon name="report" className="size-[22px] text-fg-strong" />
+            </IconButton>
+          </span>
+        ) : null}
+      </div>
     </header>
   );
 
@@ -212,31 +213,11 @@ export function MateProfileView(props: MateProfileViewProps) {
           <div className="flex flex-wrap justify-center gap-1.5">
             {reaction.likedMe ? <Pill kind="received" /> : null}
             {reaction.likedByMe ? <Pill kind="sent" /> : null}
-            {cardTags(card).map((tag) => (
-              <span key={tag} className="inline-flex h-6 items-center rounded-pill bg-primary-soft px-2.5 text-caption font-semibold text-fg-brand">
-                {tag}
-              </span>
-            ))}
+            {cardTags(card).map((tag) => <TraitTag key={tag.kind} tag={tag} />)}
           </div>
         </section>
 
-        {score === null ? null : (
-          <section className="rounded-card bg-[linear-gradient(160deg,var(--color-blue-450)_0%,var(--color-primary)_60%,var(--color-blue-600)_100%)] p-5 text-fg-on-brand shadow-brand">
-            <div className="mb-3 flex items-end justify-between">
-              <div>
-                <h2 className="m-0 text-caption font-semibold opacity-85">{PROFILE_COPY.compatibilityTitle}</h2>
-                <p className="m-0 text-[36px] leading-[42px] font-extrabold tracking-irum-tight text-sun-400">
-                  <CountUp value={score} active suffix="%" />
-                </p>
-              </div>
-              <span className="inline-flex h-6 items-center gap-1 rounded-pill bg-sun-100 px-2.5 text-caption font-bold text-sun-600">
-                <RoommateIcon name="sparkles" className="size-3.5" />
-                {scoreLabel(score)}
-              </span>
-            </div>
-            <ScoreBar value={score} label={PROFILE_COPY.compatibilityTitle} onBrand />
-          </section>
-        )}
+        {score === null ? null : <CompatibilityCard score={score} />}
 
         <ProfileTabs value={tab} items={TAB_ITEMS} onChange={onTabChange} panelId={panelId} />
         <div role="tabpanel" id={`${panelId}-${tab}`} aria-labelledby={`${panelId}-tab-${tab}`}>
@@ -251,7 +232,8 @@ export function MateProfileView(props: MateProfileViewProps) {
       </div>
 
       <div className="flex-1" />
-      <div className="sticky bottom-0 px-5 pb-[calc(20px+var(--safe-area-bottom))] pt-4">
+      {/* 버튼 뒤로 지나가는 글자가 비쳐 겹치지 않게 아래쪽을 흐린다. */}
+      <div className="sticky bottom-0 isolate px-5 pb-[calc(20px+var(--safe-area-bottom))] pt-4 before:absolute before:inset-0 before:-z-10 before:bg-glass-bar before:[backdrop-filter:var(--glass-filter)] before:[mask-image:linear-gradient(transparent,black_20px,black_calc(100%-var(--safe-area-bottom)),transparent)]">
         {error ? (
           <p role="alert" className="m-0 mb-2 text-center text-body-sm text-danger">
             {error}

@@ -90,7 +90,7 @@ export function DateTimeField({ label, value, onChange, open, onToggle, errorMes
         aria-invalid={errorMessage ? true : undefined}
         aria-describedby={errorMessage ? `${id}-error` : undefined}
         className={[
-          'flex h-12 w-full items-center gap-2.5 rounded-control bg-glass-input px-4 text-left text-body shadow-xs ring-1 ring-inset',
+          'flex h-12 w-full items-center gap-2.5 rounded-control bg-glass-input px-4 text-left text-input shadow-xs ring-1 ring-inset',
           'transition-[box-shadow] duration-[var(--duration-fast)] focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]',
           errorMessage ? 'ring-danger' : open ? 'ring-primary/45' : 'ring-glass-edge',
         ].join(' ')}

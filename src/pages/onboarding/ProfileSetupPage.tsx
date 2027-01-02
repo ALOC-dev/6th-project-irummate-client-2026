@@ -5,8 +5,10 @@ import {
   BasicInfoFields,
   EMPTY_BASIC_INFO,
   isBasicInfoComplete,
+  useKeepBasicInfoDraft,
   useMyProfile,
   usePhoneVerification,
+  useRestoredBasicInfo,
   useSaveBasicInfo,
   validateBasicInfo,
   type BasicInfoForm,
@@ -25,25 +27,38 @@ export default function ProfileSetupPage() {
   if (editing && profile.isPending) return null;
   const initial = editing ? (profile.data?.basicInfo ?? null) : null;
   // 불러온 값이 바뀌면 입력칸을 새로 채운다.
-  return <ProfileSetupForm key={initial ? 'edit' : 'new'} initial={initial} editing={editing} />;
+  return (
+    <ProfileSetupForm key={initial ? 'edit' : 'new'} initial={initial} editing={editing} userId={user?.id ?? null} />
+  );
 }
 
-function ProfileSetupForm({ initial, editing }: { initial: BasicInfoForm | null; editing: boolean }) {
+interface ProfileSetupFormProps {
+  initial: BasicInfoForm | null;
+  editing: boolean;
+  userId: string | null;
+}
+
+function ProfileSetupForm({ initial, editing, userId }: ProfileSetupFormProps) {
   const advance = useAdvanceStage();
-  const [form, setForm] = useState<BasicInfoForm>(initial ?? EMPTY_BASIC_INFO);
+  // 문자 앱에 다녀오는 사이 앱이 끝났다가 다시 열렸으면 그때의 입력값과 인증 진행을 되살린다(ADR 0029 결정 11).
+  const restored = useRestoredBasicInfo(userId);
+  const [form, setForm] = useState<BasicInfoForm>(restored?.form ?? initial ?? EMPTY_BASIC_INFO);
   // 고치러 왔는데 저장된 번호 그대로면 다시 인증하지 않는다.
   const phoneVerification = usePhoneVerification({
     phoneNumber: form.phoneNumber,
     savedPhoneNumber: initial?.phoneNumber ?? null,
+    restored: restored?.verification ?? null,
   });
   const { clear: clearPhoneVerification, invalidate: invalidatePhoneVerification } = phoneVerification;
+  const discardDraft = useKeepBasicInfoDraft({ userId, form, verification: phoneVerification.snapshot });
   const { save, isSaving, error, fieldErrors } = useSaveBasicInfo({
     initial,
     onSaved: useCallback(async () => {
+      discardDraft();
       await advance();
       // 인증 ID는 서버에서 한 번만 쓰이므로 저장에 성공하면 지운다(다음 화면으로 넘어간 뒤라 깜박이지 않는다).
       clearPhoneVerification();
-    }, [advance, clearPhoneVerification]),
+    }, [advance, clearPhoneVerification, discardDraft]),
     onPhoneVerificationRequired: invalidatePhoneVerification,
     // 인증한 뒤 다른 계정이 같은 번호를 먼저 저장함: 완료 표시를 지우고 번호를 바꾸라고 안내한다.
     onPhoneNumberInUse: useCallback(() => invalidatePhoneVerification('phoneInUse'), [invalidatePhoneVerification]),

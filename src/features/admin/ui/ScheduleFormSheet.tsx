@@ -35,7 +35,7 @@ export interface ScheduleFormSheetProps {
 }
 
 const TEXTAREA =
-  'block w-full resize-none rounded-control bg-glass-input px-4 py-3 text-body leading-6 text-fg-strong ring-1 ring-inset ring-glass-edge placeholder:text-fg-disabled focus:outline-none focus:shadow-[var(--focus-ring)] focus:ring-border-focus';
+  'block w-full resize-none rounded-control bg-glass-input px-4 py-3 text-input leading-6 text-fg-strong ring-1 ring-inset ring-glass-edge placeholder:text-fg-disabled focus:outline-none focus:shadow-[var(--focus-ring)] focus:ring-border-focus';
 
 // AD-08 일정 추가(?sheet=new)·수정(?sheet=<id>) 시트. 한국 시간 기준.
 // 종일 일정은 마지막 날을 받는다(그날 포함, 비우면 하루). 저장을 한 번 누른 뒤부터 칸마다 오류를 보여 준다.

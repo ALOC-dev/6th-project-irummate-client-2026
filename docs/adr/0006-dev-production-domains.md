@@ -6,6 +6,7 @@
 - 결정한 사람: iaruok (브랜치 분리(결정 5)는 uukdo와 합의, 테스트 배포의 빌드 종류(결정 6)는 uukdo 확인 필요), 도메인은 백엔드 확인
 - 바꾸는 결정: 0003 결정 1
 - 바뀐 결정: 결정 2의 `/api` 프록시 대상 → 0018(2026-12-28)
+- 추가한 결정: 결정 7 앱 연결 파일의 인증서 지문을 빌드 모드별로 분리, 운영에 업로드 키 추가(2027-01-02, iaruok)
 
 ## 배경
 
@@ -30,7 +31,7 @@
    | 카카오 redirect URI | `https://test.irummate.com/oauth/kakao/callback` | `https://www.irummate.com/oauth/kakao/callback` |
    | 서버 `KAKAO_REDIRECT_URI` | test 서버에 개발용 값 | 운영 서버에 운영용 값 |
    | 앱 빌드 | 디버그 빌드 | 출시 빌드 |
-   | 앱 연결 파일의 Android 인증서 지문 | 디버그 서명 | Play 앱 서명 |
+   | 앱 연결 파일의 Android 인증서 지문 | 디버그 서명 | Play 앱 서명, 업로드 키 (2027-01-02 추가, 결정 7) |
    | 검색 노출 | 막음(`X-Robots-Tag: noindex, nofollow`) | ~~허용~~ 막음 (2026-12-28 바뀜, 결정 6 마지막 항목) |
 
    - Vercel에 `test.irummate.com`을 등록할 때 **Production**에 붙이고, 루트 도메인 리다이렉트 옵션("Redirect apex domain to www")은 끈다. Preview에 붙이면 Vercel 기본 접근 보호가 걸려 앱 연결 파일과 카카오 콜백이 막힌다. 리다이렉트 옵션을 켜면 `irummate.com`·`www.irummate.com`이 개발 프로젝트에 함께 붙는다.
@@ -66,6 +67,22 @@
    - 검색 노출 차단은 `vercel.json`의 `X-Robots-Tag` 헤더로 한다. `www.irummate.com`이 아닌 모든 주소(테스트 도메인, `*.vercel.app`)에 붙여, 운영 프로젝트가 같은 `vercel.json`을 읽어도 운영 도메인은 영향을 받지 않게 한다.
      - **2026-12-28 바뀜: `www.irummate.com`에도 붙인다(모든 주소).** 운영 웹에는 관리자 웹(로그인·카카오 콜백·관리자 화면)만 올라가 검색에 노출할 내용이 없고, 검색 결과에 관리자 로그인 화면이 뜰 이유가 없다. 앱 연결 파일(`/.well-known/`)은 검색 로봇이 아니라 Google·Apple의 앱 연결 확인이 읽으므로 영향이 없다. 나중에 `www`에 공개 페이지(예: 서비스 소개)를 만들면 그 경로만 검색을 허용하도록 다시 정한다.
    - Vercel 설정과 넣을 환경 변수는 `README.md`의 "테스트 배포" 단락에 둔다.
+
+7. **앱 연결 파일(`assetlinks.json`)의 인증서 지문은 빌드 모드별로 나눠 만든다. 운영에는 업로드 키도 넣는다.** (2027-01-02 추가)
+
+   | | 테스트 배포 | 운영 배포 |
+   | --- | --- | --- |
+   | 도메인 | `test.irummate.com` | `www.irummate.com` |
+   | 빌드 명령(Vite 모드) | `npm run build`(`production`) | `npm run build:admin-web`(`admin-web`) |
+   | 디버그 서명 | 믿음 | 믿지 않음 |
+   | Play 앱 서명 키 | 믿지 않음 | 믿음 |
+   | 업로드 키 | 믿지 않음 | 믿음 |
+
+   - 지문이 한 파일에 모두 있으면 두 도메인이 같은 인증서를 믿게 된다. 운영 도메인이 디버그 서명을 신뢰하면, 등록된 디버그 키로 서명하고 운영 도메인을 선언한 앱도 운영 카카오 로그인 콜백을 받을 수 있다. 결정 1의 도메인 분리와 맞지 않는다.
+   - 업로드 키를 운영에 넣는 이유: Play를 거치지 않고 직접 설치한 release APK(`gradlew assembleRelease`)는 Play 앱 서명 키가 아니라 업로드 키로 서명된다. 출시 빌드의 운영 카카오 로그인 복귀를 스토어 업로드 전에 기기에서 시험하려면 운영 도메인이 이 키를 믿어야 한다. 업로드 키는 직접 정한 비밀번호로 보호하고 저장소 밖에 따로 보관·백업하는 출시용 키라, 기본 비밀번호로 PC에 저장되는 디버그 키보다 관리 수준이 높다.
+   - 나누는 방식: 지문은 저장소 루트의 `assetLinks.ts` 한 곳에서만 관리한다. Vite 플러그인(`assetLinksPlugin`)이 빌드 모드에 맞는 `/.well-known/assetlinks.json`을 빌드 결과에 만든다. `admin-web`·`release` 모드는 운영, 그 밖의 모드(`npm run build`, 개발 서버)는 테스트 구성이다. `public/`에는 `assetlinks.json`을 두지 않는다(두면 모든 빌드에 그대로 복사된다). 출시 앱 빌드(`npm run build:release`)도 운영 구성을 쓴다. 앱 안의 파일은 앱 연결 확인에 쓰이지 않지만, 출시 빌드가 운영 값만 갖게 맞춘다.
+   - iOS `apple-app-site-association`은 지금처럼 `public/.well-known/`에 둔다. 이 결정의 대상이 아니다.
+   - `assetLinks.test.ts`가 빌드 모드별 인증서 구성과 `public/`에 `assetlinks.json`이 없는지를 검사한다.
 
 ## 영향
 

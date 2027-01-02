@@ -1,13 +1,12 @@
 import { Icon, type IconName, type IconProps } from '@shared/ui';
 
-export type DormIconName = 'bell' | 'building' | 'chevron-left' | 'chevron-right' | 'mail' | 'refresh';
+export type DormIconName = 'bell' | 'building' | 'chevron-left' | 'chevron-right' | 'refresh';
 
 const ICON: Record<DormIconName, IconName> = {
   bell: 'bell',
   building: 'building',
   'chevron-left': 'caret-left',
   'chevron-right': 'caret-right',
-  mail: 'mail',
   refresh: 'refresh',
 };
 

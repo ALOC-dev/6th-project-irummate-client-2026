@@ -1,8 +1,8 @@
 // 궁합 표시 계산: 점수·라벨과 "중요 항목 일치 2/3".
-import { PERFECT_MATCH_SCORE } from '../config/matching';
+import { GOOD_MATCH_SCORE, PERFECT_MATCH_SCORE } from '../config/matching';
 import type { PreferredAnswer, SurveyAnswerField } from './matchCard';
 
-export type ScoreLabel = '찰떡궁합' | '잘 맞아요';
+export type ScoreLabel = '찰떡궁합' | '잘 맞아요' | '궁금해요';
 
 // 서버 점수는 가산·감산으로 0~100을 넘을 수 있어 화면에서는 0~100 정수로 자른다. 없으면 null.
 export function displayScore(matchPercentage: number | null): number | null {
@@ -11,7 +11,8 @@ export function displayScore(matchPercentage: number | null): number | null {
 }
 
 export function scoreLabel(score: number): ScoreLabel {
-  return score >= PERFECT_MATCH_SCORE ? '찰떡궁합' : '잘 맞아요';
+  if (score >= PERFECT_MATCH_SCORE) return '찰떡궁합';
+  return score >= GOOD_MATCH_SCORE ? '잘 맞아요' : '궁금해요';
 }
 
 export interface ImportantItem {

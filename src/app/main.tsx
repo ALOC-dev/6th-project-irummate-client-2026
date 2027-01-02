@@ -4,6 +4,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router';
 
 import { authClientBindings } from '@features/auth';
 import { registerAuthHandlers } from '@shared/api';
+import { clearExpiredBasicInfoDrafts } from '@shared/config/deviceStorage';
 import { assertEnv, env, EnvError } from '@shared/config/env';
 import { runtime } from '@shared/platform';
 import '@shared/styles/index.css';
@@ -24,6 +25,9 @@ try {
 
 // 통신 계층이 auth의 메모리 토큰에 닿는 유일한 연결
 registerAuthHandlers(authClientBindings);
+
+// 인증하다 앱이 닫혀 기한이 지난 기본 정보 임시 저장(전화번호·학번 포함)을 지운다(ADR 0029 결정 11).
+clearExpiredBasicInfoDrafts(Date.now());
 
 // MSW는 VITE_ENABLE_MSW=true인 개발 빌드에서만, 앱을 그리기 전에 시작한다.
 // 동적 import라 운영 빌드에는 들어가지 않는다.

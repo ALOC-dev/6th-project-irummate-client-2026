@@ -12,6 +12,11 @@ describe('toDormNotice', () => {
     });
   });
 
+  it('해가 바뀌어도 최근 공지는 짧게, 오래된 공지만 연도를 붙인다', () => {
+    expect(toDormNotice(notice('2026-12-28'), new Date(2027, 0, 2)).postedAt).toBe('12.28');
+    expect(toDormNotice(notice('2025-12-31'), today).postedAt).toBe('2025.12.31');
+  });
+
   it.each([
     ['2026-11-17', true],
     ['2026-11-15', true],

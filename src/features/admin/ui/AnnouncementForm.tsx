@@ -64,7 +64,7 @@ export function AnnouncementForm({ isPending, onSubmit }: AnnouncementFormProps)
             maxLength={ADMIN_ANNOUNCEMENT_BODY_MAX_LENGTH}
             aria-invalid={errors.body ? true : undefined}
             aria-describedby={bodyHintId}
-            className="block w-full resize-none rounded-control bg-glass-input px-4 py-3 text-body leading-6 text-fg-strong ring-1 ring-inset ring-glass-edge placeholder:text-fg-disabled focus:outline-none focus:shadow-[var(--focus-ring)] focus:ring-border-focus"
+            className="block w-full resize-none rounded-control bg-glass-input px-4 py-3 text-input leading-6 text-fg-strong ring-1 ring-inset ring-glass-edge placeholder:text-fg-disabled focus:outline-none focus:shadow-[var(--focus-ring)] focus:ring-border-focus"
             value={body}
             onChange={(event) => setBody(event.target.value)}
           />

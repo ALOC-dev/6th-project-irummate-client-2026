@@ -30,7 +30,7 @@ export function IntroduceField({ label, value, maxLength, disabled = false, onCh
         aria-describedby={countId}
         onChange={(event) => onChange(event.target.value)}
         className={[
-          'block min-h-56 w-full resize-none rounded-control bg-glass-input px-5 py-4 text-body leading-6 text-fg-strong shadow-xs',
+          'block min-h-56 w-full resize-none rounded-control bg-glass-input px-5 py-4 text-input leading-6 text-fg-strong shadow-xs',
           'ring-1 ring-inset ring-glass-edge placeholder:text-fg-subtle',
           'focus:outline-none focus:shadow-[var(--focus-ring)] focus:ring-border-focus',
           'disabled:opacity-60',

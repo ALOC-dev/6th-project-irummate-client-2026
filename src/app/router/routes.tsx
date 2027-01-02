@@ -13,6 +13,7 @@ import { EntryRedirect } from './EntryRedirect';
 import { AdminGate } from './guards/AdminGate';
 import { AuthGate } from './guards/AuthGate';
 import { CertifiedGate } from './guards/CertifiedGate';
+import { GuestGate } from './guards/GuestGate';
 import { OnboardingGate } from './guards/OnboardingGate';
 import { paths, routePatterns } from './paths';
 
@@ -41,11 +42,13 @@ const AdminAnnouncementPage = lazy(() => import('@pages/admin/AdminAnnouncementP
 // 지연 로딩한 관리자 화면을 Suspense로 감싼다. 목록 안의 상세(Outlet)도 각자 감싸서 상세를 받는 동안 목록이 사라지지 않는다.
 const adminElement = (Page: ComponentType) => <Suspense fallback={null}><Page /></Suspense>;
 
-const publicRoutes: RouteObject[] = [
+// 로그인 화면의 GuestGate가 관리자 웹에서 다르게 동작하므로 빌드 대상을 받는다.
+const publicRoutes = (target: BuildTarget): RouteObject[] => [
   {
     element: <OnboardingLayout />,
     children: [
-      { path: paths.login, lazy: page(() => import('@pages/onboarding/LoginPage')) },
+      // 로그인한 사용자는 로그인 화면 대신 첫 화면으로 보낸다(ADR 0031).
+      { element: <GuestGate target={target} />, children: [{ path: paths.login, lazy: page(() => import('@pages/onboarding/LoginPage')) }] },
       { path: paths.kakaoCallback, lazy: page(() => import('@pages/onboarding/KakaoCallbackPage')) },
       { path: paths.signup, lazy: page(() => import('@pages/onboarding/SignupPage')) },
     ],
@@ -158,7 +161,7 @@ export function createRoutes(target: BuildTarget): RouteObject[] {
   const entryRoute: RouteObject = { path: paths.entry, element: <EntryRedirect target={target} /> };
   const routes =
     target === 'admin-web'
-      ? [entryRoute, ...publicRoutes, adminRoute, fallbackRoute]
-      : [entryRoute, ...publicRoutes, userRoute, adminRoute, fallbackRoute];
+      ? [entryRoute, ...publicRoutes(target), adminRoute, fallbackRoute]
+      : [entryRoute, ...publicRoutes(target), userRoute, adminRoute, fallbackRoute];
   return [withErrorBoundary({ element: <PlatformBridge />, children: routes.map(withErrorBoundary) })];
 }

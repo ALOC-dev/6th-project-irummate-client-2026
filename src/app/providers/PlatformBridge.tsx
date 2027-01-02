@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router';
+import { Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 
 import { useRevalidateSession, useSession } from '@features/auth';
 import { PushOptInSheet, usePushNotifications } from '@features/notification';
@@ -8,19 +8,13 @@ import { env } from '@shared/config/env';
 import { appLifecycle, backButton, deepLink, externalBrowser } from '@shared/platform';
 import { Toast } from '@shared/ui';
 
-import { backActionFor } from '../router/backAction';
+import { PageKeeper } from '../layouts/PageKeeper';
+import { backActionFor, canGoBack } from '../router/backAction';
 import { deepLinkPath, hostOf } from '../router/deepLinkPath';
 import { paths } from '../router/paths';
 
 // 뒤로가기를 한 번 더 눌러 앱을 끄는 시간(ms). 안내 문구도 이 시간만큼 보인다.
 const EXIT_WINDOW_MS = 2000;
-
-// 데이터 라우터는 기록마다 idx를 남긴다. 0이면 이 앱에서 처음 연 화면이라 뒤로 갈 곳이 없다.
-function canGoBack(): boolean {
-  const state: unknown = window.history.state;
-  if (typeof state !== 'object' || state === null || !('idx' in state)) return false;
-  return typeof state.idx === 'number' && state.idx > 0;
-}
 
 function isKakaoCallback(path: string): boolean {
   return path === paths.kakaoCallback || path.startsWith(`${paths.kakaoCallback}?`);
@@ -31,6 +25,7 @@ function isKakaoCallback(path: string): boolean {
 export function PlatformBridge() {
   const navigate = useNavigate();
   const location = useLocation();
+  const navigationType = useNavigationType();
   const queryClient = useQueryClient();
   const revalidateSession = useRevalidateSession();
   const [exitToastOpen, setExitToastOpen] = useState(false);
@@ -107,7 +102,9 @@ export function PlatformBridge() {
 
   return (
     <>
-      <Outlet />
+      <PageKeeper locationKey={location.key} pathname={location.pathname} navigationType={navigationType}>
+        <Outlet />
+      </PageKeeper>
       <PushOptInSheet active={inApp && location.pathname === paths.home} onOpenTransferNotice={() => goTo(`${paths.policy('privacy')}#device-push`)} />
       <Toast open={exitToastOpen} duration={EXIT_WINDOW_MS} onDismiss={() => setExitToastOpen(false)}>
         한 번 더 누르면 앱이 종료돼요

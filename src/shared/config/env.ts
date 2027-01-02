@@ -9,6 +9,12 @@ function readBuildTarget(value: string | undefined): BuildTarget {
   return value === 'admin-web' ? 'admin-web' : 'app';
 }
 
+// 출시 앱 빌드(npm run build:release, --mode release)인지. 스토어 앱에만 필요한 기능을 켤 때 쓴다.
+// 테스트 배포(npm run build)·관리자 웹(build:admin-web)·개발 서버는 출시 빌드가 아니다.
+export function isReleaseMode(mode: string): boolean {
+  return mode === 'release';
+}
+
 // 앞뒤 공백을 지운 값만 쓴다. 검사한 값과 실제로 요청에 쓰는 값을 같게 하기 위해서다.
 // .env의 따옴표 없는 값은 Vite가 이미 다듬지만, 따옴표 안의 값과 배포 환경(Vercel 등)에 붙여 넣은 값은 공백이 남을 수 있다.
 function readText(value: string | undefined): string {
@@ -23,6 +29,8 @@ export const env = {
   kakaoClientId: readText(import.meta.env.VITE_KAKAO_CLIENT_ID),
   kakaoRedirectUri: readText(import.meta.env.VITE_KAKAO_REDIRECT_URI),
   enableMocks: import.meta.env.DEV && import.meta.env.VITE_ENABLE_MSW === 'true',
+  // 심사용 계정 로그인은 스토어 심사용이라 출시 앱 빌드에서만 보인다(ADR 0030).
+  showReviewLogin: isReleaseMode(import.meta.env.MODE),
 } as const;
 
 export interface EnvValues {

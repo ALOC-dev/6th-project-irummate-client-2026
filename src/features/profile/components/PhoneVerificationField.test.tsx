@@ -97,10 +97,10 @@ describe('PhoneVerificationField', () => {
     expect(screen.getByRole('button', { name: '문자로 인증' })).toBeDisabled();
   });
 
-  it('받는 번호·보낼 내용은 접어 두고, "문자 앱이 열리지 않나요?"를 누르면 펼친다', async () => {
+  it('수신 번호·보낼 내용은 접어 두고, "수신 번호, 보낼 내용 확인하기"를 누르면 펼친다', async () => {
     const { user } = setup();
     const card = await startWith(user);
-    const toggle = within(card).getByRole('button', { name: '문자 앱이 열리지 않나요?' });
+    const toggle = within(card).getByRole('button', { name: '수신 번호, 보낼 내용 확인하기' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(within(card).queryByText(MSW_PHONE_VERIFICATION_RECIPIENT)).not.toBeInTheDocument();
 
@@ -112,11 +112,15 @@ describe('PhoneVerificationField', () => {
     expect(within(card).getByText(M.keepBody)).toBeInTheDocument();
   });
 
-  it('문자 앱에서 돌아오면 한 번 자동으로 확인하고, 도착했으면 인증을 마친다', async () => {
+  it('문자 앱에서 돌아와도 자동으로 확인하지 않고, 인증 확인을 누르면 확인해 인증을 마친다', async () => {
     const { user } = setup();
-    await startWith(user);
+    const card = await startWith(user);
 
     returnToApp();
+    expect(screen.queryByText(M.verified)).not.toBeInTheDocument();
+    expect(ready()).toHaveTextContent('not-ready');
+
+    await user.click(within(card).getByRole('button', { name: '인증 확인' }));
 
     expect(await screen.findByText(M.verified)).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: '인증 문자 보내기' })).not.toBeInTheDocument();
@@ -125,32 +129,23 @@ describe('PhoneVerificationField', () => {
     expect(screen.getByTestId('verification-id')).not.toBeEmptyDOMElement();
   });
 
-  it('문자 앱을 열지 않았으면 화면이 다시 보여도 확인하지 않는다', async () => {
-    const { user } = setup();
-    await user.type(screen.getByLabelText('전화번호'), '01012345678');
-
-    returnToApp();
-
-    expect(screen.queryByText(M.verified)).not.toBeInTheDocument();
-    expect(ready()).toHaveTextContent('not-ready');
-  });
-
-  it('아직 도착하지 않았으면 자동 확인·버튼 확인에 맞춰 안내하고, 5초 뒤 인증 확인을 다시 누를 수 있다', async () => {
+  it('아직 도착하지 않았으면 남은 횟수를 문구 앞에 붉고 굵게 보이고, 5초 뒤 인증 확인을 다시 누를 수 있다', async () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     setMswSmsReceived(false);
     const { user } = setup();
     const card = await startWith(user);
-
-    returnToApp();
-
-    expect(await within(card).findByText(`${M.pendingAfterReturn} (남은 횟수: 4/5)`)).toBeInTheDocument();
     const confirm = within(card).getByRole('button', { name: '인증 확인' });
+    await user.click(confirm);
+
+    const result = await within(card).findByText(M.pending);
+    expect(result).toHaveTextContent(`(남은 횟수: 4/5) ${M.pending}`);
+    expect(within(result).getByText('(남은 횟수: 4/5)')).toHaveClass('font-medium', 'text-danger');
     expect(confirm).toBeDisabled();
 
     act(() => vi.advanceTimersByTime(5_000));
     expect(confirm).toBeEnabled();
     await user.click(confirm);
-    expect(await within(card).findByText(`${M.pending} (남은 횟수: 3/5)`)).toBeInTheDocument();
+    expect(await within(card).findByText('(남은 횟수: 3/5)')).toBeInTheDocument();
 
     act(() => vi.advanceTimersByTime(5_000));
     setMswSmsReceived(true);
@@ -185,13 +180,13 @@ describe('PhoneVerificationField', () => {
     expect(openSms.mock.calls[1]).toEqual(openSms.mock.calls[0]);
   });
 
-  it('복사 버튼은 받는 번호를 복사하고 복사됨으로 바뀐다', async () => {
+  it('복사 버튼은 수신 번호를 복사하고 복사됨으로 바뀐다', async () => {
     const { user } = setup();
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
     const card = await startWith(user);
-    await user.click(within(card).getByRole('button', { name: '문자 앱이 열리지 않나요?' }));
+    await user.click(within(card).getByRole('button', { name: '수신 번호, 보낼 내용 확인하기' }));
 
-    await user.click(within(card).getByRole('button', { name: '받는 번호 복사' }));
+    await user.click(within(card).getByRole('button', { name: '수신 번호 복사' }));
 
     expect(writeText).toHaveBeenCalledWith(MSW_PHONE_VERIFICATION_RECIPIENT);
     expect(await within(card).findByText('복사됨')).toBeInTheDocument();
@@ -222,8 +217,8 @@ describe('PhoneVerificationField', () => {
 
   it('인증을 마친 뒤 번호를 고치면 다시 인증해야 한다', async () => {
     const { user } = setup();
-    await startWith(user);
-    returnToApp();
+    const card = await startWith(user);
+    await user.click(within(card).getByRole('button', { name: '인증 확인' }));
     await screen.findByText(M.verified);
 
     await user.type(screen.getByLabelText('전화번호'), '{Backspace}9');

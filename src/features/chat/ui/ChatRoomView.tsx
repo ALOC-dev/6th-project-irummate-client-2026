@@ -92,6 +92,7 @@ export function ChatRoomView({
       const message: ChatMessage = {
         id: `pending-${item.clientMessageId}`,
         pendingId: item.clientMessageId,
+        renderKey: item.clientMessageId,
         roomId,
         sender: 'me',
         text: item.text,
@@ -102,6 +103,9 @@ export function ChatRoomView({
       return message;
     }), [socket?.pending, roomId]);
   const messages: ChatMessage[] = isBot ? bot.messages : [...history.messages, ...pending];
+  // 방에 들어올 때 이미 있던 내 메시지는 움직이지 않는다. 이 방에서 새로 보낸 것만 올라온다.
+  const [entered, setEntered] = useState({ roomId, keys: new Set(messages.map((message) => message.renderKey)) });
+  if (entered.roomId !== roomId) setEntered({ roomId, keys: new Set(messages.map((message) => message.renderKey)) });
   // 지난 이룸봇 대화가 있으면 마지막 대화가 보이는 곳에서 연다.
   const endRef = useRef<HTMLDivElement>(null);
   const restored = isBot && bot.restoredIds.size > 0;
@@ -259,7 +263,8 @@ export function ChatRoomView({
             대화를 불러오지 못했어요.{' '}
             <button type="button" className="font-bold text-fg-link underline" onClick={() => void history.refetch()}>다시 시도</button>
           </p>
-        ) : null}        {messages.map((message, index) => {
+        ) : null}
+        {messages.map((message, index) => {
           const previous = messages[index - 1];
           const firstOfRun = !previous || previous.sender !== message.sender || previous.from !== message.from || previous.fromId !== message.fromId;
           const gap = firstOfRun && index ? 'mt-2.5' : '';
@@ -268,7 +273,7 @@ export function ChatRoomView({
               {dayLabel(new Date(message.createdAt))}
             </p>
           ) : null;
-          // 이룸봇의 새 답만 움직이며 나타난다. 첫인사와 지난 대화는 처음부터 있다.
+          // 이룸봇 방에서 새로 생긴 말풍선만 움직이며 나타난다. 첫인사와 지난 대화는 처음부터 있다.
           const arriving = isBot && index > 0 && !bot.restoredIds.has(message.id);
 
           if (message.sender === 'system') {
@@ -281,10 +286,11 @@ export function ChatRoomView({
           }
 
           if (message.sender === 'me') {
+            const justSent = isBot ? arriving : message.renderKey !== undefined && !entered.keys.has(message.renderKey);
             return (
-              <Fragment key={message.id}>
+              <Fragment key={message.renderKey ?? message.id}>
                 {day}
-                <MyMessageBubble message={message} className={gap} onRetry={socket?.retry} onDiscard={socket?.discard} />
+                <MyMessageBubble message={message} className={gap} arriving={justSent} onRetry={socket?.retry} onDiscard={socket?.discard} />
               </Fragment>
             );
           }
@@ -325,7 +331,7 @@ export function ChatRoomView({
       {partnerBlocked ? (
         <p className="sticky bottom-0 z-20 m-0 flex min-h-[66px] items-center justify-center bg-glass-bar px-5 pb-[var(--safe-area-bottom)] text-body-sm text-fg-muted [backdrop-filter:var(--glass-filter)]">차단한 사용자와는 대화할 수 없어요</p>
       ) : <form
-        className="sticky bottom-0 z-20 bg-glass-bar shadow-[inset_0_1px_0_var(--color-glass-edge)] [backdrop-filter:var(--glass-filter)]"
+        className="sticky bottom-0 z-20 bg-glass-bar shadow-[inset_0_1px_0_var(--color-glass-edge)] [backdrop-filter:var(--glass-filter)] [mask-image:linear-gradient(black_calc(100%-var(--safe-area-bottom)),transparent)]"
         onSubmit={send}
       >
         <div className="mx-auto flex w-full max-w-[480px] items-center gap-2 px-3 pb-[calc(12px+var(--safe-area-bottom))] pt-2.5">
@@ -335,7 +341,7 @@ export function ChatRoomView({
             type="text"
             enterKeyHint="send"
             autoComplete="off"
-            className="h-11 min-w-0 flex-1 rounded-pill bg-glass-field px-[18px] text-[16px] text-fg-strong glass-bubble placeholder:text-fg-subtle focus:outline-none focus:shadow-[var(--focus-ring)]"
+            className="h-11 min-w-0 flex-1 rounded-pill bg-glass-field px-[18px] text-input text-fg-strong glass-bubble placeholder:text-fg-subtle focus:outline-none focus:shadow-[var(--focus-ring)]"
             placeholder="메시지를 입력하세요"
             maxLength={CHAT_MESSAGE_MAX_LENGTH}
             value={draft}

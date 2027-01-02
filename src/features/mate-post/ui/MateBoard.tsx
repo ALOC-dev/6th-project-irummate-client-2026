@@ -4,7 +4,7 @@ import { isAppError } from '@shared/api';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
-import { Button, EmptyState, FilterChip, GlassCard, IconButton, PageHeader, SkeletonList, Toast } from '@shared/ui';
+import { Button, EmptyState, FilterChip, GlassCard, MailButton, PageHeader, PullToRefresh, SkeletonList, Toast } from '@shared/ui';
 
 import {
   useCreateMatePost,
@@ -134,105 +134,105 @@ export function MateBoard({ onReport, reportHint, reportDemo = false, onReportOp
       <PageHeader
         title={<img src="/brand/mate-wordmark-blue.png" alt="매이트" className="block h-[var(--wordmark-height)] w-auto" />}
         actions={(
-          <IconButton label="채팅" variant="ghost" size="sm" onClick={() => navigate(paths.chats)}>
-            <MateIcon name="mail" className="size-[22px] text-fg-brand" />
-          </IconButton>
+          <MailButton label="채팅" onOpen={() => void navigate(paths.chats)} />
         )}
       />
 
-      <div className="mx-auto flex w-full max-w-[480px] flex-col gap-4 px-5 pb-6 pt-4">
-        <div className="-mx-5 -mb-9 -mt-3 flex gap-2 overflow-x-auto px-5 pb-9 pt-3 [scrollbar-width:none]" role="group" aria-label="매이트 카테고리">
-          {mateCategories.map((item) => (
-            <FilterChip
-              key={item}
-              selected={category === item}
-              leading={item === 'ALL' ? undefined : <MateCategoryIcon category={item} className="size-[18px]" />}
-              onClick={() => setCategory(item)}
-            >
-              {mateCategoryLabels[item]}
-            </FilterChip>
-          ))}
-        </div>
+      <PullToRefresh onRefresh={() => list.refetch()}>
+        <div className="mx-auto flex w-full max-w-[480px] flex-col gap-4 px-5 pb-6 pt-4">
+          <div className="-mx-5 -mb-9 -mt-3 flex gap-2 overflow-x-auto px-5 pb-9 pt-3 [scrollbar-width:none]" role="group" aria-label="매이트 카테고리">
+            {mateCategories.map((item) => (
+              <FilterChip
+                key={item}
+                selected={category === item}
+                leading={item === 'ALL' ? undefined : <MateCategoryIcon category={item} className="size-[18px]" />}
+                onClick={() => setCategory(item)}
+              >
+                {mateCategoryLabels[item]}
+              </FilterChip>
+            ))}
+          </div>
 
-        <div className="flex flex-col gap-2.5">
-          <MateSortTabs sort={sort} onChange={setSort} />
-          <div className="flex items-center justify-between gap-2">
-            <p className="m-0 text-[13px] font-semibold text-fg-muted">{bookmarkedOnly ? '저장한 글' : '모집 글'} {visiblePosts.length}개</p>
-            <button
-              type="button"
-              aria-pressed={bookmarkedOnly}
-              className={[
-                'inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-3.5 text-[13px] font-bold',
-                'transition-[background-color,color,box-shadow] duration-[var(--duration-base)] focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]',
-                bookmarkedOnly
-                  ? 'bg-primary text-fg-on-brand shadow-brand'
-                  : 'bg-surface-card text-fg-body shadow-xs ring-1 ring-inset ring-glass-edge [backdrop-filter:var(--glass-filter)]',
-              ].join(' ')}
-              onClick={() => setBookmarkedOnly((value) => !value)}
-            >
-              <MateIcon name="bookmark" className={['size-4', bookmarkedOnly ? 'fill-current' : ''].join(' ')} />
-              즐겨찾기만 보기
-            </button>
+          <div className="flex flex-col gap-2.5">
+            <MateSortTabs sort={sort} onChange={setSort} />
+            <div className="flex items-center justify-between gap-2">
+              <p className="m-0 text-[13px] font-semibold text-fg-muted">{bookmarkedOnly ? '저장한 글' : '모집 글'} {visiblePosts.length}개</p>
+              <button
+                type="button"
+                aria-pressed={bookmarkedOnly}
+                className={[
+                  'inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-3.5 text-[13px] font-bold',
+                  'transition-[background-color,color,box-shadow] duration-[var(--duration-base)] focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]',
+                  bookmarkedOnly
+                    ? 'bg-primary text-fg-on-brand shadow-brand'
+                    : 'bg-surface-card text-fg-body shadow-xs ring-1 ring-inset ring-glass-edge [backdrop-filter:var(--glass-filter)]',
+                ].join(' ')}
+                onClick={() => setBookmarkedOnly((value) => !value)}
+              >
+                <MateIcon name="bookmark" className={['size-4', bookmarkedOnly ? 'fill-current' : ''].join(' ')} />
+                즐겨찾기만 보기
+              </button>
+            </div>
           </div>
-        </div>
 
-        {list.isPending ? (
-          <SkeletonList variant="card" count={3} label="모집 글을 불러오는 중이에요" />
-        ) : list.isError ? (
-          <GlassCard padding="none">
-            <EmptyState
-              tone="error"
-              art="hand-heart"
-              title="모집 글을 불러오지 못했어요"
-              description="잠시 후 다시 시도해 주세요."
-              action={<Button variant="secondary" size="sm" onClick={() => void list.refetch()}>다시 시도</Button>}
-            />
-          </GlassCard>
-        ) : visiblePosts.length ? (
-          <div className="flex flex-col gap-3">
-            {visiblePosts.map((post) => {
-              const card = (
-                <MatePostCard
-                  key={post.recruitmentId}
-                  post={post}
-                  onOpen={() => navigate(paths.matePost(post.recruitmentId), { state: { mateOverlay: true } })}
-                  onBookmark={() => toggleBookmark(post)}
-                />
-              );
-              if (!onReport || !canReport(post)) return card;
-              const first = post.recruitmentId === firstReportableId;
-              return (
-                <Fragment key={post.recruitmentId}>
-                  {first ? reportHint : null}
-                  <SwipeToReport
-                    label={`모집 글 신고: ${post.title}`}
-                    demo={first && reportDemo}
-                    onReport={() => onReport(post)}
-                    onOpened={onReportOpened}
-                  >
-                    {card}
-                  </SwipeToReport>
-                </Fragment>
-              );
-            })}
-          </div>
-        ) : list.hasNextPage ? null : (
-          <GlassCard padding="none">
-            <EmptyState
-              art={bookmarkedOnly ? 'bookmark' : 'search'}
-              title={emptyTitle}
-              description={emptyDescription}
-            />
-          </GlassCard>
-        )}
-        {!list.isPending && !list.isError && list.hasNextPage ? (
-          <div className="flex justify-center">
-            <Button variant="ghost" size="sm" loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
-              모집 글 더 보기
-            </Button>
-          </div>
-        ) : null}
-      </div>
+          {list.isPending ? (
+            <SkeletonList variant="card" count={3} label="모집 글을 불러오는 중이에요" />
+          ) : list.isError ? (
+            <GlassCard padding="none">
+              <EmptyState
+                tone="error"
+                art="hand-heart"
+                title="모집 글을 불러오지 못했어요"
+                description="잠시 후 다시 시도해 주세요."
+                action={<Button variant="secondary" size="sm" onClick={() => void list.refetch()}>다시 시도</Button>}
+              />
+            </GlassCard>
+          ) : visiblePosts.length ? (
+            <div className="flex flex-col gap-3">
+              {visiblePosts.map((post) => {
+                const card = (
+                  <MatePostCard
+                    key={post.recruitmentId}
+                    post={post}
+                    onOpen={() => navigate(paths.matePost(post.recruitmentId), { state: { mateOverlay: true } })}
+                    onBookmark={() => toggleBookmark(post)}
+                  />
+                );
+                if (!onReport || !canReport(post)) return card;
+                const first = post.recruitmentId === firstReportableId;
+                return (
+                  <Fragment key={post.recruitmentId}>
+                    {first ? reportHint : null}
+                    <SwipeToReport
+                      label={`모집 글 신고: ${post.title}`}
+                      demo={first && reportDemo}
+                      onReport={() => onReport(post)}
+                      onOpened={onReportOpened}
+                    >
+                      {card}
+                    </SwipeToReport>
+                  </Fragment>
+                );
+              })}
+            </div>
+          ) : list.hasNextPage ? null : (
+            <GlassCard padding="none">
+              <EmptyState
+                art={bookmarkedOnly ? 'bookmark' : 'search'}
+                title={emptyTitle}
+                description={emptyDescription}
+              />
+            </GlassCard>
+          )}
+          {!list.isPending && !list.isError && list.hasNextPage ? (
+            <div className="flex justify-center">
+              <Button variant="ghost" size="sm" loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
+                모집 글 더 보기
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      </PullToRefresh>
 
       <button
         type="button"

@@ -77,7 +77,7 @@ export function ReviewReportSheet({ open, report, isPending, serverError, onCanc
         placeholder="관리 기록으로 남아요"
         aria-invalid={noteError ? true : undefined}
         aria-describedby={noteError ? errorId : undefined}
-        className="block w-full resize-none rounded-control bg-glass-input px-4 py-3 text-body leading-6 text-fg-strong ring-1 ring-inset ring-glass-edge placeholder:text-fg-disabled focus:outline-none focus:shadow-[var(--focus-ring)] focus:ring-border-focus"
+        className="block w-full resize-none rounded-control bg-glass-input px-4 py-3 text-input leading-6 text-fg-strong ring-1 ring-inset ring-glass-edge placeholder:text-fg-disabled focus:outline-none focus:shadow-[var(--focus-ring)] focus:ring-border-focus"
         value={note}
         onChange={(event) => setNote(event.target.value)}
       />

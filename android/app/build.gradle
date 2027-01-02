@@ -1,5 +1,14 @@
 apply plugin: 'com.android.application'
 
+// 출시 서명(업로드 키): android/keystore.properties가 있을 때만 켠다.
+// 파일이 없으면(CI, 다른 PC) release도 지금처럼 서명 없이 빌드된다.
+// UTF-8로 읽는다. Properties.load(InputStream)은 ISO-8859-1로 읽어 한글 경로가 깨진다.
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withReader('UTF-8') { keystoreProperties.load(it) }
+}
+
 android {
     namespace = "com.irummate.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -16,12 +25,25 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            release {
+                storeFile rootProject.file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
     buildTypes {
         // App Links 도메인(ADR 0006): 디버그는 개발용, 출시는 운영용 도메인
         debug {
             manifestPlaceholders = [appLinkHost: "test.irummate.com"]
         }
         release {
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
             manifestPlaceholders = [appLinkHost: "www.irummate.com"]
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
