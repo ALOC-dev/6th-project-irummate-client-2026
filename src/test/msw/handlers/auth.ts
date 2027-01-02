@@ -111,6 +111,15 @@ export function createAuthHandlers({ refresh = 'ok' }: AuthHandlerOptions = {}) 
       issuedAppleNonce = null;
       return socialLoginResponse();
     }),
+    // 심사 계정 로그인: 서버처럼 심사 계정 아이디만 받는다. 비밀번호는 'wrong'만 틀린 값으로 본다.
+    http.post('*/api/auth/review/login', async ({ request }) => {
+      const body = (await request.json()) as { email?: string; password?: string } | null;
+      if (!/^irummate\.review\.[abc](@irummate\.com)?$/.test(body?.email ?? '') || !body?.password || body.password === 'wrong') {
+        return fail(401, 'UNAUTHORIZED', '인증이 필요합니다.');
+      }
+      setSessionScenario({ session: 'certified' });
+      return ok({ status: 'LOGIN_SUCCESS', accessToken: mswAccessToken });
+    }),
     // 가입: 마지막으로 준 임시 가입 토큰만 한 번 받아 준다. 가입하면 약관을 마친 가입 중 사용자(소개 단계)가 된다.
     http.post('*/api/auth/signup', async ({ request }) => {
       const body = (await request.json()) as SignupBody | null;
@@ -138,7 +147,12 @@ export function createAuthHandlers({ refresh = 'ok' }: AuthHandlerOptions = {}) 
       if (scenario.session === 'certified') setSessionScenario({ session: 'certified' });
       return new HttpResponse(null, { status: 204 });
     }),
-    http.post('*/api/auth/logout', () => {
+    http.post('*/api/auth/logout', ({ request }) => {
+      // scope=token: 헤더의 접근 토큰 세션만 끊고 재발급 쿠키는 건드리지 않는다. 이 가짜 서버의 세션은 하나라, 그 세션의 토큰일 때만 비로그인으로 돌린다.
+      if (new URL(request.url).searchParams.get('scope') === 'token') {
+        if (request.headers.get('Authorization') === `Bearer ${mswAccessToken}`) setSessionScenario({ session: 'anonymous' });
+        return ok(null);
+      }
       setSessionScenario({ session: 'anonymous' });
       return ok(null);
     }),

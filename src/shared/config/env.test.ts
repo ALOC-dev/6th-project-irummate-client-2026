@@ -1,6 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { EnvError, findMissingEnv, type EnvCheckOptions, type EnvValues } from './env';
+import { EnvError, findMissingEnv, isReleaseMode, type EnvCheckOptions, type EnvValues } from './env';
+
+describe('isReleaseMode', () => {
+  it.each([
+    // [Vite 모드, 쓰는 명령, 출시 빌드 여부]
+    ['release', 'npm run build:release (스토어 앱)', true],
+    ['production', 'npm run build (테스트 배포·디버그 앱)', false],
+    ['admin-web', 'npm run build:admin-web (관리자 웹)', false],
+    ['development', 'npm run dev', false],
+    ['test', 'Vitest', false],
+  ] as const)('%s 모드(%s)는 출시 빌드 %s', (mode, _command, expected) => {
+    expect(isReleaseMode(mode)).toBe(expected);
+  });
+});
 
 const filled: EnvValues = {
   apiBaseUrl: 'https://api.example.com',

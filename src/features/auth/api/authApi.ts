@@ -49,6 +49,17 @@ export async function appleLogin(request: AppleLoginRequest): Promise<SocialLogi
   return readSocialLoginResult(unwrap(response.data));
 }
 
+export interface ReviewLoginRequest {
+  email: string;
+  password: string;
+}
+
+// POST /api/auth/review/login (operationId: reviewLogin). 스토어 심사 계정 전용. 가입 분기 없이 접근 토큰과 재발급 쿠키를 받는다.
+export async function reviewLogin(request: ReviewLoginRequest): Promise<string> {
+  const response = await publicClient.post<ApiEnvelope<unknown>>('/api/auth/review/login', request);
+  return readAccessToken(unwrap(response.data));
+}
+
 // POST /api/auth/signup. 임시 가입 토큰과 만 14세 확인·필수 약관 동의를 보내 가입한다. 성공하면 계정이 생기고 접근 토큰을 준다.
 // 로그인과 같이 공개 클라이언트로 보내 재발급 쿠키를 받는다. 토큰이 만료됐거나 무효면 400(INVALID_SIGNUP_TOKEN)이다.
 export async function signup(request: SignupRequest): Promise<string> {
@@ -72,6 +83,16 @@ export async function confirmAge(age: AgeConfirmation): Promise<void> {
 // 접근 토큰이 만료(15분)됐으면 세션을 끊지 못하고 쿠키도 남아, 앱을 다시 열면 로그인된 채로 돌아온다.
 export async function logout(): Promise<void> {
   await apiClient.post('/api/auth/logout', undefined, { withCredentials: true });
+}
+
+// POST /api/auth/logout?scope=token (operationId: logout). 헤더의 접근 토큰이 가리키는 세션만 끊는다. 성공은 200이고 여러 번 보내도 같다.
+// 재발급 쿠키는 읽지도 지우지도 않는다(응답에 쿠키 없음). 늦게 온 로그인 응답이 만든 세션을 끊을 때 쓴다(ADR 0030).
+// 지금 로그인한 사용자의 토큰이 붙지 않게 공개 클라이언트에 토큰을 직접 붙여 보낸다. 401이어도 재발급하지 않는다.
+export async function logoutTokenScope(accessToken: string): Promise<void> {
+  await publicClient.post('/api/auth/logout', undefined, {
+    params: { scope: 'token' },
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
 }
 
 // DELETE /api/users/me (operationId: withdraw)
