@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 
+import { isHandingOff } from './previousPage';
+
 /**
  * 화면이 바뀔 때 새 화면을 부드럽게 들여보낸다. 움직임은 온보딩(진행 막대·선택지)과 같은 미끄러지는 곡선을 짧게 쓴다.
  * transform·opacity만 바꾸고, 움직이는 동안 유리 요소의 흐림을 꺼(page-moving) 기기 부담을 줄인다(ADR 0032).
@@ -50,9 +52,11 @@ interface PageTransitionProps {
   children: ReactNode;
   /** 움직이는 화면 요소. 밀어서 뒤로가기(EdgeSwipeBack)가 같은 요소를 손가락에 맞춰 옮긴다. */
   pageRef?: RefObject<HTMLDivElement | null>;
+  /** 밀어서 뒤로 갈 때 뒤에 비칠 수 있는 화면(로그인한 사용자의 탭·쌓이는 화면). */
+  keepForSwipe?: boolean;
 }
 
-export function PageTransition({ variant, children, pageRef }: PageTransitionProps) {
+export function PageTransition({ variant, children, pageRef, keepForSwipe }: PageTransitionProps) {
   const ownRef = useRef<HTMLDivElement>(null);
   const ref = pageRef ?? ownRef;
   const { pathname } = useLocation();
@@ -63,6 +67,8 @@ export function PageTransition({ variant, children, pageRef }: PageTransitionPro
       firstPageShown = true;
       return undefined;
     }
+    // 밀어서 뒤로 온 화면은 이미 제자리에 보이고 있다.
+    if (isHandingOff()) return undefined;
     const element = ref.current;
     if (!element || typeof element.animate !== 'function' || prefersReducedMotion()) return undefined;
 
@@ -84,5 +90,5 @@ export function PageTransition({ variant, children, pageRef }: PageTransitionPro
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
-  return <div ref={ref}>{children}</div>;
+  return <div ref={ref} data-swipe-page={keepForSwipe ? '' : undefined}>{children}</div>;
 }

@@ -8,6 +8,7 @@ import { env } from '@shared/config/env';
 import { appLifecycle, backButton, deepLink, externalBrowser } from '@shared/platform';
 import { Toast } from '@shared/ui';
 
+import { PageKeeper } from '../layouts/PageKeeper';
 import { backActionFor, canGoBack } from '../router/backAction';
 import { deepLinkPath, hostOf } from '../router/deepLinkPath';
 import { paths } from '../router/paths';
@@ -100,7 +101,9 @@ export function PlatformBridge() {
 
   return (
     <>
-      <Outlet />
+      <PageKeeper locationKey={location.key}>
+        <Outlet />
+      </PageKeeper>
       <PushOptInSheet active={inApp && location.pathname === paths.home} onOpenTransferNotice={() => goTo(`${paths.policy('privacy')}#device-push`)} />
       <Toast open={exitToastOpen} duration={EXIT_WINDOW_MS} onDismiss={() => setExitToastOpen(false)}>
         한 번 더 누르면 앱이 종료돼요

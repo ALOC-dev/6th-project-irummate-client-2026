@@ -1,14 +1,17 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, Outlet, RouterProvider, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { runtime, type PlatformName } from '@shared/platform';
 
 import { paths } from '../router/paths';
+import { PageKeeper } from './PageKeeper';
+import { detachPreviousPage } from './previousPage';
 import { StackLayout } from './StackLayout';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
+  detachPreviousPage();
   vi.useRealTimers();
   vi.restoreAllMocks();
   window.history.replaceState(null, '');
@@ -50,7 +53,7 @@ function swipe(distance: number, end = 'pointerup') {
   pointer(end, 4 + distance, 300, 1010);
 }
 
-const settle = () => act(() => vi.advanceTimersByTimeAsync(300));
+const settle = () => act(() => vi.advanceTimersByTimeAsync(500));
 
 describe('EdgeSwipeBack', () => {
   it('손가락을 따라 화면이 옮겨지고, 충분히 밀면 이전 화면으로 간다', async () => {
@@ -95,5 +98,92 @@ describe('EdgeSwipeBack', () => {
   it.each(['android', 'web'] as const)('%s에는 두지 않는다', (platform) => {
     renderStack(platform);
     expect(screen.queryByTestId('edge-swipe-back')).not.toBeInTheDocument();
+  });
+});
+
+describe('EdgeSwipeBack: 뒤에 비치는 이전 화면', () => {
+  function Root() {
+    return <PageKeeper locationKey={useLocation().key}><Outlet /></PageKeeper>;
+  }
+
+  const underlay = () => document.querySelector<HTMLElement>('.page-underlay');
+
+  async function openNotices(platform: PlatformName = 'ios') {
+    vi.spyOn(runtime, 'platform').mockReturnValue(platform);
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    window.history.replaceState({ idx: 0 }, '');
+    const router = createMemoryRouter([{
+      element: <Root />,
+      children: [
+        {
+          element: <StackLayout />,
+          children: [
+            // 실제 화면처럼 서로 다른 DOM이 되도록 key를 다르게 둔다.
+            { path: paths.chats, element: <p key="chats">채팅 목록</p> },
+            { path: paths.notices, element: <p key="notices">전체 공지</p> },
+          ],
+        },
+        { path: paths.login, element: <p>로그인</p> },
+      ],
+    }], { initialEntries: [paths.chats] });
+    render(<RouterProvider router={router} />);
+    const go = async (to: string | number, index: number) => {
+      window.history.replaceState({ idx: index }, '');
+      await act(() => (typeof to === 'number' ? router.navigate(to) : router.navigate(to)));
+    };
+    await go(paths.notices, 1);
+    return { router, go };
+  }
+
+  it('평소에는 문서에 없고, 미는 동안 이전 화면이 뒤에서 따라온다', async () => {
+    await openNotices();
+    expect(screen.queryByText('채팅 목록')).not.toBeInTheDocument();
+
+    pointer('pointerdown', 4, 300, 0);
+    pointer('pointermove', 124, 302, 200);
+    expect(underlay()).toContainElement(screen.getByText('채팅 목록'));
+    expect(underlay()).toHaveClass('page-underlay-visible');
+    expect(underlay()!.style.transform).toMatch(/^translate3d\(-/);
+    expect(page()).toHaveClass('page-sliding');
+
+    pointer('pointerup', 30, 302, 400);
+    await settle();
+    expect(underlay()).toBeNull();
+    expect(page()).not.toHaveClass('page-sliding');
+  });
+
+  it('돌아온 뒤 다시 밀어도 이전 화면이 비친다', async () => {
+    await openNotices();
+    swipe(60);
+    await settle();
+    pointer('pointerdown', 4, 300, 2000);
+    expect(underlay()).toContainElement(screen.getByText('채팅 목록'));
+  });
+
+  it('다 밀면 실제 화면이 그려질 때까지 덮어 두었다가 치운다', async () => {
+    const { router } = await openNotices();
+    swipe(700);
+    window.history.replaceState({ idx: 0 }, '');
+    await act(() => vi.advanceTimersByTimeAsync(1500));
+    expect(router.state.location.pathname).toBe(paths.chats);
+    expect(underlay()).toBeNull();
+    expect(screen.getAllByText('채팅 목록')).toHaveLength(1);
+  });
+
+  it('로그인 화면으로 나가면 보관한 화면을 버린다', async () => {
+    const { go } = await openNotices();
+    await go(paths.login, 2);
+    await go(paths.notices, 3);
+    window.history.replaceState({ idx: 1 }, '');
+    pointer('pointerdown', 4, 300, 0);
+    expect(underlay()).toBeNull();
+  });
+
+  it('검색값만 바뀐 기록에는 지금 화면의 DOM을 가져다 쓰지 않는다', async () => {
+    const { go } = await openNotices();
+    await go(`${paths.notices}?sheet=info`, 2);
+    pointer('pointerdown', 4, 300, 0);
+    expect(underlay()).toBeNull();
+    expect(page()).toBeInTheDocument();
   });
 });

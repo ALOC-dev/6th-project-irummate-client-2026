@@ -43,8 +43,12 @@ export function backActionFor({ pathname, search, canGoBack }: BackContext): Bac
 }
 
 // 데이터 라우터는 기록마다 idx를 남긴다. 0이면 이 앱에서 처음 연 화면이라 뒤로 갈 곳이 없다.
-export function canGoBack(): boolean {
+export function historyIndex(): number {
   const state: unknown = window.history.state;
-  if (typeof state !== 'object' || state === null || !('idx' in state)) return false;
-  return typeof state.idx === 'number' && state.idx > 0;
+  if (typeof state !== 'object' || state === null || !('idx' in state)) return 0;
+  return typeof state.idx === 'number' ? state.idx : 0;
+}
+
+export function canGoBack(): boolean {
+  return historyIndex() > 0;
 }

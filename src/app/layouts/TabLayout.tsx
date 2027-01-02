@@ -33,7 +33,7 @@ export function TabLayout() {
   return (
     <>
       {/* 하단 탭은 움직이지 않고, 탭 화면만 제자리에서 나타난다. */}
-      <PageTransition variant="fade">
+      <PageTransition variant="fade" keepForSwipe>
         <Outlet />
       </PageTransition>
       <BottomNav
