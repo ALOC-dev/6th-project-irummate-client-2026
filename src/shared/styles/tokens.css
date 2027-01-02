@@ -161,6 +161,13 @@
     inset 0 2px 6px rgb(255 255 255 / 50%),
     inset 0 -4px 10px rgb(0 97 254 / 5%),
     0 4px 14px rgb(0 45 130 / 8%);
+  /* 거의 투명한 태그(glass-tag). */
+  --shadow-glass-tag:
+    inset 0 1.5px 2px rgb(255 255 255 / 90%),
+    inset 0 -3px 5px rgb(0 45 130 / 8%),
+    inset 3px 0 5px rgb(255 255 255 / 45%),
+    inset -3px 0 5px rgb(0 45 130 / 4%),
+    0 3px 10px rgb(0 45 130 / 12%);
   /* 입력란을 누르면 아주 얇은 파란 선과 옅은 빛이 번진다. */
   --field-glow:
     inset 0 0 0 0.5px rgb(0 97 254 / 45%),

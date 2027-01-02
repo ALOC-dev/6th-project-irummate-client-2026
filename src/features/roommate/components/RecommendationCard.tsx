@@ -7,6 +7,7 @@ import { displayScore } from '../model/compatibility';
 import type { MatchCard } from '../model/matchCard';
 import { toReactionView } from '../model/reactionState';
 import { CountUp } from './CountUp';
+import { TraitTag } from './GlassTag';
 import { RelationMark } from './RoommateIcon';
 import { ScoreBar } from './ScoreBar';
 
@@ -25,8 +26,8 @@ export function RecommendationCardBody({ card, active }: { card: MatchCard; acti
           {tags.length > 0 ? (
             <ul className="m-0 mt-2 flex list-none flex-wrap gap-1.5 p-0">
               {tags.map((tag) => (
-                <li key={tag} className="rounded-pill bg-primary-soft px-2 py-0.5 text-caption font-semibold text-fg-brand">
-                  {tag}
+                <li key={tag.kind} className="flex">
+                  <TraitTag tag={tag} />
                 </li>
               ))}
             </ul>

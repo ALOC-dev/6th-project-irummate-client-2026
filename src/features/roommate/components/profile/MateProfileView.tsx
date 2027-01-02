@@ -15,6 +15,7 @@ import { isStaleReaction } from '../../model/matchingBlock';
 import type { MatchCardStatus, ReactionView } from '../../model/reactionState';
 import { ConfirmedMark } from '../ConfirmedMark';
 import { CountUp } from '../CountUp';
+import { GlassTag, TraitTag } from '../GlassTag';
 import { RelationMark, RoommateIcon } from '../RoommateIcon';
 import { ScoreBar } from '../ScoreBar';
 import { SmileFace } from '../SmileFace';
@@ -50,10 +51,9 @@ const TAB_ITEMS = [
 
 function Pill({ kind }: { kind: 'received' | 'sent' }) {
   return (
-    <span className="inline-flex h-[26px] items-center gap-1 rounded-pill bg-coral-550 pl-2 pr-2.5 text-caption font-bold whitespace-nowrap text-fg-on-brand">
-      <RelationMark kind={kind} size={16} className="text-fg-on-brand" />
+    <GlassTag icon={<RelationMark kind={kind} size={16} />}>
       {kind === 'received' ? PROFILE_COPY.likedMe : PROFILE_COPY.likedByMe}
-    </span>
+    </GlassTag>
   );
 }
 
@@ -213,11 +213,7 @@ export function MateProfileView(props: MateProfileViewProps) {
           <div className="flex flex-wrap justify-center gap-1.5">
             {reaction.likedMe ? <Pill kind="received" /> : null}
             {reaction.likedByMe ? <Pill kind="sent" /> : null}
-            {cardTags(card).map((tag) => (
-              <span key={tag} className="inline-flex h-[26px] items-center rounded-pill bg-ink-700 px-2.5 text-caption font-semibold text-fg-on-brand">
-                {tag}
-              </span>
-            ))}
+            {cardTags(card).map((tag) => <TraitTag key={tag.kind} tag={tag} />)}
           </div>
         </section>
 
@@ -230,8 +226,8 @@ export function MateProfileView(props: MateProfileViewProps) {
                   <CountUp value={score} active suffix="%" />
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1.5 text-title-3 font-bold text-sun-400">
-                <SmileFace className="size-6" />
+              <span className="inline-flex flex-col items-center gap-1 text-title-3 font-bold text-sun-400">
+                <SmileFace className="h-9 w-[42px] text-fg-on-brand" />
                 {scoreLabel(score)}
               </span>
             </div>
@@ -252,7 +248,8 @@ export function MateProfileView(props: MateProfileViewProps) {
       </div>
 
       <div className="flex-1" />
-      <div className="sticky bottom-0 px-5 pb-[calc(20px+var(--safe-area-bottom))] pt-4">
+      {/* 버튼 뒤로 지나가는 글자가 비쳐 겹치지 않게 아래쪽을 흐린다. */}
+      <div className="sticky bottom-0 isolate px-5 pb-[calc(20px+var(--safe-area-bottom))] pt-4 before:absolute before:inset-0 before:-z-10 before:bg-glass-bar before:[backdrop-filter:var(--glass-filter)] before:[mask-image:linear-gradient(transparent,black_20px)]">
         {error ? (
           <p role="alert" className="m-0 mb-2 text-center text-body-sm text-danger">
             {error}
