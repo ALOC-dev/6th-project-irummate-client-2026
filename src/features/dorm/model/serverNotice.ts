@@ -23,18 +23,23 @@ export function stripDormPrefix(title: string): string {
 /** 게시일로부터 이 날수 안이면 새 공지로 표시한다(오늘 포함). */
 export const NEW_NOTICE_DAYS = 3;
 
+/** 게시일로부터 이 날수가 지나면 날짜에 연도를 붙인다. */
+const YEAR_SHOWN_DAYS = 300;
+
 function dayStart(date: Date): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
+/** 공지를 보기용으로 바꾼다. 게시일은 'MM.DD'이고, 해를 헷갈릴 만큼 오래된 공지만 'YYYY.MM.DD'다. */
 export function toDormNotice(notice: ServerNotice, today: Date): DormNotice {
   const [year, month, day] = notice.publishedAt.split('-').map(Number);
   const published = new Date(year ?? 0, (month ?? 1) - 1, day ?? 1);
   const daysAgo = Math.round((dayStart(today) - published.getTime()) / 86_400_000);
+  const monthDay = `${String(month).padStart(2, '0')}.${String(day).padStart(2, '0')}`;
   const result: DormNotice = {
     id: String(notice.id),
     title: stripDormPrefix(notice.title),
-    postedAt: `${String(month).padStart(2, '0')}.${String(day).padStart(2, '0')}`,
+    postedAt: daysAgo < YEAR_SHOWN_DAYS ? monthDay : `${year}.${monthDay}`,
     url: notice.url,
   };
   if (daysAgo >= 0 && daysAgo < NEW_NOTICE_DAYS) result.isNew = true;

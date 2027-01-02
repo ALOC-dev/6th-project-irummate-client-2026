@@ -79,6 +79,23 @@ describe('NoticeSection 긴 제목 흐름', () => {
     expect(playingTitle()).toContain('긴 제목 하나');
   });
 
+  it('화면에 보이는 줄만 차례로 흐른다', () => {
+    let report: (entries: { target: Element; isIntersecting: boolean }[]) => void = () => {};
+    const rows: Element[] = [];
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback: typeof report) { report = callback; }
+      observe(row: Element) { rows.push(row); }
+      disconnect() {}
+    });
+    renderSection([notice('1', '긴 제목 하나'), notice('2', '긴 제목 둘'), notice('3', '긴 제목 셋')]);
+
+    act(() => report(rows.map((target, index) => ({ target, isIntersecting: index > 0 }))));
+    expect(playingTitle()).toContain('긴 제목 둘');
+    act(() => report([{ target: rows[1]!, isIntersecting: false }]));
+    expect(playingTitle()).toContain('긴 제목 셋');
+    vi.unstubAllGlobals();
+  });
+
   it('모두 한 줄에 들어가면 아무것도 움직이지 않는다', () => {
     renderSection([notice('1', '짧은 제목'), notice('2', '짧은 제목 둘')]);
     expect(animations).toHaveLength(0);

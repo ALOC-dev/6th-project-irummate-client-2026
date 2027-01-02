@@ -84,6 +84,8 @@
   --text-title-2--line-height: 26px;
   --text-title-3: 17px;
   --text-body: 15px;
+  /* 입력칸 글자. 16px보다 작으면 iOS가 입력칸을 누를 때 화면을 확대한다. */
+  --text-input: 16px;
   --text-body-sm: 14px;
   --text-caption: 12px;
   --text-micro: 11px;
@@ -146,7 +148,8 @@
     radial-gradient(70% 34% at 104% 78%, rgb(0 97 254 / 16%) 0%, rgb(0 97 254 / 0%) 70%),
     radial-gradient(60% 30% at 10% 104%, rgb(120 190 255 / 20%) 0%, rgb(120 190 255 / 0%) 70%),
     #f3f5fa;
-  --glass-filter: blur(13px) saturate(190%) brightness(1.06);
+  --glass-tone: saturate(190%) brightness(1.06);
+  --glass-filter: blur(13px) var(--glass-tone);
   /* 떠 있는 창의 테두리 빛과 그림자. 선은 거의 보이지 않게 둔다. */
   --shadow-glass-panel:
     inset 0 0 0 0.5px rgb(255 255 255 / 30%),
@@ -223,6 +226,8 @@
   --ease-irum-glide: linear(0, 0.0267, 0.0907, 0.1743, 0.2655, 0.3569, 0.4439, 0.5239, 0.5958, 0.6592, 0.7144, 0.7619, 0.8024, 0.8366, 0.8654, 0.8894, 0.9094, 0.926, 0.9397, 0.9509, 0.9601, 0.9677, 0.9738, 0.9789, 0.9829, 0.9863, 0.9889, 0.9911, 0.9929, 0.9943, 0.9954, 0.9963, 0.9971, 0.9976, 0.9981, 1);
   --ease-irum-bounce: linear(0, 0.0364, 0.1282, 0.2527, 0.3914, 0.5307, 0.6608, 0.7754, 0.8714, 0.9476, 1.0047, 1.0445, 1.0694, 1.0821, 1.0853, 1.0818, 1.0736, 1.0629, 1.051, 1.0391, 1.0281, 1.0184, 1.0104, 1.004, 0.9993, 0.996, 0.994, 0.9929, 0.9927, 0.9931, 0.9938, 0.9947, 0.9957, 0.9967, 0.9977, 1);
   --duration-spring: 740ms;
+  /* 화면 전환(PageTransition). 자주 보는 움직임이라 시트·말풍선보다 짧게 끝낸다. */
+  --duration-page: 420ms;
   /* 닫힐 때: 짧고 점점 빨라지게. 열릴 때(spring 740ms)보다 빨리 사라져야 다음 동작을 막지 않는다. */
   --duration-exit: 200ms;
   --ease-irum-exit: cubic-bezier(0.4, 0, 1, 1);
@@ -233,6 +238,8 @@
   --animate-irum-typing: irum-typing 1.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   --animate-irum-wave: irum-wave 1.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   --animate-irum-bubble-grow: irum-bubble-grow 640ms cubic-bezier(0.24, 1.22, 0.36, 1) both;
+  /* 방금 보낸 내 말풍선: 입력창 쪽에서 이룸봇 말풍선과 같은 곡선으로 커지며 올라온다. */
+  --animate-irum-send: irum-send 560ms cubic-bezier(0.24, 1.22, 0.36, 1) backwards;
   --animate-irum-ink: irum-ink 300ms 40ms ease-out backwards;
   --animate-irum-unfold: irum-unfold 520ms 2500ms var(--ease-irum-out) both;
   --animate-irum-shake: irum-shake 900ms cubic-bezier(0.37, 0, 0.63, 1) both;
@@ -388,6 +395,10 @@
   @keyframes irum-unfold {
     from { grid-template-columns: 0fr; opacity: 0; }
     to { grid-template-columns: 1fr; opacity: 1; }
+  }
+  @keyframes irum-send {
+    from { opacity: 0; transform: translate3d(0, 32px, 0) scale(0.7); }
+    45% { opacity: 1; }
   }
   /* 작은 말풍선이 제 크기로 커짐. 시작 크기는 쓰는 쪽이 --bubble-from으로 정한다. */
   @keyframes irum-bubble-grow {

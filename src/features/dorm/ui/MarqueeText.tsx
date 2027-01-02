@@ -102,7 +102,7 @@ export function MarqueeText({ text, className, bleedLeft = true, playing, pass =
       className={['block min-w-0 overflow-hidden px-2', bleedLeft ? '-mx-2' : '-mr-2', className].filter(Boolean).join(' ')}
       style={overflowing ? { WebkitMaskImage: FADE_MASK, maskImage: FADE_MASK } : undefined}
     >
-      <span ref={trackRef} className="inline-flex whitespace-nowrap will-change-transform">
+      <span ref={trackRef} className={['inline-flex whitespace-nowrap', overflowing && playing !== false ? 'will-change-transform' : ''].join(' ')}>
         <span ref={firstRef}>{text}</span>
         {overflowing ? <span aria-hidden="true" style={{ paddingLeft: LOOP_GAP_PX }}>{text}</span> : null}
       </span>

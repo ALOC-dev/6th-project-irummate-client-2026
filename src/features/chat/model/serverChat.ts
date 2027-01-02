@@ -4,8 +4,11 @@ import { seedOf } from '@shared/lib';
 import type { ChatMessage, ChatRoomIcon, ChatRoomSummary } from './types';
 
 export type ServerChatRoom = components['schemas']['ChatRoomResponseDto'];
-/** 조회 API의 메시지. 실시간 이벤트(MESSAGE)로 받은 것은 보낸 사람 이름(senderName)도 있다. */
-export type ServerChatMessage = components['schemas']['ChatMessageResponseDto'] & { senderName?: string };
+/**
+ * 조회 API의 메시지. 실시간 이벤트(MESSAGE)로 받은 것은 보낸 사람 이름(senderName)도 있다.
+ * 이 기기에서 보내 확인(SEND_ACK)을 받은 것은 보낼 때 쓴 번호(clientMessageId)를 들고 있다.
+ */
+export type ServerChatMessage = components['schemas']['ChatMessageResponseDto'] & { senderName?: string; clientMessageId?: string };
 
 type RecruitmentCategory = 'MEAL' | 'HOBBY' | 'GROUP_BUY' | 'OTHER';
 
@@ -112,6 +115,7 @@ export function toChatMessage(message: ServerChatMessage, roomId: string, myUser
     text: message.message ?? '',
     sentAt: formatMessageTime(message.createdAt),
   };
+  if (message.clientMessageId) chat.renderKey = message.clientMessageId;
   if (!mine) {
     const fromId = seedOf(message.senderId);
     if (fromId !== undefined) chat.fromId = fromId;

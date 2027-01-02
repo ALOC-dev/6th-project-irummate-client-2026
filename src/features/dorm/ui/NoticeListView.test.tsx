@@ -28,11 +28,11 @@ describe('NoticeListView', () => {
   beforeEach(() => resetDormMock(createServerNoticeFixtures(today)));
   afterEach(() => vi.restoreAllMocks());
 
-  it('홈에서 잘리는 공지까지 연도가 있는 날짜와 함께 모두 보여준다', async () => {
+  it('홈에서 잘리는 공지까지 홈과 같은 한 줄 형식으로 모두 보여준다', async () => {
     renderList();
     expect(await screen.findAllByRole('listitem')).toHaveLength(6);
     expect(screen.getByText('동계 잔류 신청 안내')).toBeInTheDocument();
-    expect(screen.getByText('2026.11.07')).toBeInTheDocument();
+    expect(screen.getByText('11.07')).toBeInTheDocument();
     expect(screen.getAllByText('NEW')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: '이전 공지 더 보기' })).not.toBeInTheDocument();
   });
@@ -49,6 +49,7 @@ describe('NoticeListView', () => {
     resetDormMock(many(25));
     renderList();
     expect(await screen.findAllByRole('listitem')).toHaveLength(20);
+    expect(screen.getAllByText('2025.12.31')).toHaveLength(20);
     // 새 공지 1건이 맨 앞에 끼면 둘째 쪽이 한 칸 밀려 첫 쪽의 마지막 글이 다시 온다.
     resetDormMock([...many(25), { id: 99, title: '새 공지', publishedAt: '2026-11-17', url: 'https://dormitory.uos.ac.kr/notice/99' }]);
     await userEvent.click(screen.getByRole('button', { name: '이전 공지 더 보기' }));

@@ -1,6 +1,6 @@
 import { paths, tabRoots } from './paths';
 
-// Android 뒤로가기 버튼을 눌렀을 때 할 일. 앞 화면 기록이 없을 때의 규칙을 한 곳에 둔다.
+// Android 뒤로가기 버튼을 누르거나 iOS에서 왼쪽 끝을 밀었을 때 할 일. 앞 화면 기록이 없을 때의 규칙을 한 곳에 둔다.
 export type BackAction =
   | { type: 'history-back' }
   | { type: 'navigate'; to: string }
@@ -40,4 +40,15 @@ export function backActionFor({ pathname, search, canGoBack }: BackContext): Bac
   if (isAdminSubScreen(pathname)) return { type: 'navigate', to: paths.admin.home };
   // 다른 탭 루트, 딥링크로 바로 연 하위 화면: 홈으로
   return { type: 'navigate', to: paths.home };
+}
+
+// 데이터 라우터는 기록마다 idx를 남긴다. 0이면 이 앱에서 처음 연 화면이라 뒤로 갈 곳이 없다.
+export function historyIndex(): number {
+  const state: unknown = window.history.state;
+  if (typeof state !== 'object' || state === null || !('idx' in state)) return 0;
+  return typeof state.idx === 'number' ? state.idx : 0;
+}
+
+export function canGoBack(): boolean {
+  return historyIndex() > 0;
 }
