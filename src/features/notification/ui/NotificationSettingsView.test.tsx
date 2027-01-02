@@ -103,7 +103,7 @@ describe('NotificationSettingsView', () => {
     expect(screen.getByText(/휴대폰 설정에서 알림이 꺼져 있어요/)).toBeInTheDocument();
     expect(toggle('채팅')).toHaveAttribute('aria-checked', 'false');
     await userEvent.click(screen.getByRole('button', { name: '설정으로 이동' }));
-    expect(screen.getByRole('status')).toHaveTextContent('기기 설정 열기는 준비 중이에요');
+    expect(screen.getByRole('status')).toHaveTextContent('설정을 열지 못했어요. 휴대폰 설정에서 직접 열어 주세요');
     await userEvent.click(screen.getByRole('button', { name: '안내 닫기' }));
     expect(screen.queryByText(/휴대폰 설정에서 알림이 꺼져 있어요/)).not.toBeInTheDocument();
   });
