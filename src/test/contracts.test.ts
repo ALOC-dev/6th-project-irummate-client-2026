@@ -22,6 +22,7 @@ import {
   PageDots,
   PageHeader,
   PullToRefresh,
+  MailButton,
   SchoolLogo,
   SnapCarousel,
   StepFormLayout,
@@ -88,6 +89,7 @@ describe('계약', () => {
     expectTypeOf(IconButton).toBeFunction();
     expectTypeOf(PageHeader).toBeFunction();
     expectTypeOf(PullToRefresh).toBeFunction();
+    expectTypeOf(MailButton).toBeFunction();
     expectTypeOf(Switch).toBeFunction();
     expectTypeOf(TextField).toBeFunction();
     expectTypeOf(Toast).toBeFunction();

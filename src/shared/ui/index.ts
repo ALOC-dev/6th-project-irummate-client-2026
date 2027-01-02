@@ -4,6 +4,8 @@ export { GlassCard } from './GlassCard/GlassCard';
 export type { GlassCardPadding, GlassCardProps } from './GlassCard/GlassCard';
 export { IconButton } from './IconButton/IconButton';
 export type { IconButtonProps, IconButtonSize, IconButtonVariant } from './IconButton/IconButton';
+export { MailButton } from './MailButton/MailButton';
+export type { MailButtonProps } from './MailButton/MailButton';
 export { TextField } from './TextField/TextField';
 export type { TextFieldProps } from './TextField/TextField';
 export { BottomNav } from './BottomNav/BottomNav';

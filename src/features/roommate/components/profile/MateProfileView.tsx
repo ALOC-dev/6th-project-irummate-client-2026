@@ -9,16 +9,14 @@ import { useMatchReaction } from '../../hooks/useMatchActions';
 import { useMateProfile } from '../../hooks/useMateProfile';
 import { useMySurvey } from '../../hooks/useSurvey';
 import { cardTags } from '../../model/cardTags';
-import { displayScore, importantMatch, scoreLabel } from '../../model/compatibility';
+import { displayScore, importantMatch } from '../../model/compatibility';
 import { isConfirmedOnly } from '../../model/matchCard';
 import { isStaleReaction } from '../../model/matchingBlock';
 import type { MatchCardStatus, ReactionView } from '../../model/reactionState';
 import { ConfirmedMark } from '../ConfirmedMark';
-import { CountUp } from '../CountUp';
-import { CardTagPill, TraitTag } from '../TraitTag';
 import { RelationMark, RoommateIcon } from '../RoommateIcon';
-import { ScoreBar } from '../ScoreBar';
-import { SmileFace } from '../SmileFace';
+import { CardTagPill, TraitTag } from '../TraitTag';
+import { CompatibilityCard } from './CompatibilityCard';
 import { ProfileTabs, type ProfileTab } from './ProfileTabs';
 import { TraitComparison } from './TraitComparison';
 
@@ -219,23 +217,7 @@ export function MateProfileView(props: MateProfileViewProps) {
           </div>
         </section>
 
-        {score === null ? null : (
-          <section className="rounded-card bg-[linear-gradient(160deg,var(--color-blue-450)_0%,var(--color-primary)_60%,var(--color-blue-600)_100%)] p-5 text-fg-on-brand shadow-brand">
-            <div className="mb-3 flex items-end justify-between">
-              <div>
-                <h2 className="m-0 text-caption font-semibold opacity-85">{PROFILE_COPY.compatibilityTitle}</h2>
-                <p className="m-0 text-[36px] leading-[42px] font-extrabold tracking-irum-tight text-sun-400">
-                  <CountUp value={score} active suffix="%" />
-                </p>
-              </div>
-              <span className="inline-flex flex-col items-center gap-1 text-title-3 font-bold text-sun-400">
-                <SmileFace className="h-9 w-[42px] text-fg-on-brand" />
-                {scoreLabel(score)}
-              </span>
-            </div>
-            <ScoreBar value={score} label={PROFILE_COPY.compatibilityTitle} onBrand />
-          </section>
-        )}
+        {score === null ? null : <CompatibilityCard score={score} />}
 
         <ProfileTabs value={tab} items={TAB_ITEMS} onChange={onTabChange} panelId={panelId} />
         <div role="tabpanel" id={`${panelId}-${tab}`} aria-labelledby={`${panelId}-tab-${tab}`}>

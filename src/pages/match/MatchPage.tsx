@@ -7,7 +7,7 @@ import { getServiceAccess, useSession } from '@features/auth';
 import { useUnreadNotificationCount } from '@features/notification';
 import { MatchTabView, RoommateIcon, roommateQueryKeys, type LikeFilter } from '@features/roommate';
 import { FeatureConsentPanel, useFeatureConsents, type FeatureConsentType } from '@features/terms';
-import { Button, EmptyState, IconButton, PageHeader, PullToRefresh, Toast } from '@shared/ui';
+import { Button, EmptyState, IconButton, MailButton, PageHeader, PullToRefresh, Toast } from '@shared/ui';
 
 import { oneTimeToast } from '../oneTimeToast';
 import { CertificationGate } from '../CertificationGate';
@@ -68,9 +68,7 @@ export default function MatchPage() {
           title={<img src="/brand/match-wordmark-blue.png" alt="매칭" className="block h-[var(--wordmark-height)] w-auto" />}
           actions={(
             <>
-              <IconButton label="채팅" variant="ghost" size="sm" onClick={() => navigate(paths.chats)}>
-                <RoommateIcon name="mail" className="size-[22px] text-fg-brand" />
-              </IconButton>
+              <MailButton label="채팅" onOpen={() => void navigate(paths.chats)} />
               <IconButton label="알림" variant="ghost" size="sm" className="relative" onClick={() => navigate(paths.notifications)}>
                 <RoommateIcon name="bell" className="size-[22px] text-fg-brand" />
                 {(unread.data ?? 0) > 0 ? (

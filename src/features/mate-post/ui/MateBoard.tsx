@@ -4,7 +4,7 @@ import { isAppError } from '@shared/api';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { paths } from '@app/router/paths';
-import { Button, EmptyState, FilterChip, GlassCard, IconButton, PageHeader, PullToRefresh, SkeletonList, Toast } from '@shared/ui';
+import { Button, EmptyState, FilterChip, GlassCard, MailButton, PageHeader, PullToRefresh, SkeletonList, Toast } from '@shared/ui';
 
 import {
   useCreateMatePost,
@@ -134,9 +134,7 @@ export function MateBoard({ onReport, reportHint, reportDemo = false, onReportOp
       <PageHeader
         title={<img src="/brand/mate-wordmark-blue.png" alt="매이트" className="block h-[var(--wordmark-height)] w-auto" />}
         actions={(
-          <IconButton label="채팅" variant="ghost" size="sm" onClick={() => navigate(paths.chats)}>
-            <MateIcon name="mail" className="size-[22px] text-fg-brand" />
-          </IconButton>
+          <MailButton label="채팅" onOpen={() => void navigate(paths.chats)} />
         )}
       />
 
