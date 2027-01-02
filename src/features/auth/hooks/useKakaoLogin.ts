@@ -5,7 +5,7 @@ import { paths } from '@app/router/paths';
 import { env } from '@shared/config/env';
 import { externalBrowser, runtime, webAuth } from '@shared/platform';
 
-import { kakaoOAuthState } from '../model/kakaoOAuthState';
+import { kakaoOAuthState, tryClaimKakaoCallback } from '../model/kakaoOAuthState';
 
 const KAKAO_AUTHORIZE_URL = 'https://kauth.kakao.com/oauth/authorize';
 
@@ -46,8 +46,9 @@ export function useKakaoLogin({ redirect = assignLocation }: UseKakaoLoginOption
 
   const login = useCallback(async () => {
     setIsStarting(true);
-    const state = kakaoOAuthState.issue();
+    let state: string | undefined;
     try {
+      state = kakaoOAuthState.issue();
       // MSW 개발 모드: 카카오에 가지 않고 가짜 코드로 바로 콜백 화면에 간다.
       if (env.enableMocks) {
         redirect(`${paths.kakaoCallback}?${new URLSearchParams({ code: 'msw-code', state }).toString()}`);
@@ -57,16 +58,26 @@ export function useKakaoLogin({ redirect = assignLocation }: UseKakaoLoginOption
       if (runtime.platform() === 'ios') {
         const callback = new URL(env.kakaoRedirectUri);
         const result = await webAuth.start({ url, callbackHost: callback.hostname, callbackPath: callback.pathname });
+        // 이미 다른 로그인을 시작했거나 앱 연결로 처리가 끝난 응답이다.
+        if (!kakaoOAuthState.matches(state)) {
+          setIsStarting(false);
+          return;
+        }
         if (result.status === 'success') {
           const returned = new URL(result.url);
           if (returned.origin !== callback.origin || returned.pathname !== callback.pathname) {
             throw new Error('카카오 로그인 콜백 주소가 다릅니다.');
           }
-          // state 대조와 코드 교환은 콜백 화면이 한다.
-          void navigate(`${paths.kakaoCallback}${returned.search}`, { replace: true });
-          return;
+          // 앱 연결과 인증 세션 양쪽에서 같은 응답을 받아도 한 번만 이동한다.
+          if (tryClaimKakaoCallback(returned.searchParams)) {
+            await navigate(`${paths.kakaoCallback}${returned.search}`, { replace: true });
+          }
+        } else if (result.status === 'unsupported') {
+          await externalBrowser.open(buildKakaoAuthorizeUrl(state, { prompt: 'login' }));
+        } else {
+          kakaoOAuthState.abandon(state);
         }
-        if (result.status === 'unsupported') await externalBrowser.open(buildKakaoAuthorizeUrl(state, { prompt: 'login' }));
+        // 이동이 막혀 로그인 화면에 남은 경우에도 다시 누를 수 있다.
         setIsStarting(false);
         return;
       }
@@ -78,6 +89,7 @@ export function useKakaoLogin({ redirect = assignLocation }: UseKakaoLoginOption
       }
       redirect(url);
     } catch (error) {
+      if (state) kakaoOAuthState.abandon(state);
       setIsStarting(false);
       throw error;
     }

@@ -5,7 +5,7 @@ import { toAppError, type AppError } from '@shared/api';
 
 import { kakaoCallback } from '../api/authApi';
 import { StaleLoginError } from '../model/authOperationCoordinator';
-import { kakaoOAuthState } from '../model/kakaoOAuthState';
+import { kakaoOAuthState, readKakaoCallback } from '../model/kakaoOAuthState';
 import { signupTokenStorage } from '../model/signupToken';
 import type { SessionUser } from '../model/types';
 import { useAuthActions } from './useAuthActions';
@@ -33,17 +33,15 @@ export function useKakaoCallback(): KakaoCallbackResult {
     if (startedRef.current) return;
     startedRef.current = true;
 
-    const params = new URLSearchParams(search);
-    const code = params.get('code');
-    // state는 결과와 상관없이 여기서 지운다(같은 값으로 다시 들어오지 못하게).
-    const stateMatched = kakaoOAuthState.consume(params.get('state'));
-
-    if (params.get('error')) {
-      setResult({ status: 'error', reason: 'cancelled' });
+    // 앱 연결 수신과 화면 진입 사이에 새 로그인을 시작할 수 있다. 웹 직접 진입도 여기서 검증한다.
+    const response = readKakaoCallback(new URLSearchParams(search));
+    if (!response || !kakaoOAuthState.consume(response.state)) {
+      setResult({ status: 'error', reason: 'invalid' });
       return;
     }
-    if (!code || !stateMatched) {
-      setResult({ status: 'error', reason: 'invalid' });
+    const { code } = response;
+    if (code === null) {
+      setResult({ status: 'error', reason: 'cancelled' });
       return;
     }
 

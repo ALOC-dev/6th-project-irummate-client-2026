@@ -4,6 +4,7 @@ import { toAppError, type AppError } from '@shared/api';
 
 import { reviewLogin, type ReviewLoginRequest } from '../api/authApi';
 import type { LoginAttempt } from '../model/authOperationCoordinator';
+import { kakaoOAuthState } from '../model/kakaoOAuthState';
 import { signupTokenStorage } from '../model/signupToken';
 import type { SessionUser } from '../model/types';
 import { useAuthActions } from './useAuthActions';
@@ -31,6 +32,7 @@ export function useReviewLogin(): ReviewLogin {
   const login = useCallback(
     async (request: ReviewLoginRequest): Promise<SessionUser | null> => {
       if (attemptRef.current) return null;
+      kakaoOAuthState.clear();
       const attempt = beginLogin();
       attemptRef.current = attempt;
       setIsLoggingIn(true);

@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
+import { matchRoutes, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 
-import { useRevalidateSession, useSession } from '@features/auth';
+import { tryClaimKakaoCallback, useRevalidateSession, useSession } from '@features/auth';
 import { PushOptInSheet, usePushNotifications } from '@features/notification';
 import { env } from '@shared/config/env';
 import { appLifecycle, backButton, deepLink, externalBrowser } from '@shared/platform';
@@ -15,10 +15,6 @@ import { paths } from '../router/paths';
 
 // 뒤로가기를 한 번 더 눌러 앱을 끄는 시간(ms). 안내 문구도 이 시간만큼 보인다.
 const EXIT_WINDOW_MS = 2000;
-
-function isKakaoCallback(path: string): boolean {
-  return path === paths.kakaoCallback || path.startsWith(`${paths.kakaoCallback}?`);
-}
 
 // 기기 동작(뒤로가기 버튼·앱 복귀·앱 연결 주소)을 라우터·세션·쿼리에 잇는 루트 라우트 화면.
 // 기기 쪽 차이는 shared/platform 어댑터가 숨기고, 여기서는 앱이 할 일만 정한다.
@@ -41,13 +37,6 @@ export function PlatformBridge() {
     pathname: location.pathname,
     navigate: goTo,
   });
-
-  // 카카오 콜백 화면으로 보낸 뒤 그 화면을 떠날 때까지 true. 화면이 바뀌기 전에 연달아 온 콜백도 막도록 바로 표시한다.
-  const handlingKakaoCallbackRef = useRef(false);
-  const onKakaoCallback = location.pathname === paths.kakaoCallback;
-  useEffect(() => {
-    if (!onKakaoCallback) handlingKakaoCallbackRef.current = false;
-  }, [onKakaoCallback]);
 
   // 구독은 한 번만 하고, 처리할 때는 가장 최근 값을 읽는다.
   const latest = useRef({ location, navigate, queryClient, revalidateSession });
@@ -90,11 +79,11 @@ export function PlatformBridge() {
       const path = deepLinkPath(url, hostOf(env.kakaoRedirectUri));
       if (!path) return;
       const { navigate: go } = latest.current;
-      if (isKakaoCallback(path)) {
-        // 콜백 화면이 앞의 콜백을 처리하는 동안 다시 온 콜백은 무시한다.
-        // 바꿔 끼우면 처리 중이던 로그인을 버리고, 이미 쓴 state로 다시 대조해 실패 안내를 띄운다.
-        if (handlingKakaoCallbackRef.current) return;
-        handlingKakaoCallbackRef.current = true;
+      // 라우터가 같은 화면으로 해석하는 경로(예: 끝에 /가 붙은 주소)도 일반 링크로 넘기지 않는다.
+      if (matchRoutes([{ path: paths.kakaoCallback }], path)) {
+        const link = new URL(url);
+        // 이전 시도나 중복 응답으로 현재 화면(특히 가입 약관)을 교체하지 않는다.
+        if (link.pathname !== paths.kakaoCallback || !tryClaimKakaoCallback(link.searchParams)) return;
         // 카카오 로그인을 띄운 앱 안 브라우저를 닫고(iOS), 콜백 화면이 로그인을 마친다.
         // 로그인 화면 대신 콜백이 들어서도록 바꿔 끼워, 뒤로가기로 로그인 화면에 돌아오지 않게 한다.
         void externalBrowser.close();
