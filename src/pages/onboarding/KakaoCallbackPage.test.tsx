@@ -37,7 +37,7 @@ describe('KakaoCallbackPage', () => {
 
   it('state가 다르면 코드를 교환하지 않고 로그인 화면으로', async () => {
     setSessionScenario({ session: 'anonymous' });
-    startLogin();
+    const state = startLogin();
     const exchange = vi.fn();
     server.events.on('request:start', ({ request }) => {
       if (request.url.includes('/api/auth/kakao/callback')) exchange();
@@ -46,6 +46,7 @@ describe('KakaoCallbackPage', () => {
 
     await expectScreen('ON-01', paths.login, router);
     expect(exchange).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem('irummate.kakaoOAuthState')).toBe(state);
     server.events.removeAllListeners();
   });
 
@@ -56,7 +57,16 @@ describe('KakaoCallbackPage', () => {
 
     await expectScreen('ON-01', paths.login, router);
     expect(router.state.location.search).toBe('');
+    expect(window.sessionStorage.getItem('irummate.kakaoOAuthState')).toBeNull();
     expect(screen.queryByText(/취소했어요/)).not.toBeInTheDocument();
+  });
+
+  it('웹 직접 진입에서 코드와 오류가 섞인 응답은 대기 중인 로그인을 끝내지 않는다', async () => {
+    setSessionScenario({ session: 'anonymous' });
+    const state = startLogin();
+    const { router } = renderWithProviders({ route: callbackUrl({ code: 'c', error: 'access_denied', state }) });
+    await expectScreen('ON-01', paths.login, router);
+    expect(window.sessionStorage.getItem('irummate.kakaoOAuthState')).toBe(state);
   });
 
   it('코드 교환이 실패하면 로그인 화면으로', async () => {

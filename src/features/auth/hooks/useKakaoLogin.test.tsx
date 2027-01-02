@@ -7,7 +7,7 @@ import { paths } from '@app/router/paths';
 import { env } from '@shared/config/env';
 import { externalBrowser, runtime, webAuth } from '@shared/platform';
 
-import { kakaoOAuthState } from '../model/kakaoOAuthState';
+import { kakaoOAuthState, tryClaimKakaoCallback } from '../model/kakaoOAuthState';
 import { buildKakaoAuthorizeUrl, useKakaoLogin } from './useKakaoLogin';
 
 const REDIRECT_URI = 'https://test.example.com/oauth/kakao/callback';
@@ -72,6 +72,28 @@ describe('useKakaoLogin: 웹', () => {
 });
 
 describe('useKakaoLogin: Android', () => {
+  it('state를 저장할 수 없으면 브라우저를 열지 않고 다시 시도할 수 있다', async () => {
+    mockPlatform('android');
+    const open = vi.spyOn(externalBrowser, 'open').mockResolvedValue();
+    const { result } = renderLogin();
+    vi.stubGlobal('sessionStorage', {
+      setItem() {
+        throw new Error('storage unavailable');
+      },
+    });
+    try {
+      await act(async () => {
+        await expect(result.current.kakao.login()).rejects.toThrow('storage unavailable');
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(open).not.toHaveBeenCalled();
+    expect(result.current.kakao.isStarting).toBe(false);
+    await act(() => result.current.kakao.login());
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
   it('prompt 없이 외부 브라우저로 열고, 화면이 남으므로 진행 중 표시를 푼다', async () => {
     mockPlatform('android');
     const start = vi.spyOn(webAuth, 'start');
@@ -124,19 +146,47 @@ describe('useKakaoLogin: iOS', () => {
     expect(pathname).toBe(paths.kakaoCallback);
     const params = new URLSearchParams(search);
     expect(params.get('code')).toBe('c');
-    // state 대조는 콜백 화면이 하므로 저장한 값은 그대로 남아 있다.
+    // 앱 연결로 같은 응답을 다시 받을 수 없지만 콜백 화면의 최종 검증은 가능하다.
+    expect(tryClaimKakaoCallback(params)).toBe(false);
     expect(kakaoOAuthState.consume(params.get('state'))).toBe(true);
+  });
+
+  it('인증 세션보다 앱 연결이 먼저 도착하면 같은 콜백으로 두 번 이동하지 않는다', async () => {
+    mockPlatform('ios');
+    vi.spyOn(webAuth, 'start').mockImplementation(async ({ url }) => {
+      const state = new URL(url).searchParams.get('state') ?? '';
+      const params = new URLSearchParams({ state, code: 'c' });
+      expect(tryClaimKakaoCallback(params)).toBe(true);
+      return { status: 'success', url: `${REDIRECT_URI}?${params}` };
+    });
+    const { result } = renderLogin();
+    await act(() => result.current.kakao.login());
+    expect(result.current.location.pathname).toBe(paths.login);
+    expect(result.current.kakao.isStarting).toBe(false);
+  });
+
+  it('이전 시도의 응답이 인증 세션에 도착해도 현재 state를 삭제하지 않는다', async () => {
+    mockPlatform('ios');
+    const start = vi.spyOn(webAuth, 'start').mockResolvedValue({ status: 'success', url: `${REDIRECT_URI}?state=old&code=old` });
+    const { result } = renderLogin();
+    await act(() => result.current.kakao.login());
+    const state = new URL(start.mock.calls[0]?.[0].url ?? '').searchParams.get('state');
+    expect(result.current.location.pathname).toBe(paths.login);
+    expect(result.current.kakao.isStarting).toBe(false);
+    expect(kakaoOAuthState.consume(state)).toBe(true);
   });
 
   it('인증 창을 닫으면 안내 없이 진행 중 표시만 푼다', async () => {
     mockPlatform('ios');
-    vi.spyOn(webAuth, 'start').mockResolvedValue({ status: 'cancelled' });
+    const start = vi.spyOn(webAuth, 'start').mockResolvedValue({ status: 'cancelled' });
     const open = vi.spyOn(externalBrowser, 'open');
     const { result } = renderLogin();
 
     await act(() => result.current.kakao.login());
 
     expect(open).not.toHaveBeenCalled();
+    const state = new URL(start.mock.calls[0]?.[0].url ?? '').searchParams.get('state');
+    expect(kakaoOAuthState.consume(state)).toBe(false);
     expect(result.current.location.pathname).toBe(paths.login);
     expect(result.current.kakao.isStarting).toBe(false);
   });

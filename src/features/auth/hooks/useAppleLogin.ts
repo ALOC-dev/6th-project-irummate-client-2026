@@ -4,6 +4,7 @@ import { appleSignIn } from '@shared/platform';
 
 import { appleLogin, appleNonce } from '../api/authApi';
 import type { LoginAttempt } from '../model/authOperationCoordinator';
+import { kakaoOAuthState } from '../model/kakaoOAuthState';
 import { signupTokenStorage } from '../model/signupToken';
 import type { SessionUser } from '../model/types';
 import { useAuthActions } from './useAuthActions';
@@ -32,6 +33,7 @@ export function useAppleLogin(): AppleLogin {
 
   const login = useCallback(async (): Promise<AppleLoginResult> => {
     if (attemptRef.current) return { status: 'cancelled' };
+    kakaoOAuthState.clear();
     // 다른 로그인을 나중에 시작하거나 요청을 취소하면 이 결과는 버린다(ADR 0030). 버린 결과는 취소와 같이 아무것도 하지 않는다.
     const attempt = beginLogin();
     attemptRef.current = attempt;

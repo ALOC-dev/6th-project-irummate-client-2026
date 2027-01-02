@@ -20,6 +20,7 @@ export { certificationSkipProgress, introProgress } from './model/onboardingProg
 // A 페이지용: 로그인·콜백·로그아웃·탈퇴
 export { useKakaoLogin } from './hooks/useKakaoLogin';
 export type { KakaoLogin, UseKakaoLoginOptions } from './hooks/useKakaoLogin';
+export { tryClaimKakaoCallback } from './model/kakaoOAuthState';
 export { useKakaoCallback } from './hooks/useKakaoCallback';
 export type { KakaoCallbackFailure, KakaoCallbackResult } from './hooks/useKakaoCallback';
 export { useLogout } from './hooks/useLogout';
