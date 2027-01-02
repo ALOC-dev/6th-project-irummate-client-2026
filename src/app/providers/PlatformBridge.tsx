@@ -101,7 +101,7 @@ export function PlatformBridge() {
 
   return (
     <>
-      <PageKeeper locationKey={location.key}>
+      <PageKeeper locationKey={location.key} pathname={location.pathname}>
         <Outlet />
       </PageKeeper>
       <PushOptInSheet active={inApp && location.pathname === paths.home} onOpenTransferNotice={() => goTo(`${paths.policy('privacy')}#device-push`)} />

@@ -10,7 +10,7 @@ export function StackLayout() {
   const pageRef = useRef<HTMLDivElement>(null);
   return (
     <>
-      <PageTransition variant="slide" keepForSwipe pageRef={pageRef}>
+      <PageTransition variant="slide" kept="stack" pageRef={pageRef}>
         <Outlet />
       </PageTransition>
       <EdgeSwipeBack pageRef={pageRef} />

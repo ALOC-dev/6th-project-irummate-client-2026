@@ -90,6 +90,13 @@
     will-change: transform;
   }
 
+  /* 탭 전환: 새 탭 위, 하단 탭(z-40) 아래에서 사라진다. */
+  .page-underlay-fading {
+    z-index: 35;
+    visibility: visible;
+    will-change: opacity;
+  }
+
   .page-underlay-cover {
     z-index: 45;
   }

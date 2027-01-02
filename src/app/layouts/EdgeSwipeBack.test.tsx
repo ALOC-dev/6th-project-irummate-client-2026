@@ -103,7 +103,8 @@ describe('EdgeSwipeBack', () => {
 
 describe('EdgeSwipeBack: 뒤에 비치는 이전 화면', () => {
   function Root() {
-    return <PageKeeper locationKey={useLocation().key}><Outlet /></PageKeeper>;
+    const location = useLocation();
+    return <PageKeeper locationKey={location.key} pathname={location.pathname}><Outlet /></PageKeeper>;
   }
 
   const underlay = () => document.querySelector<HTMLElement>('.page-underlay');
